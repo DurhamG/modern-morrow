@@ -17,7 +17,7 @@ expect-text "earlier level ups"
 # Down moves to the next option, and its description shows instead.
 pad button=dpdown
 wait frames=5
-expect-text "count toward the next one"
+expect-text "extra increases"
 expect-no-text "earlier level ups"
 # Right steps Run Fatigue along its choices, and stops at none.
 pad button=dpdown
@@ -38,7 +38,7 @@ expect-no-text "25%"
 # Down shows the warnings option's description, and A turns it on.
 pad button=dpdown
 wait frames=5
-expect-text "quietly close"
+expect-text "lock you out"
 pad button=a
 wait frames=5
 expect-order "Warn Before Exclusive Choices" On
@@ -49,6 +49,10 @@ expect-text "1 in 20 quest steps"
 pad button=a
 wait frames=5
 expect-order "Quest Markers (Experimental)" On "Quest Compass" Off
+# The compass's description quotes a direction from the journal.
+pad button=dpdown
+wait frames=5
+expect-text "\"north of Balmora\""
 shot new-game-options-changed
 # B goes back to the main menu, and the options keep their new values.
 pad button=b
