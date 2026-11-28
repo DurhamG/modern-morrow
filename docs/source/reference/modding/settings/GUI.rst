@@ -276,3 +276,16 @@ GUI Settings
 
    Shows a compass at the top of the screen, with a marker for each tracked quest's target,
    or for the door on the way to it.
+
+.. omw-setting::
+   :title: new quest markers
+   :type: boolean
+   :range: true, false
+   :default: false
+   :location: :bdg-info:`In Game > Options > Prefs`
+
+   Experimental. Marks the people within about a cell of the player who would start a quest, or make the player a
+   member of a faction, if the player talked to them now, on the local map, the world map and the compass.
+   For someone indoors, the marker goes on the door on the way to them.
+   The quests are worked out from the game's content, and the game's own dialogue rules decide whether someone would
+   start one now, apart from how much they like the player.

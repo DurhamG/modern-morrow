@@ -4,21 +4,29 @@
 #include <chrono>
 #include <limits>
 #include <optional>
+#include <set>
+#include <span>
 
 #include <components/debug/debuglog.hpp>
 #include <components/esm/util.hpp>
 #include <components/esm3/loadcell.hpp>
+#include <components/esm3/loadcrea.hpp>
+#include <components/esm3/loadland.hpp>
+#include <components/esm3/loadnpc.hpp>
 #include <components/misc/strings/algorithm.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 
+#include "../mwbase/dialoguemanager.hpp"
 #include "../mwbase/environment.hpp"
 #include "../mwbase/journal.hpp"
 #include "../mwbase/mechanicsmanager.hpp"
 #include "../mwbase/world.hpp"
 
+#include "../mwdialogue/filter.hpp"
 #include "../mwdialogue/quest.hpp"
 
+#include "../mwmechanics/aisequence.hpp"
 #include "../mwmechanics/creaturestats.hpp"
 #include "../mwmechanics/npcstats.hpp"
 
@@ -38,6 +46,10 @@ namespace MWGui
     {
         // How often the journal is looked at, and the markers worked out again, in seconds.
         constexpr float sUpdateInterval = 0.5f;
+
+        // How often the people who would start a quest are looked for, in seconds. They are looked for at once when
+        // the player goes through a door or a quest moves on.
+        constexpr float sGiverInterval = 2.f;
 
         // An object placed more often than this is too common to mark, such as a common ingredient.
         constexpr int sMaxPlacements = 8;
@@ -90,6 +102,8 @@ namespace MWGui
         mWorldMarkers.clear();
         mLastPlayerCell = ESM::RefId();
         mTimer = 0.f;
+        mGivers.clear();
+        mGiverTimer = sGiverInterval;
         ++mGeneration;
     }
 
@@ -122,12 +136,20 @@ namespace MWGui
         {
             mLastPlayerCell = playerCell;
             mTimer = sUpdateInterval;
+            mGiverTimer = sGiverInterval;
         }
         mTimer += dt;
+        mGiverTimer += dt;
         if (mTimer < sUpdateInterval)
             return;
         mTimer = 0.f;
-        pollJournal();
+        if (pollJournal())
+            mGiverTimer = sGiverInterval;
+        if (mGiverTimer >= sGiverInterval)
+        {
+            mGiverTimer = 0.f;
+            findGivers();
+        }
         computeMarkers();
     }
 
@@ -138,12 +160,15 @@ namespace MWGui
             return;
         mLastPlayerCell = player.getCell()->getCell()->getId();
         mTimer = 0.f;
+        mGiverTimer = 0.f;
         pollJournal();
+        findGivers();
         computeMarkers();
     }
 
-    void QuestMarkers::pollJournal()
+    bool QuestMarkers::pollJournal()
     {
+        bool anyMoved = false;
         MWBase::Journal* journal = MWBase::Environment::get().getJournal();
         const bool autoTrack = Settings::gui().mQuestMarkersAutoTrack;
         for (const auto& [id, quest] : journal->getQuests())
@@ -151,6 +176,7 @@ namespace MWGui
             const int stage = quest.getIndex();
             const auto it = mStages.find(id);
             const bool moved = it == mStages.end() || it->second != stage;
+            anyMoved |= moved;
             mStages[id] = stage;
             if (quest.isFinished())
                 mTracked.erase(id);
@@ -158,12 +184,12 @@ namespace MWGui
                 mTracked.insert(id);
         }
         if (mJournalSeen)
-            return;
+            return anyMoved;
         // When a game starts or loads, the quest with the newest entry is tracked. The journal shows the quests that
         // share its name as one, such as the steps of a main quest's chapter, so those are tracked too.
         mJournalSeen = true;
         if (!autoTrack)
-            return;
+            return anyMoved;
         const auto& entries = journal->getEntries();
         for (auto it = entries.rbegin(); it != entries.rend(); ++it)
         {
@@ -175,6 +201,7 @@ namespace MWGui
                     mTracked.insert(id);
             break;
         }
+        return anyMoved;
     }
 
     std::vector<MWWorld::Ptr> QuestMarkers::findPlaced(const ESM::RefId& id) const
@@ -438,26 +465,296 @@ namespace MWGui
         }
     }
 
+    void QuestMarkers::buildIndex()
+    {
+        if (mIndex)
+            return;
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+        const auto start = std::chrono::steady_clock::now();
+        mIndex = QuestTargets::Index::build(store);
+        mCorrections
+            = QuestCorrections::load(*MWBase::Environment::get().getResourceSystem()->getVFS(), store, *mIndex);
+        Log(Debug::Info) << "Worked out the quests' ways forward in "
+                         << std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count()
+                         << " ms";
+    }
+
+    std::optional<osg::Vec3f> QuestMarkers::placeOutdoors(const ESM::RefId& cell, const osg::Vec3f& pos) const
+    {
+        if (MWWorld::routePlace(cell) == MWWorld::routePlace(sOutdoors))
+            return pos;
+        const auto door = mFirstDoors.find(MWWorld::routePlace(cell));
+        if (door == mFirstDoors.end())
+            return std::nullopt;
+        return door->second->mPos;
+    }
+
+    QuestMarkers::GiverCheck QuestMarkers::wouldStart(const MWDialogue::Filter& filter,
+        std::optional<const ESM::DialInfo*>& greeting, const QuestStarts::Start& start) const
+    {
+        const MWWorld::Store<ESM::Dialogue>& dialogues = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>();
+        const MWBase::DialogueManager& dialogueManager = *MWBase::Environment::get().getDialogueManager();
+        const auto greet = [&]() {
+            if (!greeting)
+            {
+                greeting = nullptr;
+                for (const ESM::Dialogue* dialogue : mGreetings)
+                    if (const ESM::DialInfo* line = filter.searchIgnoringDisposition(*dialogue))
+                    {
+                        greeting = line;
+                        break;
+                    }
+            }
+            return *greeting;
+        };
+        const auto oneOf = [](const ESM::DialInfo* line, const std::vector<ESM::RefId>& lines) {
+            return line != nullptr && std::find(lines.begin(), lines.end(), line->mId) != lines.end();
+        };
+        if (start.mGreeting)
+            return oneOf(greet(), start.mLines) ? GiverCheck::Marked : GiverCheck::NotSaid;
+        const ESM::Dialogue* topic = dialogues.search(start.mDialogue);
+        if (topic == nullptr || !oneOf(filter.searchIgnoringDisposition(*topic), start.mLines))
+            return GiverCheck::NotSaid;
+        if (dialogueManager.isTopicKnown(start.mDialogue))
+            return GiverCheck::Marked;
+        // A topic the player doesn't know yet counts when the person brings it up: their greeting names it, or their
+        // answer to a topic the player knows does.
+        for (const QuestStarts::Mention& mention : mStarts->mentionsOf(topic->mStringId))
+        {
+            if (mention.mGreeting)
+            {
+                if (greet() != nullptr && greet()->mId == mention.mLine)
+                    return GiverCheck::Marked;
+                continue;
+            }
+            if (!dialogueManager.isTopicKnown(mention.mDialogue))
+                continue;
+            const ESM::Dialogue* other = dialogues.search(mention.mDialogue);
+            if (other == nullptr)
+                continue;
+            const ESM::DialInfo* line = filter.searchIgnoringDisposition(*other);
+            if (line != nullptr && line->mId == mention.mLine)
+                return GiverCheck::Marked;
+        }
+        return GiverCheck::TopicUnknown;
+    }
+
+    std::vector<QuestMarkers::GiverReport> QuestMarkers::reportGivers()
+    {
+        std::vector<GiverReport> report;
+        findGivers(&report);
+        return report;
+    }
+
+    void QuestMarkers::prepareStarts()
+    {
+        if (mStarts)
+            return;
+        buildIndex();
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+        const auto begin = std::chrono::steady_clock::now();
+        mStarts = QuestStarts::Index::build(store);
+        for (const ESM::Dialogue& dialogue : store.get<ESM::Dialogue>())
+            if (dialogue.mType == ESM::Dialogue::Greeting)
+                mGreetings.push_back(&dialogue);
+        mFirstDoors = MWWorld::firstDoorsFromOutdoors(store.getTeleportDoors());
+        // The people who say the lines, each once, with where the content places them. Someone placed more than once
+        // isn't one person to mark.
+        std::unordered_map<ESM::RefId, std::size_t> known;
+        for (const QuestStarts::Start& start : mStarts->starts())
+        {
+            const std::vector<ESM::RefId> people = start.mSpeaker.empty()
+                ? mIndex->membersOf(start.mFaction, start.mRank)
+                : std::vector<ESM::RefId>{ start.mSpeaker };
+            for (const ESM::RefId& person : people)
+            {
+                const auto [it, added] = known.emplace(person, mCandidates.size());
+                if (added)
+                {
+                    if (store.getRefCount(person) != 1)
+                    {
+                        it->second = std::numeric_limits<std::size_t>::max();
+                        continue;
+                    }
+                    const ESM::Cell* cell = store.getRefCells(person).front();
+                    Candidate candidate{ person, cell->mId, std::nullopt, cell->isExterior(), {} };
+                    if (cell->isExterior())
+                    {
+                        const osg::Vec2f centre
+                            = ESM::indexToPosition(ESM::ExteriorCellLocation(cell->getGridX(), cell->getGridY(),
+                                                       ESM::Cell::sDefaultWorldspaceId),
+                                true);
+                        candidate.mOutdoors = osg::Vec3f(centre.x(), centre.y(), 0.f);
+                    }
+                    else
+                        candidate.mOutdoors = placeOutdoors(cell->mId, osg::Vec3f());
+                    mCandidates.push_back(std::move(candidate));
+                }
+                if (it->second != std::numeric_limits<std::size_t>::max())
+                    mCandidates[it->second].mStarts.push_back(&start);
+            }
+        }
+        Log(Debug::Info) << "Found " << mStarts->starts().size()
+                         << " lines that start quests or join factions, said by " << mCandidates.size()
+                         << " people, in "
+                         << std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - begin).count()
+                         << " ms";
+    }
+
+    MWWorld::Ptr QuestMarkers::findPerson(MWWorld::WorldModel& worldModel, const Candidate& candidate) const
+    {
+        MWWorld::CellStore& cell = worldModel.getCell(candidate.mCell);
+        MWWorld::Ptr found;
+        if (cell.getState() != MWWorld::CellStore::State_Loaded)
+            found = cell.getPtr(candidate.mPerson);
+        else
+        {
+            // Only the cell's people and creatures are looked through, which is much quicker than everything in it.
+            const auto look = [&](const MWWorld::Ptr& ptr) {
+                if (ptr.getCellRef().getRefId() != candidate.mPerson)
+                    return true;
+                found = ptr;
+                return false;
+            };
+            cell.forEachType<ESM::NPC>(look);
+            if (found.isEmpty())
+                cell.forEachType<ESM::Creature>(look);
+        }
+        if (!found.isEmpty())
+            return found;
+        // Someone a script moved elsewhere.
+        const std::vector<MWWorld::Ptr> placed = findPlaced(candidate.mPerson);
+        return placed.empty() ? MWWorld::Ptr() : placed.front();
+    }
+
+    void QuestMarkers::findGivers(std::vector<GiverReport>* report)
+    {
+        mGivers.clear();
+        if (!Settings::gui().mNewQuestMarkers && report == nullptr)
+            return;
+        prepareStarts();
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+        MWWorld::WorldModel& worldModel = *MWBase::Environment::get().getWorldModel();
+        const MWWorld::Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();
+        const std::optional<osg::Vec3f> playerOutdoors
+            = placeOutdoors(mLastPlayerCell, player.getRefData().getPosition().asVec3());
+        const std::map<ESM::RefId, int>& ranks = player.getClass().getNpcStats(player).getFactionRanks();
+        MWBase::Journal* journal = MWBase::Environment::get().getJournal();
+        // Half the width of a cell across its corners: someone in an exterior cell can be this far from its middle.
+        constexpr float halfDiagonal = ESM::Land::REAL_SIZE * 0.7072f;
+        // Where the player has no way outdoors, such as in Mournhold, the places near enough are those within two
+        // doors.
+        std::unordered_map<ESM::RefId, std::size_t> doorsAway;
+        if (!playerOutdoors)
+            doorsAway = MWWorld::placesWithinDoors(store.getTeleportDoors(), mLastPlayerCell, 2);
+        const auto done = [&](const QuestStarts::Start& start) {
+            return !start.mQuest.empty() ? journal->getJournalIndex(start.mQuest) > 0 : ranks.contains(start.mJoins);
+        };
+        for (const Candidate& candidate : mCandidates)
+        {
+            if (report == nullptr
+                && std::all_of(candidate.mStarts.begin(), candidate.mStarts.end(),
+                    [&](const QuestStarts::Start* start) { return done(*start); }))
+                continue;
+            // Most people are ruled out by where the content places them, before finding them in the world.
+            if (playerOutdoors)
+            {
+                if (!candidate.mOutdoors)
+                    continue;
+                const osg::Vec2f across(
+                    candidate.mOutdoors->x() - playerOutdoors->x(), candidate.mOutdoors->y() - playerOutdoors->y());
+                const float slack = candidate.mExterior ? halfDiagonal : 0.f;
+                if (across.length() > QuestStarts::sNearby + slack)
+                    continue;
+            }
+            else if (!doorsAway.contains(MWWorld::routePlace(candidate.mCell)))
+                continue;
+            const MWWorld::Ptr ptr = findPerson(worldModel, candidate);
+            const auto check = [&](const QuestStarts::Start& start, GiverCheck result) {
+                if (report != nullptr)
+                    report->push_back(GiverReport{ candidate.mPerson, start, result });
+            };
+            const auto checkAll = [&](GiverCheck result) {
+                for (const QuestStarts::Start* start : candidate.mStarts)
+                    check(*start, result);
+            };
+            if (ptr.isEmpty() || !isAlive(ptr) || ptr.getCell() == nullptr)
+            {
+                checkAll(GiverCheck::Gone);
+                continue;
+            }
+            const ESM::RefId personCell = ptr.getCell()->getCell()->getId();
+            const osg::Vec3f pos = ptr.getRefData().getPosition().asVec3();
+            const std::optional<osg::Vec3f> personOutdoors = placeOutdoors(personCell, pos);
+            std::optional<std::size_t> doorsBetween;
+            if (const auto it = doorsAway.find(MWWorld::routePlace(personCell)); it != doorsAway.end())
+                doorsBetween = it->second;
+            if (!QuestStarts::isNearby(playerOutdoors, personOutdoors, doorsBetween))
+                continue;
+            if (ptr.getClass().getCreatureStats(ptr).getAiSequence().isInCombat())
+            {
+                checkAll(GiverCheck::InCombat);
+                continue;
+            }
+            const MWDialogue::Filter filter(ptr, -1, ptr.getClass().getCreatureStats(ptr).hasTalkedToPlayer());
+            std::optional<const ESM::DialInfo*> greeting;
+            bool marked = false;
+            for (const QuestStarts::Start* start : candidate.mStarts)
+            {
+                if (done(*start))
+                {
+                    check(*start, start->mQuest.empty() ? GiverCheck::Member : GiverCheck::Started);
+                    continue;
+                }
+                if (marked && report == nullptr)
+                    break;
+                const GiverCheck result = wouldStart(filter, greeting, *start);
+                check(*start, result);
+                marked |= result == GiverCheck::Marked;
+            }
+            if (marked)
+                mGivers.push_back(Target{ QuestTargets::Task::Talk, candidate.mPerson,
+                    std::string(ptr.getClass().getName(ptr)), pos, personCell });
+        }
+    }
+
     void QuestMarkers::computeMarkers()
     {
         std::vector<Marker> local;
         std::vector<Marker> outdoors;
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+        const std::span<const MWWorld::DoorLink> doors = store.getTeleportDoors();
+        const auto place = [&](const Marker& marker) {
+            // In the player's place, the marker goes on the target, or on the first door on the way to it.
+            if (const auto route = MWWorld::findDoorRoute(doors, mLastPlayerCell, marker.mTargetCell))
+            {
+                Marker here = marker;
+                if (!route->empty())
+                {
+                    here.mPos = route->front()->mPos;
+                    here.mCell = route->front()->mCell;
+                    here.mDoor = true;
+                }
+                local.push_back(here);
+            }
+            // Outdoors, the marker goes on the target, or on the door into the place it is in.
+            if (const auto route = MWWorld::findDoorRoute(doors, sOutdoors, marker.mTargetCell))
+            {
+                Marker outside = marker;
+                if (!route->empty())
+                {
+                    outside.mPos = route->front()->mPos;
+                    outside.mCell = route->front()->mCell;
+                    outside.mDoor = true;
+                }
+                outdoors.push_back(outside);
+            }
+        };
+        std::set<ESM::RefId> tracked;
         if (Settings::gui().mQuestMarkers && !mTracked.empty())
         {
-            const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-            if (!mIndex)
-            {
-                const auto start = std::chrono::steady_clock::now();
-                mIndex = QuestTargets::Index::build(store);
-                mCorrections
-                    = QuestCorrections::load(*MWBase::Environment::get().getResourceSystem()->getVFS(), store, *mIndex);
-                Log(Debug::Info)
-                    << "Worked out the quests' ways forward in "
-                    << std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count()
-                    << " ms";
-            }
+            buildIndex();
             MWBase::Journal* journal = MWBase::Environment::get().getJournal();
-            const std::span<const MWWorld::DoorLink> doors = store.getTeleportDoors();
             // A tracked quest's correction can follow quests that help with it, which are marked as if tracked.
             std::vector<ESM::RefId> quests(mTracked.begin(), mTracked.end());
             const QuestCorrections::Progress progress = questProgress();
@@ -476,37 +773,21 @@ namespace MWGui
                 const std::string questName(quest->second.getName());
                 for (const Target& target : targets)
                 {
-                    Marker marker{ id, questName, objectiveText(target.mTask, target.mName), target.mTask, target.mId,
-                        target.mCell, target.mPos, target.mCell, false, target.mOptional };
-                    // In the player's place, the marker goes on the target, or on the first door on the way to it.
-                    if (const auto route = MWWorld::findDoorRoute(doors, mLastPlayerCell, target.mCell))
-                    {
-                        Marker here = marker;
-                        if (!route->empty())
-                        {
-                            here.mPos = route->front()->mPos;
-                            here.mCell = route->front()->mCell;
-                            here.mDoor = true;
-                        }
-                        local.push_back(here);
-                    }
-                    // Outdoors, the marker goes on the target, or on the door into the place it is in.
-                    if (const auto route = MWWorld::findDoorRoute(doors, sOutdoors, target.mCell))
-                    {
-                        Marker outside = marker;
-                        if (!route->empty())
-                        {
-                            outside.mPos = route->front()->mPos;
-                            outside.mCell = route->front()->mCell;
-                            outside.mDoor = true;
-                        }
-                        outdoors.push_back(outside);
-                    }
+                    tracked.insert(target.mId);
+                    place(Marker{ id, questName, objectiveText(target.mTask, target.mName), target.mTask, target.mId,
+                        target.mCell, target.mPos, target.mCell, false, target.mOptional });
                 }
             }
         }
+        // Someone who is also a tracked quest's target shows that quest's marker only.
+        if (Settings::gui().mNewQuestMarkers)
+            for (const Target& giver : mGivers)
+                if (!tracked.contains(giver.mId))
+                    place(Marker{ ESM::RefId(), std::string(), objectiveText(giver.mTask, giver.mName), giver.mTask,
+                        giver.mId, giver.mCell, giver.mPos, giver.mCell, false, false, true });
         // Several targets behind one door share its marker, which is optional only if they all are. An optional marker
-        // in the same place as another marker of the same quest isn't needed.
+        // in the same place as another marker of the same quest isn't needed, and neither is a new quest's marker in
+        // the same place as a tracked quest's.
         const auto dedupe = [](std::vector<Marker>& markers) {
             const auto samePlace = [](const Marker& l, const Marker& r) {
                 return l.mQuestId == r.mQuestId && (l.mPos - r.mPos).length2() < 1.f;
@@ -526,6 +807,11 @@ namespace MWGui
                     return !other.mOptional && samePlace(other, marker);
                 });
             });
+            std::erase_if(unique, [&](const Marker& marker) {
+                return marker.mNewQuest && std::any_of(unique.begin(), unique.end(), [&](const Marker& other) {
+                    return !other.mNewQuest && (other.mPos - marker.mPos).length2() < 1.f;
+                });
+            });
             markers = std::move(unique);
         };
         dedupe(local);
@@ -533,7 +819,7 @@ namespace MWGui
         const auto same = [](const std::vector<Marker>& l, const std::vector<Marker>& r) {
             return std::equal(l.begin(), l.end(), r.begin(), r.end(), [](const Marker& a, const Marker& b) {
                 return a.mQuest == b.mQuest && a.mObjective == b.mObjective && a.mOptional == b.mOptional
-                    && (a.mPos - b.mPos).length2() < 1.f;
+                    && a.mNewQuest == b.mNewQuest && (a.mPos - b.mPos).length2() < 1.f;
             });
         };
         if (same(local, mLocalMarkers) && same(outdoors, mWorldMarkers))
