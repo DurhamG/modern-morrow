@@ -75,9 +75,12 @@ namespace
         return std::copysign(scaled * scaled, value);
     }
 
-    // A quest marker's image and size on the maps. A marker for a side step is hollow and smaller.
+    // A quest marker's image and size on the maps. A marker for a side step is hollow and smaller, and a marker for
+    // someone who would start a quest is a pale diamond.
     std::string_view questMarkerTexture(const MWGui::QuestMarkers::Marker& marker)
     {
+        if (marker.mNewQuest)
+            return "textures\\omw\\quest_marker_new.png";
         return marker.mOptional ? "textures\\omw\\quest_marker_optional.png" : "textures\\omw\\quest_marker.png";
     }
 

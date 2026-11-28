@@ -51,20 +51,33 @@ namespace MWGui
         /// the player gets closer: it is smallest ten cells or more away, grows slowly to one cell away, and grows faster in
         /// the last cell, to be largest close by.
         int markerSize(float distance);
+
+        /// The size in pixels of a new quest's marker, for someone nearby who would start a quest: three quarters of a
+        /// tracked quest's marker at the same distance, so it doesn't draw the eye away from the quests under way.
+        int newQuestMarkerSize(float distance);
     }
 
     /// A compass along the top of the HUD, as in Skyrim. It shows north, east, south and west, and a marker for each
-    /// tracked quest's target, or the door on the way to it. A marker past the compass's ends stays at the nearer end,
-    /// and an arrow right above or below it says whether the target is above or below. A marker grows as the player
-    /// gets closer to its target.
+    /// tracked quest's target, or the door on the way to it, and for each new quest nearby. A tracked quest's marker
+    /// past the compass's ends stays at the nearer end, while a new quest's only shows in front of the player. An arrow
+    /// right above or below a marker says whether the target is above or below. A marker grows as the player gets
+    /// closer to its target.
     class QuestCompass
     {
     public:
         explicit QuestCompass(MyGUI::Widget* parent);
         ~QuestCompass();
 
+        /// Where a marker's target is, and whether the marker is a new quest's, for someone nearby who would start a
+        /// quest.
+        struct Target
+        {
+            osg::Vec3f mPos;
+            bool mNewQuest = false;
+        };
+
         /// Points the compass the way the camera faces, in degrees clockwise from north, and places the markers.
-        void update(float heading, const osg::Vec3f& playerPos, const std::vector<osg::Vec3f>& targets);
+        void update(float heading, const osg::Vec3f& playerPos, const std::vector<Target>& targets);
 
         void setVisible(bool visible);
 

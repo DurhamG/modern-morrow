@@ -2,7 +2,8 @@
 
 The marker is a gold triangle pointing down with a dark outline, like the markers players know from Skyrim. The
 optional marker, for side steps the player can take or leave, is the same triangle, hollow, with its middle dark so
-that a door marker under it doesn't show through. The arrows say
+that a door marker under it doesn't show through. The new quest marker, for someone nearby who would start a quest, is
+a pale diamond with a dark exclamation mark, so it reads differently from the tracked quests' triangles. The arrows say
 whether a target is above or below the player. Each shape is drawn four times larger and shrunk, so its
 edges are smooth.
 
@@ -16,6 +17,7 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parents[2] / "files" / "data" / "textures" / "omw"
 GOLD = (223, 190, 110)
 DARK = (30, 22, 12)
+PALE = (214, 226, 236)
 SCALE = 4
 
 
@@ -76,6 +78,14 @@ def main():
         (((6.5, 6.8), (25.5, 6.8), (16, 24.5)), GOLD),
         (((10.4, 9.0), (21.6, 9.0), (16, 19.4)), DARK),
     ]))
+    # The new quest marker: a pale diamond, outlined, with a dark exclamation mark. Each shape is two triangles.
+    def quad(a, b, c, d, colour):
+        return [((a, b, c), colour), ((a, c, d), colour)]
+    write_png(OUT / "quest_marker_new.png", (32, 32), draw((32, 32),
+        quad((16, 0.5), (31.5, 16), (16, 31.5), (0.5, 16), DARK)
+        + quad((16, 4.2), (27.8, 16), (16, 27.8), (4.2, 16), PALE)
+        + quad((14.4, 8.5), (17.6, 8.5), (17.2, 18.6), (14.8, 18.6), DARK)
+        + quad((14.5, 20.6), (17.5, 20.6), (17.5, 23.6), (14.5, 23.6), DARK)))
     # The arrows: small triangles pointing up and down, outlined.
     write_png(OUT / "quest_arrow_up.png", (16, 16), draw((16, 16), [
         (((1, 14), (15, 14), (8, 2)), DARK),

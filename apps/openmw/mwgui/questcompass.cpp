@@ -70,6 +70,11 @@ namespace MWGui
                 size = atOneCell + std::clamp((cell - distance) / (cell - near), 0.f, 1.f) * (largest - atOneCell);
             return static_cast<int>(std::round(size));
         }
+
+        int newQuestMarkerSize(float distance)
+        {
+            return static_cast<int>(std::round(markerSize(distance) * 0.75f));
+        }
     }
 
     namespace
@@ -80,6 +85,7 @@ namespace MWGui
         // The compass shows this many degrees each side of the way the camera faces.
         constexpr float sHalfWidth = 90.f;
         constexpr const char* sMarkerTexture = "textures\\omw\\quest_marker.png";
+        constexpr const char* sNewQuestTexture = "textures\\omw\\quest_marker_new.png";
 
         struct Label
         {
@@ -123,7 +129,7 @@ namespace MWGui
         mRoot->setVisible(visible);
     }
 
-    void QuestCompass::update(float heading, const osg::Vec3f& playerPos, const std::vector<osg::Vec3f>& targets)
+    void QuestCompass::update(float heading, const osg::Vec3f& playerPos, const std::vector<Target>& targets)
     {
         const auto xOf = [&](float position) { return static_cast<int>((position + 1.f) * 0.5f * mWidth); };
 
@@ -146,7 +152,6 @@ namespace MWGui
         {
             MyGUI::ImageBox* marker = mRoot->createWidget<MyGUI::ImageBox>("ImageBox",
                 MyGUI::IntCoord(0, 0, 0, 0), MyGUI::Align::Default);
-            marker->setImageTexture(sMarkerTexture);
             marker->setNeedMouseFocus(false);
             mMarkers.push_back(marker);
             MyGUI::ImageBox* arrow = mRoot->createWidget<MyGUI::ImageBox>("ImageBox",
@@ -164,13 +169,24 @@ namespace MWGui
                 mLevels[i] = Compass::Level::Same;
                 continue;
             }
-            const Compass::Place where = Compass::place(Compass::bearing(playerPos, targets[i]), heading, sHalfWidth);
-            const osg::Vec3f offset = targets[i] - playerPos;
+            const Compass::Place where
+                = Compass::place(Compass::bearing(playerPos, targets[i].mPos), heading, sHalfWidth);
+            // A new quest isn't somewhere the player is going, so its marker only shows while it is in front of them,
+            // rather than gathering at the ends with the others behind.
+            if (targets[i].mNewQuest && where.mPinned)
+            {
+                mMarkers[i]->setVisible(false);
+                mArrows[i]->setVisible(false);
+                mLevels[i] = Compass::Level::Same;
+                continue;
+            }
+            const osg::Vec3f offset = targets[i].mPos - playerPos;
             const float distance = osg::Vec2f(offset.x(), offset.y()).length();
             mLevels[i] = Compass::level(offset.z(), distance, mLevels[i]);
             const bool above = mLevels[i] == Compass::Level::Above;
             const bool below = mLevels[i] == Compass::Level::Below;
-            const int size = Compass::markerSize(distance);
+            const int size
+                = targets[i].mNewQuest ? Compass::newQuestMarkerSize(distance) : Compass::markerSize(distance);
             const int x = std::clamp(xOf(where.mPosition), size / 2, mWidth - size / 2);
             // The arrow sits right above or below its marker, so the two read as one sign rather than two markers.
             int markerY = (sHeight - size) / 2;
@@ -180,6 +196,7 @@ namespace MWGui
                 markerY = 1;
             const float alpha = where.mPinned ? 0.6f : 1.f;
             mMarkers[i]->setVisible(true);
+            mMarkers[i]->setImageTexture(targets[i].mNewQuest ? sNewQuestTexture : sMarkerTexture);
             mMarkers[i]->setAlpha(alpha);
             mMarkers[i]->setCoord(x - size / 2, markerY, size, size);
             mArrows[i]->setVisible(above || below);

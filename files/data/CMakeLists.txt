@@ -43,6 +43,7 @@ set(BUILTIN_DATA_FILES
     textures/omw/water_nm.png
     textures/omw/quest_marker.png
     textures/omw/quest_marker_optional.png
+    textures/omw/quest_marker_new.png
     textures/omw/quest_arrow_up.png
     textures/omw/quest_arrow_down.png
 
