@@ -408,3 +408,21 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   `MWGui::Compass::markerSize`, with Google Tests.
 - The quest compass's up and down arrow now only shows for a target within a cell, across the ground. Farther away,
   almost every target is more than a storey above or below the player, so the arrows were noise.
+- New quest markers, an experimental setting that's off by default, with rows on the Prefs tab and the new-game
+  Gameplay Options screen. Finding quests is one of the harder parts of Morrowind for a new player, since most start
+  when the player happens to talk to the right person about the right topic. With the setting on, the maps and the
+  compass mark the people within a cell of the player who would start a quest, or make the player a member of a
+  faction, if the player talked to them now. [design/new-quest-markers.md](design/new-quest-markers.md) has the design.
+  - `MWGui::QuestStarts` finds the lines that start quests: lines whose result sets a quest's stage while their
+    conditions allow the quest not to have started. It also finds the lines that make the player a member of a faction,
+    with `PCJoinFaction` or `PCRaiseRank`. About 2000 lines, said by 845 people, found in 100 ms the first time
+    they're needed. Each look for the people nearby, every two seconds, then takes about 2 ms.
+  - `QuestMarkers` asks the game's dialogue filter whether each person nearby would say such a line now, leaving out
+    disposition, and whether the player knows its topic or the person would bring it up. Someone indoors is marked on the
+    door on the way to them, and someone who is also a tracked quest's target shows that quest's marker only.
+  - The marker is a pale diamond with an exclamation mark. On the compass it's smaller than a tracked quest's, and only
+    shows while it's in front of the player.
+  - The harness's `quest-givers` command lists the people nearby with such a line, and why each is marked or not.
+    `expect-marker` takes `newquest=yes` or `newquest=no`. The `new-quest-markers` scenario checks a door marker in
+    Balmora, a quest whose topic the player must learn first, and a faction the player then joins. Google Tests cover
+    which lines start quests or join factions, who is nearby, and the compass marker's size.
