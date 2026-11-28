@@ -728,6 +728,14 @@ MWDialogue::Filter::Response MWDialogue::Filter::search(
         return suitableInfos[0];
 }
 
+const ESM::DialInfo* MWDialogue::Filter::searchIgnoringDisposition(const ESM::Dialogue& dialogue) const
+{
+    for (const auto& info : dialogue.mInfo)
+        if (testActor(info) && testPlayer(info) && testSelectStructs(info))
+            return &info;
+    return nullptr;
+}
+
 bool MWDialogue::Filter::couldPotentiallyMatch(const ESM::DialInfo& info) const
 {
     return testActor(info) && matchesStaticFilters(info, mActor);

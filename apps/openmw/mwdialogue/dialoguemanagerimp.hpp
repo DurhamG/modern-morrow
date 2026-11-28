@@ -127,6 +127,8 @@ namespace MWDialogue
 
         void addTopic(const ESM::RefId& topic) override;
 
+        bool isTopicKnown(const ESM::RefId& topic) const override { return mKnownTopics.contains(topic); }
+
         void addChoice(std::string_view text, int choice) override;
         const std::vector<std::pair<std::string, int>>& getChoices() const override;
 
