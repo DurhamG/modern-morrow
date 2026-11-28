@@ -15,6 +15,73 @@ namespace MWWorld
         return cell;
     }
 
+    namespace
+    {
+        // The doors out of each place.
+        using DoorsFrom = std::unordered_multimap<ESM::RefId, const DoorLink*>;
+
+        DoorsFrom doorsFromPlaces(std::span<const DoorLink> doors)
+        {
+            DoorsFrom doorsFrom;
+            for (const DoorLink& door : doors)
+                doorsFrom.emplace(routePlace(door.mCell), &door);
+            return doorsFrom;
+        }
+
+        std::optional<std::vector<const DoorLink*>> searchRoute(
+            const DoorsFrom& doorsFrom, const ESM::RefId& start, const ESM::RefId& goal)
+        {
+            if (start == goal)
+                return std::vector<const DoorLink*>();
+            // A search by doors, so the first route found goes through the fewest. Each place remembers the door the
+            // player came in through.
+            std::unordered_map<ESM::RefId, const DoorLink*> cameThrough{ { start, nullptr } };
+            std::deque<ESM::RefId> queue{ start };
+            while (!queue.empty())
+            {
+                const ESM::RefId place = queue.front();
+                queue.pop_front();
+                const auto [begin, end] = doorsFrom.equal_range(place);
+                for (auto it = begin; it != end; ++it)
+                {
+                    const ESM::RefId next = routePlace(it->second->mDestCell);
+                    if (cameThrough.contains(next))
+                        continue;
+                    cameThrough.emplace(next, it->second);
+                    if (next == goal)
+                    {
+                        std::vector<const DoorLink*> route;
+                        for (ESM::RefId at = goal; at != start;)
+                        {
+                            const DoorLink* door = cameThrough.at(at);
+                            route.push_back(door);
+                            at = routePlace(door->mCell);
+                        }
+                        return std::vector<const DoorLink*>(route.rbegin(), route.rend());
+                    }
+                    queue.push_back(next);
+                }
+            }
+            return std::nullopt;
+        }
+
+        // When no route leads into a cell: a door from outdoors into it, or else any door into it.
+        const DoorLink* anyDoorInto(std::span<const DoorLink> doors, const ESM::RefId& cell)
+        {
+            const DoorLink* any = nullptr;
+            for (const DoorLink& door : doors)
+            {
+                if (routePlace(door.mDestCell) != routePlace(cell))
+                    continue;
+                if (routePlace(door.mCell) == ESM::Cell::sDefaultWorldspaceId)
+                    return &door;
+                if (any == nullptr)
+                    any = &door;
+            }
+            return any;
+        }
+    }
+
     std::optional<std::vector<const DoorLink*>> findDoorRoute(
         std::span<const DoorLink> doors, const ESM::RefId& from, const ESM::RefId& to)
     {
@@ -22,48 +89,35 @@ namespace MWWorld
         const ESM::RefId goal = routePlace(to);
         if (start == goal)
             return std::vector<const DoorLink*>();
+        return searchRoute(doorsFromPlaces(doors), start, goal);
+    }
 
-        std::unordered_multimap<ESM::RefId, const DoorLink*> doorsFrom;
-        for (const DoorLink& door : doors)
-            doorsFrom.emplace(routePlace(door.mCell), &door);
+    DoorRoutes::DoorRoutes(std::span<const DoorLink> doors)
+        : mDoors(doors)
+        , mDoorsFrom(doorsFromPlaces(doors))
+    {
+    }
 
-        // A search by doors, so the first route found goes through the fewest. Each place remembers the door the
-        // player came in through.
-        std::unordered_map<ESM::RefId, const DoorLink*> cameThrough{ { start, nullptr } };
-        std::deque<ESM::RefId> queue{ start };
-        while (!queue.empty())
-        {
-            const ESM::RefId place = queue.front();
-            queue.pop_front();
-            const auto [begin, end] = doorsFrom.equal_range(place);
-            for (auto it = begin; it != end; ++it)
-            {
-                const ESM::RefId next = routePlace(it->second->mDestCell);
-                if (cameThrough.contains(next))
-                    continue;
-                cameThrough.emplace(next, it->second);
-                if (next == goal)
-                {
-                    std::vector<const DoorLink*> route;
-                    for (ESM::RefId at = goal; at != start;)
-                    {
-                        const DoorLink* door = cameThrough.at(at);
-                        route.push_back(door);
-                        at = routePlace(door->mCell);
-                    }
-                    return std::vector<const DoorLink*>(route.rbegin(), route.rend());
-                }
-                queue.push_back(next);
-            }
-        }
-        return std::nullopt;
+    const std::optional<std::vector<const DoorLink*>>& DoorRoutes::find(
+        const ESM::RefId& from, const ESM::RefId& to) const
+    {
+        const std::pair<ESM::RefId, ESM::RefId> key(routePlace(from), routePlace(to));
+        const auto known = mRoutes.find(key);
+        if (known != mRoutes.end())
+            return known->second;
+        return mRoutes.emplace(key, searchRoute(mDoorsFrom, key.first, key.second)).first->second;
+    }
+
+    const DoorLink* DoorRoutes::findInto(const ESM::RefId& from, const ESM::RefId& cell) const
+    {
+        if (const auto& route = find(from, cell); route && !route->empty())
+            return route->back();
+        return anyDoorInto(mDoors, cell);
     }
 
     std::unordered_map<ESM::RefId, const DoorLink*> firstDoorsFromOutdoors(std::span<const DoorLink> doors)
     {
-        std::unordered_multimap<ESM::RefId, const DoorLink*> doorsFrom;
-        for (const DoorLink& door : doors)
-            doorsFrom.emplace(routePlace(door.mCell), &door);
+        const DoorsFrom doorsFrom = doorsFromPlaces(doors);
 
         // A search by doors from outdoors, so each place is first reached through the fewest doors. A place keeps the
         // first door of the route the search reached it by.
@@ -113,16 +167,6 @@ namespace MWWorld
     {
         if (const auto route = findDoorRoute(doors, from, cell); route && !route->empty())
             return route->back();
-        const DoorLink* any = nullptr;
-        for (const DoorLink& door : doors)
-        {
-            if (routePlace(door.mDestCell) != routePlace(cell))
-                continue;
-            if (routePlace(door.mCell) == ESM::Cell::sDefaultWorldspaceId)
-                return &door;
-            if (any == nullptr)
-                any = &door;
-        }
-        return any;
+        return anyDoorInto(doors, cell);
     }
 }

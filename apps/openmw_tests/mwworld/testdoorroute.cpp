@@ -130,4 +130,17 @@ namespace
         EXPECT_EQ(three.at(house), 3u);
         EXPECT_FALSE(three.contains(mournhold));
     }
+
+    TEST(MWWorldDoorRouteTest, doorRoutesShouldGiveTheSameRoutesAndRememberThem)
+    {
+        const DoorRoutes routes(doors);
+        const ESM::RefId places[] = { outsideA, outsideB, guild, guildUpstairs, house, mournhold };
+        for (const ESM::RefId& from : places)
+            for (const ESM::RefId& to : places)
+            {
+                EXPECT_EQ(routes.find(from, to), findDoorRoute(doors, from, to));
+                EXPECT_EQ(&routes.find(from, to), &routes.find(from, to));
+                EXPECT_EQ(routes.findInto(from, to), findDoorInto(doors, from, to));
+            }
+    }
 }
