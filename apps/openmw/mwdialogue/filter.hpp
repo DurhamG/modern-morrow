@@ -69,6 +69,10 @@ namespace MWDialogue
         Response search(const ESM::Dialogue& dialogue, const bool fallbackToInfoRefusal) const;
         ///< Get a matching response for the requested dialogue.
         ///  Redirect to "Info Refusal" topic if a response fulfills all conditions but disposition.
+
+        const ESM::DialInfo* searchIgnoringDisposition(const ESM::Dialogue& dialogue) const;
+        ///< The response the actor would give if they liked the player enough: the first whose conditions other than
+        ///  disposition hold.
     };
 }
 
