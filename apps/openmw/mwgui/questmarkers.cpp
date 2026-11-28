@@ -245,7 +245,7 @@ namespace MWGui
             // A line can be limited to the cells whose names start with some text, such as "Mournhold".
             if (!cellPrefix.empty() && !Misc::StringUtils::ciStartsWith(cell->mName, cellPrefix))
                 continue;
-            const auto route = MWWorld::findDoorRoute(store.getTeleportDoors(), mLastPlayerCell, cell->mId);
+            const auto& route = routes().find(mLastPlayerCell, cell->mId);
             if (route && route->size() < bestDoors)
             {
                 best = member;
@@ -265,8 +265,7 @@ namespace MWGui
         if (const ESM::Cell* cell = store.get<ESM::Cell>().search(name); cell != nullptr && !cell->isExterior())
         {
             // The place is where the player comes in, not where a door from one of its own rooms comes out.
-            if (const MWWorld::DoorLink* door
-                = MWWorld::findDoorInto(store.getTeleportDoors(), mLastPlayerCell, cell->mId))
+            if (const MWWorld::DoorLink* door = routes().findInto(mLastPlayerCell, cell->mId))
                 return Target{ task, ESM::RefId(), cell->mName, door->mDestPos, cell->mId };
             return std::nullopt;
         }
@@ -463,6 +462,13 @@ namespace MWGui
             for (std::size_t i = first; i < targets.size(); ++i)
                 targets[i].mOptional = way.mOptional;
         }
+    }
+
+    const MWWorld::DoorRoutes& QuestMarkers::routes() const
+    {
+        if (!mRoutes)
+            mRoutes.emplace(MWBase::Environment::get().getESMStore()->getTeleportDoors());
+        return *mRoutes;
     }
 
     void QuestMarkers::buildIndex()
@@ -722,11 +728,9 @@ namespace MWGui
     {
         std::vector<Marker> local;
         std::vector<Marker> outdoors;
-        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-        const std::span<const MWWorld::DoorLink> doors = store.getTeleportDoors();
         const auto place = [&](const Marker& marker) {
             // In the player's place, the marker goes on the target, or on the first door on the way to it.
-            if (const auto route = MWWorld::findDoorRoute(doors, mLastPlayerCell, marker.mTargetCell))
+            if (const auto& route = routes().find(mLastPlayerCell, marker.mTargetCell))
             {
                 Marker here = marker;
                 if (!route->empty())
@@ -738,7 +742,7 @@ namespace MWGui
                 local.push_back(here);
             }
             // Outdoors, the marker goes on the target, or on the door into the place it is in.
-            if (const auto route = MWWorld::findDoorRoute(doors, sOutdoors, marker.mTargetCell))
+            if (const auto& route = routes().find(sOutdoors, marker.mTargetCell))
             {
                 Marker outside = marker;
                 if (!route->empty())

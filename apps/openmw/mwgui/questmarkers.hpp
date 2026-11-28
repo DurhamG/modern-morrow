@@ -12,6 +12,8 @@
 
 #include <components/esm/refid.hpp>
 
+#include "../mwworld/doorroute.hpp"
+
 #include "questcorrections.hpp"
 #include "queststarts.hpp"
 #include "questtargets.hpp"
@@ -20,7 +22,6 @@ namespace MWWorld
 {
     class Ptr;
     class WorldModel;
-    struct DoorLink;
 }
 
 namespace MWDialogue
@@ -129,6 +130,8 @@ namespace MWGui
         bool pollJournal();
         void computeMarkers();
         void buildIndex();
+        // The routes through doors between places, worked out once each.
+        const MWWorld::DoorRoutes& routes() const;
         // Finds the people near the player who would start a quest, or make the player a member of a faction, if the
         // player talked to them now.
         void findGivers(std::vector<GiverReport>* report = nullptr);
@@ -158,6 +161,7 @@ namespace MWGui
         std::optional<Target> placeOfCell(const ESM::RefId& cell, QuestTargets::Task task) const;
 
         std::optional<QuestTargets::Index> mIndex;
+        mutable std::optional<MWWorld::DoorRoutes> mRoutes;
         QuestCorrections::Corrections mCorrections;
         std::optional<QuestStarts::Index> mStarts;
         // The greetings, in the order the game looks through them.
