@@ -106,6 +106,13 @@ namespace
         EXPECT_LT(markerSize(60000.f), markerSize(40000.f));
     }
 
+    TEST(MWGuiCompassMarkerSizeTest, aNewQuestsMarkerIsThreeQuartersTheSize)
+    {
+        EXPECT_EQ(newQuestMarkerSize(8192.f), 15);
+        EXPECT_EQ(newQuestMarkerSize(512.f), 20);
+        EXPECT_LT(newQuestMarkerSize(4000.f), markerSize(4000.f));
+    }
+
     TEST(MWGuiCompassMarkerSizeTest, theLastCellGrowsTheMarkerFaster)
     {
         EXPECT_EQ(markerSize(4352.f), 23);

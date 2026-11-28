@@ -395,11 +395,13 @@ namespace MWGui
         {
             const MWWorld::Ptr player = MWMechanics::getPlayer();
             const float heading = osg::RadiansToDegrees(-MWBase::Environment::get().getWorld()->getCamera()->getYaw());
-            std::vector<osg::Vec3f> targets;
+            // New quests' markers go first, so the tracked quests' markers are drawn over them.
+            std::vector<QuestCompass::Target> targets;
             if (const QuestMarkers* quests = winMgr->getQuestMarkers())
-                for (const QuestMarkers::Marker& marker : quests->getLocalMarkers())
-                    if (!marker.mOptional)
-                        targets.push_back(marker.mPos);
+                for (const bool newQuest : { true, false })
+                    for (const QuestMarkers::Marker& marker : quests->getLocalMarkers())
+                        if (!marker.mOptional && marker.mNewQuest == newQuest)
+                            targets.push_back(QuestCompass::Target{ marker.mPos, marker.mNewQuest });
             mQuestCompass->update(heading, player.getRefData().getPosition().asVec3(), targets);
         }
 

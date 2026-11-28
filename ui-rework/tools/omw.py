@@ -1044,29 +1044,31 @@ def check_line(connection, words, timeout, log=None):
         return "\n    ".join([f"{len(lines)} problem(s) in the quest review:"] + lines) if lines else None
     if command in ("expect-marker", "expect-no-marker"):
         if len(words) < 2:
-            raise HarnessError(f"{command} takes a target and optionally quest=ID, map=local or map=world, and "
-                               "optional=yes or optional=no")
+            raise HarnessError(f"{command} takes a target and optionally quest=ID, map=local or map=world, "
+                               "optional=yes or optional=no, and newquest=yes or newquest=no")
         options = {}
         for word in words[2:]:
             key, _, value = word.partition("=")
-            if key not in ("quest", "map", "optional") or not value:
-                raise HarnessError(f"{command} takes quest=ID, map=local or map=world, and optional=yes or "
-                                   f"optional=no, not {word!r}")
+            if key not in ("quest", "map", "optional", "newquest") or not value:
+                raise HarnessError(f"{command} takes quest=ID, map=local or map=world, optional=yes or optional=no, "
+                                   f"and newquest=yes or newquest=no, not {word!r}")
             options[key] = value.lower()
-        if options.get("optional", "yes") not in ("yes", "no"):
-            raise HarnessError(f"{command}'s optional= must be yes or no")
+        for key in ("optional", "newquest"):
+            if options.get(key, "yes") not in ("yes", "no"):
+                raise HarnessError(f"{command}'s {key}= must be yes or no")
         markers = request(cmd="quest-markers")
         lists = [options["map"]] if "map" in options else ["local", "world"]
         target = words[1].lower()
         found = [marker for name in lists for marker in markers.get(name, [])
                  if target in (marker["target"].lower(), marker["targetCell"].lower())
                  and options.get("quest", marker["quest"].lower()) == marker["quest"].lower()
-                 and ("optional" not in options or marker["optional"] == (options["optional"] == "yes"))]
+                 and ("optional" not in options or marker["optional"] == (options["optional"] == "yes"))
+                 and ("newquest" not in options or marker["newQuest"] == (options["newquest"] == "yes"))]
         if command == "expect-marker" and not found:
             shown = sorted({marker["target"] or marker["targetCell"] for name in lists for marker in markers.get(name, [])})
             return f"no marker is for {words[1]!r}; the markers are for {shown}"
         if command == "expect-no-marker" and found:
-            return f"a marker of {found[0]['quest']!r} is for {words[1]!r}"
+            return f"a marker of {found[0]['quest'] or 'a new quest'!r} is for {words[1]!r}"
         return None
     if command in ("expect-log", "expect-log-clean"):
         need(1 if command == "expect-log" else 0)
