@@ -408,3 +408,9 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   `MWGui::Compass::markerSize`, with Google Tests.
 - The quest compass's up and down arrow now only shows for a target within a cell, across the ground. Farther away,
   almost every target is more than a storey above or below the player, so the arrows were noise.
+- A takes a book or scroll again after the left stick has scrolled it. The book and scroll windows hide behind the
+  reading panel but still allowed a gamepad cursor, so the left stick brought one up, and A then went to the hidden
+  window as a mouse click instead of taking the item. It blocked the start of the game, because the release papers in
+  the Seyda Neen census office couldn't be taken. Both windows now turn the gamepad cursor off in controller menus
+  mode, as the other panel windows do. The panel reads the sticks and d-pad itself, so they still scroll. The
+  `controller-book` scenario now scrolls with the left stick and takes the book with A.

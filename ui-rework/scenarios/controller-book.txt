@@ -10,8 +10,15 @@ wait frames=5
 wait-mode Book
 shot book-scrolled
 expect-mode Book
-pad button=b
-wait frames=10
+# The left stick scrolls too. It must not bring up a gamepad cursor, which would turn A into a click on the hidden
+# book window, so the book could not be taken.
+pad axis=lefty value=1 hold=40
+wait frames=5
+wait-mode Book
+expect-mode Book
+pad button=a
+wait-no-mode
+expect-no-mode
 console "command=player->additem bk_seniliasreport 1"
 lua "code=local types = require('openmw.types') for _, item in ipairs(types.Actor.inventory(require('openmw.self')):getAll(types.Book)) do if types.Book.record(item).isScroll then require('openmw.interfaces').UI.addMode('Scroll', { target = item }) break end end"
 wait frames=20
