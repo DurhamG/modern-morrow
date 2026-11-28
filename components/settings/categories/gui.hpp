@@ -46,6 +46,7 @@ namespace Settings
         SettingValue<bool> mQuestMarkersAutoTrack{ mIndex, "GUI", "quest markers auto track" };
         SettingValue<int> mQuestMarkerRule{ mIndex, "GUI", "quest marker rule", makeClampSanitizerInt(0, 2) };
         SettingValue<bool> mQuestCompass{ mIndex, "GUI", "quest compass" };
+        SettingValue<bool> mNewQuestMarkers{ mIndex, "GUI", "new quest markers" };
     };
 }
 

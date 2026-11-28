@@ -982,6 +982,46 @@ namespace MWAutomation
 
         // The quest markers shown now, worked out again first: the tracked quests, the markers in the player's place,
         // and the markers outdoors for the world map.
+        // Lists the people near the player who say a line that starts a quest, or makes the player a member of a
+        // faction, and whether each line marks them, and if not, why not.
+        mHandlers["quest-givers"] = [](const Json&) -> Poll {
+            return []() -> std::optional<Json> {
+                using Check = MWGui::QuestMarkers::GiverCheck;
+                const auto checkName = [](Check check) {
+                    switch (check)
+                    {
+                        case Check::Marked:
+                            return "marked";
+                        case Check::Started:
+                            return "started";
+                        case Check::Member:
+                            return "member";
+                        case Check::NotSaid:
+                            return "notSaid";
+                        case Check::TopicUnknown:
+                            return "topicUnknown";
+                        case Check::Gone:
+                            return "gone";
+                        case Check::InCombat:
+                            return "inCombat";
+                    }
+                    return "";
+                };
+                MWGui::QuestMarkers& markers = *MWBase::Environment::get().getWindowManager()->getQuestMarkers();
+                Json::Array result;
+                for (const MWGui::QuestMarkers::GiverReport& report : markers.reportGivers())
+                    result.push_back(Json::object({
+                        { "person", report.mPerson.serializeText() },
+                        { "quest", report.mStart.mQuest.serializeText() },
+                        { "joins", report.mStart.mJoins.serializeText() },
+                        { "topic", report.mStart.mDialogue.serializeText() },
+                        { "check", checkName(report.mCheck) },
+                    }));
+                markers.refresh();
+                return Json(std::move(result));
+            };
+        };
+
         mHandlers["quest-markers"] = [](const Json&) -> Poll {
             return []() -> std::optional<Json> {
                 MWGui::QuestMarkers& markers = *MWBase::Environment::get().getWindowManager()->getQuestMarkers();
@@ -1001,6 +1041,7 @@ namespace MWAutomation
                             { "cell", cellText(marker.mCell) },
                             { "door", marker.mDoor },
                             { "optional", marker.mOptional },
+                            { "newQuest", marker.mNewQuest },
                             { "pos", position(marker.mPos) },
                         }));
                     return Json(std::move(result));
