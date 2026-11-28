@@ -3,6 +3,7 @@
 
 #include <optional>
 #include <span>
+#include <unordered_map>
 #include <vector>
 
 #include <osg/Vec3f>
@@ -28,6 +29,15 @@ namespace MWWorld
     /// same place, and nothing when no doors lead there, such as to Mournhold, which the player is teleported to.
     std::optional<std::vector<const DoorLink*>> findDoorRoute(
         std::span<const DoorLink> doors, const ESM::RefId& from, const ESM::RefId& to);
+
+    /// For every place the player can reach from outdoors, the first door of the route there through the fewest doors:
+    /// the door outside that leads towards it. Found in one search, which is much quicker than a route to each place.
+    std::unordered_map<ESM::RefId, const DoorLink*> firstDoorsFromOutdoors(std::span<const DoorLink> doors);
+
+    /// The places within a number of doors of a cell, each with the fewest doors on the way there. The cell's own
+    /// place is there with none.
+    std::unordered_map<ESM::RefId, std::size_t> placesWithinDoors(
+        std::span<const DoorLink> doors, const ESM::RefId& from, std::size_t most);
 
     /// The door the player comes into a cell through from another cell: the last door of the route there, or else a
     /// door from outdoors, or else any door into it. A cell has doors from its own rooms too, such as an inn's

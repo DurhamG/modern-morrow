@@ -2,6 +2,7 @@
 
 #include <deque>
 #include <unordered_map>
+#include <unordered_set>
 
 #include <components/esm3/loadcell.hpp>
 
@@ -56,6 +57,56 @@ namespace MWWorld
             }
         }
         return std::nullopt;
+    }
+
+    std::unordered_map<ESM::RefId, const DoorLink*> firstDoorsFromOutdoors(std::span<const DoorLink> doors)
+    {
+        std::unordered_multimap<ESM::RefId, const DoorLink*> doorsFrom;
+        for (const DoorLink& door : doors)
+            doorsFrom.emplace(routePlace(door.mCell), &door);
+
+        // A search by doors from outdoors, so each place is first reached through the fewest doors. A place keeps the
+        // first door of the route the search reached it by.
+        const ESM::RefId outdoors = ESM::Cell::sDefaultWorldspaceId;
+        std::unordered_map<ESM::RefId, const DoorLink*> firstDoors;
+        std::deque<ESM::RefId> queue{ outdoors };
+        while (!queue.empty())
+        {
+            const ESM::RefId place = queue.front();
+            queue.pop_front();
+            const auto [begin, end] = doorsFrom.equal_range(place);
+            for (auto it = begin; it != end; ++it)
+            {
+                const ESM::RefId next = routePlace(it->second->mDestCell);
+                if (next == outdoors || firstDoors.contains(next))
+                    continue;
+                firstDoors.emplace(next, place == outdoors ? it->second : firstDoors.at(place));
+                queue.push_back(next);
+            }
+        }
+        return firstDoors;
+    }
+
+    std::unordered_map<ESM::RefId, std::size_t> placesWithinDoors(
+        std::span<const DoorLink> doors, const ESM::RefId& from, std::size_t most)
+    {
+        const ESM::RefId start = routePlace(from);
+        std::unordered_map<ESM::RefId, std::size_t> reached{ { start, 0 } };
+        std::unordered_set<ESM::RefId> frontier{ start };
+        for (std::size_t count = 1; count <= most && !frontier.empty(); ++count)
+        {
+            std::unordered_set<ESM::RefId> next;
+            for (const DoorLink& door : doors)
+            {
+                if (!frontier.contains(routePlace(door.mCell)))
+                    continue;
+                const ESM::RefId place = routePlace(door.mDestCell);
+                if (reached.emplace(place, count).second)
+                    next.insert(place);
+            }
+            frontier = std::move(next);
+        }
+        return reached;
     }
 
     const DoorLink* findDoorInto(std::span<const DoorLink> doors, const ESM::RefId& from, const ESM::RefId& cell)
