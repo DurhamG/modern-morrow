@@ -32,6 +32,7 @@ namespace MWGui
             ExclusiveChoices,
             QuestMarkers,
             QuestCompass,
+            NewQuestMarkers,
         };
 
         struct OptionText
@@ -41,7 +42,7 @@ namespace MWGui
             const char* mDescription;
         };
 
-        constexpr std::array<OptionText, 8> sOptions = { {
+        constexpr std::array<OptionText, 9> sOptions = { {
             { Option::RetroactiveHealth, "#{OMWEngine:RetroactiveHealth}",
                 "#{Interface:GameOptionsRetroactiveHealthText}" },
             { Option::KeepLevelUpProgress, "#{OMWEngine:KeepLevelUpProgress}",
@@ -53,6 +54,8 @@ namespace MWGui
                 "#{Interface:GameOptionsExclusiveChoicesText}" },
             { Option::QuestMarkers, "#{OMWEngine:QuestMarkers}", "#{Interface:GameOptionsQuestMarkersText}" },
             { Option::QuestCompass, "#{OMWEngine:QuestCompass}", "#{Interface:GameOptionsQuestCompassText}" },
+            { Option::NewQuestMarkers, "#{OMWEngine:NewQuestMarkers}",
+                "#{Interface:GameOptionsNewQuestMarkersText}" },
         } };
 
         Settings::SettingValue<bool>* boolSetting(Option option)
@@ -73,6 +76,8 @@ namespace MWGui
                     return &Settings::gui().mQuestMarkers;
                 case Option::QuestCompass:
                     return &Settings::gui().mQuestCompass;
+                case Option::NewQuestMarkers:
+                    return &Settings::gui().mNewQuestMarkers;
                 case Option::RunFatigue:
                     break;
             }
