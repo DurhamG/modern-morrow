@@ -95,4 +95,39 @@ namespace
         EXPECT_EQ(door->mPos.x(), 1);
         EXPECT_EQ(findDoorInto(inn, guild, mournhold), nullptr);
     }
+
+    TEST(MWWorldDoorRouteTest, firstDoorsFromOutdoorsShouldGiveTheDoorOutsideOfEveryPlace)
+    {
+        const std::unordered_map<ESM::RefId, const DoorLink*> first = firstDoorsFromOutdoors(doors);
+        ASSERT_TRUE(first.contains(guild));
+        EXPECT_EQ(first.at(guild)->mPos.x(), 1);
+        ASSERT_TRUE(first.contains(guildUpstairs));
+        EXPECT_EQ(first.at(guildUpstairs)->mPos.x(), 1);
+        ASSERT_TRUE(first.contains(house));
+        EXPECT_EQ(first.at(house)->mPos.x(), 5);
+        EXPECT_FALSE(first.contains(mournhold));
+        EXPECT_FALSE(first.contains(routePlace(outsideA)));
+    }
+
+    TEST(MWWorldDoorRouteTest, firstDoorsFromOutdoorsShouldMatchTheFewestDoorsRoute)
+    {
+        const std::vector<DoorLink> twoWays{
+            door(outsideA, guild, 1),
+            door(guild, guildUpstairs, 2),
+            door(outsideB, guildUpstairs, 3),
+        };
+        EXPECT_EQ(firstDoorsFromOutdoors(twoWays).at(guildUpstairs)->mPos.x(), 3);
+    }
+
+    TEST(MWWorldDoorRouteTest, placesWithinDoorsShouldCountTheFewestDoors)
+    {
+        const std::unordered_map<ESM::RefId, std::size_t> one = placesWithinDoors(doors, guildUpstairs, 1);
+        EXPECT_EQ(one.size(), 2u);
+        EXPECT_EQ(one.at(guildUpstairs), 0u);
+        EXPECT_EQ(one.at(guild), 1u);
+        const std::unordered_map<ESM::RefId, std::size_t> three = placesWithinDoors(doors, guildUpstairs, 3);
+        EXPECT_EQ(three.at(routePlace(outsideA)), 2u);
+        EXPECT_EQ(three.at(house), 3u);
+        EXPECT_FALSE(three.contains(mournhold));
+    }
 }
