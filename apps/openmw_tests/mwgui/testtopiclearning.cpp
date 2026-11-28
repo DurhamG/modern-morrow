@@ -96,6 +96,17 @@ namespace
         EXPECT_EQ(learning.learnedAt("a topic nobody noted", muzgob), 0);
     }
 
+    TEST(MWGuiTopicLearningTest, namedTopicsShouldListTheNotedTopicsALineNamesOrAddsOnce)
+    {
+        TopicLearning learning = blades();
+        learning.addTopic("necromancers");
+        learning.addTopic("Ald");
+        EXPECT_EQ(learning.namedTopics("A Blades Apprentice hunts necromancers. Another blades apprentice too. Weald.",
+                      "AddTopic \"Blades Apprentice\"\nAddTopic \"latest rumors\""),
+            (std::vector<std::string>{ "blades apprentice", "necromancers" }));
+        EXPECT_EQ(learning.namedTopics("Nothing here.", "addtopic ald"), (std::vector<std::string>{ "ald" }));
+    }
+
     TEST(MWGuiTopicLearningTest, onlyNotedTopicsShouldBeLookedFor)
     {
         TopicLearning learning;

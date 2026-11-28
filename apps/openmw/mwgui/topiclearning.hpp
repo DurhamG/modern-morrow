@@ -29,6 +29,10 @@ namespace MWGui
         void addLine(
             std::string_view text, std::string_view result, const std::vector<ESM::DialogueCondition>& conditions);
 
+        /// The topics noted with addTopic that a line of dialogue names, where a word starts, or that its result adds,
+        /// in lowercase, each once.
+        std::vector<std::string> namedTopics(std::string_view text, std::string_view result) const;
+
         /// Notes a script. The topics it adds can be learned at any stage.
         void addScript(std::string_view text);
 

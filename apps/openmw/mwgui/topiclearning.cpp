@@ -136,9 +136,13 @@ namespace MWGui
         }
     }
 
-    void TopicLearning::addLine(
-        std::string_view text, std::string_view result, const std::vector<ESM::DialogueCondition>& conditions)
+    std::vector<std::string> TopicLearning::namedTopics(std::string_view text, std::string_view result) const
     {
+        std::vector<std::string> named;
+        const auto add = [&](const std::string& name) {
+            if (std::find(named.begin(), named.end(), name) == named.end())
+                named.push_back(name);
+        };
         // The game finds a topic's name where a word starts: at the start of the text, or after a space, a quote or an
         // opening bracket. It doesn't care where the name ends.
         static constexpr std::array<bool, 256> separators = [] {
@@ -154,8 +158,8 @@ namespace MWGui
             const std::string_view rest = text.substr(i);
             const auto look = [&](const std::vector<std::pair<std::string, Topic*>>& topics) {
                 for (const auto& [name, topic] : topics)
-                    if (!topic->mAnyTime && Misc::StringUtils::ciStartsWith(rest, name))
-                        learn(*topic, &conditions);
+                    if (Misc::StringUtils::ciStartsWith(rest, name))
+                        add(name);
             };
             look(mShortTopics);
             if (rest.size() < 3)
@@ -165,6 +169,15 @@ namespace MWGui
                 look(mByStart.find(start)->second);
         }
         for (const std::string& topic : addedTopics(result))
+            if (mTopics.contains(topic))
+                add(topic);
+        return named;
+    }
+
+    void TopicLearning::addLine(
+        std::string_view text, std::string_view result, const std::vector<ESM::DialogueCondition>& conditions)
+    {
+        for (const std::string& topic : namedTopics(text, result))
             learn(topic, &conditions);
     }
 
