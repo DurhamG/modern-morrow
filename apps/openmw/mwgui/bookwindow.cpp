@@ -72,7 +72,12 @@ namespace MWGui
         mControllerButtons.mR1 = "#{Interface:Next}";
         mControllerButtons.mB = "#{Interface:Close}";
         if (Settings::gui().mControllerMenus)
+        {
+            // The window is hidden behind the reading panel, so a gamepad cursor would only click on nothing. Without
+            // one, the left stick scrolls the panel and A takes the book.
+            mDisableGamepadCursor = true;
             mPanel = std::make_unique<ReadingPanel>();
+        }
 
         center();
     }

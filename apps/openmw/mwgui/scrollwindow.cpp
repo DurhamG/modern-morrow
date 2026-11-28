@@ -47,7 +47,12 @@ namespace MWGui
 
         center();
         if (Settings::gui().mControllerMenus)
+        {
+            // The window is hidden behind the reading panel, so a gamepad cursor would only click on nothing. Without
+            // one, the left stick scrolls the panel and A takes the scroll.
+            mDisableGamepadCursor = true;
             mPanel = std::make_unique<ReadingPanel>();
+        }
     }
 
     ScrollWindow::~ScrollWindow() = default;
