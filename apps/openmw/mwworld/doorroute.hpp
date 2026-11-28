@@ -1,9 +1,11 @@
 #ifndef OPENMW_MWWORLD_DOORROUTE_H
 #define OPENMW_MWWORLD_DOORROUTE_H
 
+#include <map>
 #include <optional>
 #include <span>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include <osg/Vec3f>
@@ -43,6 +45,23 @@ namespace MWWorld
     /// door from outdoors, or else any door into it. A cell has doors from its own rooms too, such as an inn's
     /// bedrooms, and coming out of one of those isn't arriving. Nothing when no door leads there.
     const DoorLink* findDoorInto(std::span<const DoorLink> doors, const ESM::RefId& from, const ESM::RefId& cell);
+
+    /// Routes between places, like findDoorRoute and findDoorInto, for code that asks for many. The doors are indexed
+    /// once, and each route is worked out once and remembered, since the doors don't change during a game.
+    class DoorRoutes
+    {
+    public:
+        explicit DoorRoutes(std::span<const DoorLink> doors);
+
+        const std::optional<std::vector<const DoorLink*>>& find(const ESM::RefId& from, const ESM::RefId& to) const;
+
+        const DoorLink* findInto(const ESM::RefId& from, const ESM::RefId& cell) const;
+
+    private:
+        std::span<const DoorLink> mDoors;
+        std::unordered_multimap<ESM::RefId, const DoorLink*> mDoorsFrom;
+        mutable std::map<std::pair<ESM::RefId, ESM::RefId>, std::optional<std::vector<const DoorLink*>>> mRoutes;
+    };
 }
 
 #endif
