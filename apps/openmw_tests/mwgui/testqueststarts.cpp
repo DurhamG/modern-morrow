@@ -62,11 +62,24 @@ namespace
 
     TEST(MWGuiQuestStartsTest, aLineThatSetsAQuestNotStartedYetShouldStartIt)
     {
+        using Started = std::vector<std::pair<ESM::RefId, int>>;
         EXPECT_EQ(questsStarted(line("1", "fargoth", "Journal MS_FargothRing 10")),
-            std::vector<ESM::RefId>{ id("ms_fargothring") });
+            (Started{ { id("ms_fargothring"), 10 } }));
+        EXPECT_EQ(questsStarted(line("1", "fargoth", "Journal MS_FargothRing 5\nJournal MS_FargothRing 10")),
+            (Started{ { id("ms_fargothring"), 10 } }));
         EXPECT_EQ(questsStarted(line("1", "fargoth", "Journal MS_FargothRing 10",
                       { stageIs("MS_FargothRing", DialogueCondition::Comp_Ls, 10) })),
-            std::vector<ESM::RefId>{ id("ms_fargothring") });
+            (Started{ { id("ms_fargothring"), 10 } }));
+    }
+
+    TEST(MWGuiQuestStartsTest, aQuestWithNoJournalEntryAfterItsStartShouldBeANote)
+    {
+        // rules_blades has one entry, at 1, which Elone's line about the rules writes.
+        EXPECT_TRUE(isNote(1, { 1 }));
+        EXPECT_TRUE(isNote(10, { 1, 10 }));
+        EXPECT_TRUE(isNote(10, {}));
+        EXPECT_FALSE(isNote(10, { 10, 100 }));
+        EXPECT_FALSE(isNote(1, { 100, 1 }));
     }
 
     TEST(MWGuiQuestStartsTest, aLineForAQuestAlreadyUnderWayShouldNotStartIt)
@@ -81,7 +94,7 @@ namespace
     {
         EXPECT_EQ(questsStarted(line("1", "caius cosades", "Journal A1_2_AntabolisInformant 1",
                       { stageIs("A1_1_FindSpymaster", DialogueCondition::Comp_Ge, 14) })),
-            std::vector<ESM::RefId>{ id("a1_2_antabolisinformant") });
+            (std::vector<std::pair<ESM::RefId, int>>{ { id("a1_2_antabolisinformant"), 1 } }));
     }
 
     TEST(MWGuiQuestStartsTest, pcJoinFactionWithoutAFactionShouldJoinTheLinesOrTheSpeakersFaction)
@@ -130,6 +143,7 @@ namespace
         const std::vector<Start> starts = startsIn(dialogue, noFaction);
         ASSERT_EQ(starts.size(), 2u);
         EXPECT_EQ(starts[0].mQuest, id("a_quest"));
+        EXPECT_EQ(starts[0].mStage, 10);
         EXPECT_EQ(starts[0].mSpeaker, id("hasphat antabolis"));
         EXPECT_EQ(starts[0].mLines, std::vector<ESM::RefId>{ id("ask") });
         EXPECT_FALSE(starts[0].mGreeting);

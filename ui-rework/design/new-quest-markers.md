@@ -27,6 +27,11 @@ A count over Morrowind, Tribunal and Bloodmoon found 707 quests that a line of d
 Quests that a script starts, such as by reading a note or walking into a place, have nobody to talk to and aren't
 marked.
 
+Some "quests" are only notes in the journal, with nothing to do: the rules of a guild, a book someone hands over, or
+a reward. A start is left out when the quest's journal has no entry after the stage the line sets. That leaves out 175
+quests, such as the rules of the Blades that Elone tells the player. It also leaves out lines that set a quest straight
+to its last stage, like the lines that finish it, which aren't starts either.
+
 A line that runs `PCJoinFaction` makes the player a member of a faction. So does `PCRaiseRank` for a player who isn't a
 member yet, which is how the Fighters Guild takes new members. Joining a guild or a Great House isn't a quest in the
 journal, but it is how most faction quests become available, so the people who make the player a member are marked

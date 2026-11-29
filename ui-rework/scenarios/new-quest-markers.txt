@@ -18,3 +18,10 @@ expect-no-marker "ranis athrys" newquest=yes
 # With the setting off, nobody is marked.
 launch --start "Balmora" --set "GUI.quest compass=true"
 expect-no-marker habasi
+# A quest that is only a note isn't marked. Elone tells the player the rules of the Blades, which writes a journal entry
+# with nothing after it. With the main quest under way, that is all she would start.
+launch --start "Seyda Neen" --set "GUI.new quest markers=true"
+console "command=journal a1_1_findspymaster 1"
+console "command=addtopic rules"
+expect-no-marker elone
+expect-marker fargoth newquest=yes

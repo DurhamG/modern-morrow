@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include <osg/Vec3f>
@@ -28,8 +29,10 @@ namespace MWGui
         /// A line of dialogue that starts a quest or makes the player a member of a faction.
         struct Start
         {
-            // The quest the line starts, or nothing for a line that makes the player a member of a faction.
+            // The quest the line starts, and the stage it starts it at, or nothing for a line that makes the player a
+            // member of a faction.
             ESM::RefId mQuest;
+            int mStage = 0;
             // The faction the line makes the player a member of, or nothing for a line that starts a quest.
             ESM::RefId mJoins;
             // The topic or greeting the line is in, and whether it is a greeting.
@@ -52,9 +55,15 @@ namespace MWGui
             bool mGreeting = false;
         };
 
-        /// The quests a line starts: those whose stage its result sets, while its conditions allow the quest not to
-        /// have started.
-        std::vector<ESM::RefId> questsStarted(const ESM::DialInfo& line);
+        /// The quests a line starts, and the stage it starts each at: those whose stage its result sets, while its
+        /// conditions allow the quest not to have started. A line that sets a quest's stage more than once starts it at
+        /// the highest.
+        std::vector<std::pair<ESM::RefId, int>> questsStarted(const ESM::DialInfo& line);
+
+        /// Whether a quest that starts at a stage is only a note, rather than something to do: its journal has no
+        /// entry after that stage. Such as the rules of the Blades, which Elone tells the player, or a book someone
+        /// hands over. journalStages are the stages of the quest's journal entries.
+        bool isNote(int stage, const std::vector<int>& journalStages);
 
         /// The factions a line makes the player a member of, with PCJoinFaction or PCRaiseRank. Raising the rank of a
         /// player who isn't a member makes them one, which is how the Fighters Guild takes new members. A command with
@@ -82,7 +91,8 @@ namespace MWGui
         std::vector<Start> startsIn(
             const ESM::Dialogue& dialogue, const std::function<ESM::RefId(const ESM::RefId&)>& speakerFaction);
 
-        /// The starts in the content, and the lines that bring up their topics.
+        /// The starts in the content, and the lines that bring up their topics. Starts of quests that are only notes
+        /// are left out.
         class Index
         {
         public:
