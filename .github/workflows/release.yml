@@ -116,4 +116,5 @@ jobs:
           windows/*.exe
           windows/*.zip
           linux/*.AppImage
+          android/*.apk
           source/CI/linux/appimage/ModernMorrow-AutoUpdate.sh
