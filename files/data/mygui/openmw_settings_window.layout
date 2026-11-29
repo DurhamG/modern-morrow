@@ -114,6 +114,26 @@
                 </Widget>
                 <Widget type="HBox" position="4 280 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
+                        <UserString key="SettingCategory" value="Saves"/>
+                        <UserString key="SettingName" value="timed autosave"/>
+                        <UserString key="SettingType" value="CheckButton"/>
+                    </Widget>
+                    <Widget type="AutoSizedTextBox" skin="SandText" position="28 4 89 16" align="Left Top">
+                        <Property key="Caption" value="#{OMWEngine:TimedAutosave}"/>
+                    </Widget>
+                </Widget>
+                <Widget type="HBox" position="4 310 340 28">
+                    <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
+                        <UserString key="SettingCategory" value="Saves"/>
+                        <UserString key="SettingName" value="load newest save"/>
+                        <UserString key="SettingType" value="CheckButton"/>
+                    </Widget>
+                    <Widget type="AutoSizedTextBox" skin="SandText" position="28 4 89 16" align="Left Top">
+                        <Property key="Caption" value="#{OMWEngine:LoadNewestSave}"/>
+                    </Widget>
+                </Widget>
+                <Widget type="HBox" position="4 340 340 28">
+                    <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="Game"/>
                         <UserString key="SettingName" value="best attack"/>
                         <UserString key="SettingType" value="CheckButton"/>
@@ -122,7 +142,7 @@
                         <Property key="Caption" value="#{OMWEngine:BestAttack}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 310 340 28">
+                <Widget type="HBox" position="4 370 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="GUI"/>
                         <UserString key="SettingName" value="subtitles"/>
@@ -132,7 +152,7 @@
                         <Property key="Caption" value="#{OMWEngine:Subtitles}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 340 340 28">
+                <Widget type="HBox" position="4 400 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="HUD"/>
                         <UserString key="SettingName" value="crosshair"/>
@@ -142,7 +162,7 @@
                         <Property key="Caption" value="#{OMWEngine:Crosshair}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 370 340 28">
+                <Widget type="HBox" position="4 430 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="HUD"/>
                         <UserString key="SettingName" value="mouse emulation cursor"/>
@@ -152,7 +172,7 @@
                         <Property key="Caption" value="#{OMWEngine:MouseEmulationCursor}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 400 340 28">
+                <Widget type="HBox" position="4 460 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="SettingsOMWControls"/>
                         <UserString key="SettingName" value="toggleSneak"/>
@@ -163,7 +183,7 @@
                         <Property key="Caption" value="#{OMWControls:toggleSneak}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 430 340 28">
+                <Widget type="HBox" position="4 490 340 28">
                     <Widget type="AutoSizedTextBox" skin="SandText" position="0 4 89 16" align="Left Top">
                         <Property key="Caption" value="#{OMWEngine:RunFatigue}"/>
                     </Widget>
@@ -174,7 +194,7 @@
                         <Property key="AddItem" value="0%"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 460 340 28">
+                <Widget type="HBox" position="4 520 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="Game"/>
                         <UserString key="SettingName" value="retroactive health"/>
@@ -184,7 +204,7 @@
                         <Property key="Caption" value="#{OMWEngine:RetroactiveHealth}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 490 340 28">
+                <Widget type="HBox" position="4 550 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="Game"/>
                         <UserString key="SettingName" value="keep level up progress"/>
@@ -194,7 +214,7 @@
                         <Property key="Caption" value="#{OMWEngine:KeepLevelUpProgress}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 520 340 28">
+                <Widget type="HBox" position="4 580 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="Game"/>
                         <UserString key="SettingName" value="glancing blows"/>
@@ -204,7 +224,7 @@
                         <Property key="Caption" value="#{OMWEngine:GlancingBlows}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 550 340 28">
+                <Widget type="HBox" position="4 610 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="Game"/>
                         <UserString key="SettingName" value="minimum run speed"/>
@@ -214,7 +234,7 @@
                         <Property key="Caption" value="#{OMWEngine:MinimumRunSpeed}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 580 340 28">
+                <Widget type="HBox" position="4 640 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="Game"/>
                         <UserString key="SettingName" value="warn before exclusive choices"/>
@@ -224,7 +244,7 @@
                         <Property key="Caption" value="#{OMWEngine:WarnBeforeExclusiveChoices}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 610 340 28">
+                <Widget type="HBox" position="4 670 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="GUI"/>
                         <UserString key="SettingName" value="quest markers"/>
@@ -234,7 +254,7 @@
                         <Property key="Caption" value="#{OMWEngine:QuestMarkers}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 640 340 28">
+                <Widget type="HBox" position="4 700 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="GUI"/>
                         <UserString key="SettingName" value="quest compass"/>
@@ -244,7 +264,7 @@
                         <Property key="Caption" value="#{OMWEngine:QuestCompass}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 670 340 28">
+                <Widget type="HBox" position="4 730 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="GUI"/>
                         <UserString key="SettingName" value="new quest markers"/>
@@ -254,7 +274,7 @@
                         <Property key="Caption" value="#{OMWEngine:NewQuestMarkers}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 700 340 28" name="ShowTouchesRow">
+                <Widget type="HBox" position="4 760 340 28" name="ShowTouchesRow">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="Input"/>
                         <UserString key="SettingName" value="show touches"/>
