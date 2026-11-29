@@ -28,6 +28,7 @@
 #include "container.hpp"
 #include "inventoryitemmodel.hpp"
 #include "itemdetails.hpp"
+#include "loothints.hpp"
 #include "pickpocketitemmodel.hpp"
 
 namespace MWGui
@@ -439,24 +440,14 @@ namespace MWGui
             }
         }
         // What the buttons do.
-        // Taking from an owned container, or from an NPC's pockets, is stealing, and the hints say so.
-        const bool stealing = isStealing() || isPickpocketing();
-        std::vector<std::pair<SDL_GameControllerButton, std::string>> hints;
-        if (mYourItems)
-            hints.emplace_back(SDL_CONTROLLER_BUTTON_A, "#{Interface:LootPutInAction}");
-        else
-            hints.emplace_back(
-                SDL_CONTROLLER_BUTTON_A, stealing ? "#{Interface:LootSteal}" : "#{Interface:LootTake}");
-        if (!mYourItems && !isPickpocketing())
-            hints.emplace_back(
-                SDL_CONTROLLER_BUTTON_Y, stealing ? "#{Interface:LootStealAll}" : "#{Interface:LootTakeAll}");
-        if (!mYourItems && canTakeAndEquip(stack))
-            hints.emplace_back(SDL_CONTROLLER_BUTTON_X,
-                stealing ? "#{Interface:LootStealAndEquip}" : "#{Interface:LootTakeAndEquip}");
-        if (!mYourItems && mWindow.mDisposeCorpseButton->getVisible())
-            hints.emplace_back(SDL_CONTROLLER_BUTTON_BACK, "#{Interface:DisposeOfCorpse}");
-        if (!mYourItems && canPutIn())
-            hints.emplace_back(SDL_CONTROLLER_BUTTON_LEFTSTICK, "#{Interface:LootYourItems}");
+        LootHintState hintState;
+        hintState.mYourItems = mYourItems;
+        hintState.mStealing = isStealing() || isPickpocketing();
+        hintState.mPickpocketing = isPickpocketing();
+        hintState.mCanTakeAndEquip = canTakeAndEquip(stack);
+        hintState.mCanDisposeCorpse = mWindow.mDisposeCorpseButton->getVisible();
+        hintState.mCanPutIn = canPutIn();
+        const std::vector<std::pair<SDL_GameControllerButton, std::string>> hints = lootHints(hintState);
 
         // The hints wrap onto as many rows as they need, and the rows end at the bottom of the panel.
         constexpr int rowHeight = 34;
