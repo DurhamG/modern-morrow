@@ -76,13 +76,26 @@ namespace MWGui::QuestStarts
         }
     }
 
-    std::vector<ESM::RefId> questsStarted(const ESM::DialInfo& line)
+    std::vector<std::pair<ESM::RefId, int>> questsStarted(const ESM::DialInfo& line)
     {
-        std::vector<ESM::RefId> quests;
+        std::vector<std::pair<ESM::RefId, int>> quests;
         for (const auto& [quest, stage] : QuestTargets::journalChanges(line.mResultScript))
-            if (stage > 0 && QuestTargets::allowsStage(line.mSelects, quest, 0))
-                addOnce(quests, quest);
+        {
+            if (stage <= 0 || !QuestTargets::allowsStage(line.mSelects, quest, 0))
+                continue;
+            const auto known
+                = std::find_if(quests.begin(), quests.end(), [&](const auto& entry) { return entry.first == quest; });
+            if (known == quests.end())
+                quests.emplace_back(quest, stage);
+            else
+                known->second = std::max(known->second, stage);
+        }
         return quests;
+    }
+
+    bool isNote(int stage, const std::vector<int>& journalStages)
+    {
+        return std::none_of(journalStages.begin(), journalStages.end(), [&](int entry) { return entry > stage; });
     }
 
     std::vector<ESM::RefId> factionsJoined(const ESM::DialInfo& line, const ESM::RefId& speakerFaction)
@@ -147,7 +160,7 @@ namespace MWGui::QuestStarts
             const ESM::DialInfo& line = withAsking[i];
             if (line.mActor.empty() && line.mFaction.empty())
                 continue;
-            const std::vector<ESM::RefId> quests = questsStarted(line);
+            const std::vector<std::pair<ESM::RefId, int>> quests = questsStarted(line);
             const std::vector<ESM::RefId> joins
                 = factionsJoined(line, line.mActor.empty() ? ESM::RefId() : speakerFaction(line.mActor));
             if (quests.empty() && joins.empty())
@@ -170,12 +183,14 @@ namespace MWGui::QuestStarts
                 start.mFaction = line.mFaction;
                 start.mRank = line.mData.mRank;
             }
-            for (const ESM::RefId& quest : quests)
+            for (const auto& [quest, stage] : quests)
             {
                 start.mQuest = quest;
+                start.mStage = stage;
                 starts.push_back(start);
             }
             start.mQuest = ESM::RefId();
+            start.mStage = 0;
             for (const ESM::RefId& faction : joins)
             {
                 start.mJoins = faction;
@@ -210,8 +225,22 @@ namespace MWGui::QuestStarts
             return npc != nullptr ? npc->mFaction : ESM::RefId();
         };
         const MWWorld::Store<ESM::Dialogue>& dialogues = store.get<ESM::Dialogue>();
+        std::unordered_map<ESM::RefId, std::vector<int>> journalStages;
         for (const ESM::Dialogue& dialogue : dialogues)
-            index.addStarts(startsIn(dialogue, speakerFaction));
+            if (dialogue.mType == ESM::Dialogue::Journal)
+                for (const ESM::DialInfo& entry : dialogue.mInfo)
+                    journalStages[dialogue.mId].push_back(entry.mData.mJournalIndex);
+        for (const ESM::Dialogue& dialogue : dialogues)
+        {
+            std::vector<Start> starts = startsIn(dialogue, speakerFaction);
+            std::erase_if(starts, [&](const Start& start) {
+                if (start.mQuest.empty())
+                    return false;
+                const auto stages = journalStages.find(start.mQuest);
+                return isNote(start.mStage, stages == journalStages.end() ? std::vector<int>() : stages->second);
+            });
+            index.addStarts(std::move(starts));
+        }
 
         // The lines that bring up the starts' topics. Greetings need no topic, so need no lines.
         TopicLearning learning;

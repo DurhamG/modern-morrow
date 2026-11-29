@@ -434,3 +434,8 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   window with `WindowBase::hideForPanel`, which turns the cursor off too, so a new screen can't miss it. The
   `controller-left-stick` scenario takes a book and a scroll, and adds an alchemy ingredient, with A after using the
   left stick.
+- New quest markers no longer mark someone who would only write a note in the journal, such as Elone in Seyda Neen,
+  whose "rules" topic records the rules of the Blades. A start is left out when the quest's journal has no entry after
+  the stage the line sets, which is `MWGui::QuestStarts::isNote`, with Google Tests. That leaves out 175 such quests,
+  including every guild's rules, books handed over and rewards, and about 570 of the 2059 starting lines in all. The
+  `new-quest-markers` scenario checks that Elone isn't marked once the main quest is under way.
