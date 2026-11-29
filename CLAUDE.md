@@ -146,7 +146,7 @@ Strings shown to players don't belong in C++ code. Add them to `files/data/l10n/
 
 ## Upstream conventions
 
-From `CONTRIBUTING.md`:
+From OpenMW's [CONTRIBUTING.md](https://gitlab.com/OpenMW/openmw/-/blob/master/CONTRIBUTING.md) on GitLab. They apply to work sent upstream. This repository's own `CONTRIBUTING.md` is the short guide for Modern Morrow's GitHub issues and pull requests.
 
 - Reference the issue in commit messages or the merge request description, such as `Bug #1234` or `Fixes #1234`.
 - Keep one feature or bugfix per merge request. Every commit must build on its own, so `git bisect` keeps working.
