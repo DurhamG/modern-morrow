@@ -81,13 +81,12 @@ namespace MWGui
             setClassImage(image, classId);
         }
 
-        MyGUI::Widget* showPanelRoot(MyGUI::Widget*& panel, MyGUI::Widget* mainWidget)
+        MyGUI::Widget* showPanelRoot(MyGUI::Widget*& panel)
         {
             if (Settings::gui().mControllerMenus && panel == nullptr)
                 panel = ControllerUi::createPanelRoot("ControllerModal");
             if (panel == nullptr)
                 return nullptr;
-            ControllerUi::hideWindow(mainWidget);
             panel->setVisible(true);
             MyGUI::LayerManager::getInstance().upLayerItem(panel);
             return panel;
@@ -137,8 +136,11 @@ namespace MWGui
     void GenerateClassResultDialog::onOpen()
     {
         WindowModal::onOpen();
-        if (showPanelRoot(mPanel, mMainWidget) != nullptr)
+        if (showPanelRoot(mPanel) != nullptr)
+        {
+            hideForPanel();
             drawPanel();
+        }
     }
 
     void GenerateClassResultDialog::onClose()
@@ -294,8 +296,11 @@ namespace MWGui
         if (!classId.empty())
             setClassId(classId);
 
-        if (showPanelRoot(mPanel, mMainWidget) != nullptr)
+        if (showPanelRoot(mPanel) != nullptr)
+        {
+            hideForPanel();
             drawPanel();
+        }
     }
 
     void PickClassDialog::onClose()
@@ -608,7 +613,7 @@ namespace MWGui
 
         if (mDialog != nullptr)
         {
-            ControllerUi::hideWindow(mMainWidget);
+            hideForPanel();
             std::vector<std::string> answers;
             for (const MyGUI::Button* button : mButtons)
                 answers.push_back(button->getCaption().asUTF8());
@@ -798,7 +803,7 @@ namespace MWGui
         WindowModal::onOpen();
         if (mPanel != nullptr)
         {
-            ControllerUi::hideWindow(mMainWidget);
+            hideForPanel();
             mPanel->show();
         }
     }

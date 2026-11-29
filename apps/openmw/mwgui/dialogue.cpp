@@ -187,7 +187,7 @@ namespace MWGui
         {
             // The message says who is being persuaded, how they feel about the player, and how much gold the
             // player has for bribes. The bribes the player can't afford are left out.
-            ControllerUi::hideWindow(mMainWidget);
+            hideForPanel();
             mPanelButtons = mButtons;
             std::vector<std::string> answers;
             for (MyGUI::Button* button : mPanelButtons)

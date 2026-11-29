@@ -67,7 +67,7 @@ namespace MWGui
 
         if (mPanel != nullptr && !mTimeAdvancer.isRunning())
         {
-            ControllerUi::hideWindow(mMainWidget);
+            hideForPanel();
             mPanel->show();
         }
     }

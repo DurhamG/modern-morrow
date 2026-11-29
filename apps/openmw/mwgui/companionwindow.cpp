@@ -254,7 +254,7 @@ namespace MWGui
         mItemTransfer->addTarget(*mItemView);
         if (mPanel != nullptr)
         {
-            ControllerUi::hideWindow(mMainWidget);
+            hideForPanel();
             mPanel->show();
         }
     }

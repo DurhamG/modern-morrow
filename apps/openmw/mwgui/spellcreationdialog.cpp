@@ -114,7 +114,7 @@ namespace MWGui
         WindowModal::onOpen();
         center();
         if (mControllerHandler)
-            ControllerUi::hideWindow(mMainWidget);
+            hideForPanel();
     }
 
     bool EditEffectDialog::exit()
@@ -702,7 +702,7 @@ namespace MWGui
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mNameEdit);
         if (mPanel != nullptr)
         {
-            ControllerUi::hideWindow(mMainWidget);
+            hideForPanel();
             mPanel->show();
         }
     }

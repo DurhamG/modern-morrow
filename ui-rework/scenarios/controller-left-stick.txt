@@ -1,0 +1,40 @@
+# In controller menus mode, the screens that show a panel in place of their window use the left stick themselves, such
+# as to scroll a book or move through a list. The stick doesn't bring up the gamepad's mouse cursor there, so A still
+# reaches the screen afterwards rather than clicking where the hidden window is.
+launch --start "Balmora, Caius Cosades' House" --set "GUI.controller menus=true"
+# A book from a shelf, scrolled with the left stick, is taken with A.
+lua "code=local types = require('openmw.types') for _, item in ipairs(require('openmw.nearby').items) do if types.Book.objectIsInstance(item) and not types.Book.record(item).isScroll then require('openmw.interfaces').UI.addMode('Book', { target = item }) break end end"
+wait frames=20
+wait-mode Book
+pad axis=lefty value=1 hold=40
+wait frames=5
+wait-mode Book
+pad button=a
+wait frames=10
+wait-no-mode
+# So is a scroll lying in the room.
+console "command=placeatpc bk_seniliasreport 1 64 0"
+wait frames=10
+lua "code=local types = require('openmw.types') for _, item in ipairs(require('openmw.nearby').items) do if types.Book.objectIsInstance(item) and types.Book.record(item).isScroll then require('openmw.interfaces').UI.addMode('Scroll', { target = item }) break end end"
+wait frames=20
+wait-mode Scroll
+expect-text Take
+pad axis=lefty value=1 hold=40
+wait frames=5
+wait-mode Scroll
+pad button=a
+wait frames=10
+wait-no-mode
+expect-lua "print(require('openmw.types').Actor.inventory(require('openmw.self')):countOf('bk_seniliasreport'))" 1 context=player
+# In alchemy, after the left stick moves through the ingredients, A adds the one picked to the potion.
+console "command=player->additem apparatus_a_mortar_01 1"
+console "command=player->additem ingred_ash_salts_01 3"
+lua "code=require('openmw.interfaces').UI.addMode('Alchemy')" context=player
+wait frames=20
+wait-mode Alchemy
+expect-no-text "In the potion"
+pad axis=lefty value=1 hold=40
+wait frames=5
+pad button=a
+wait frames=10
+expect-text "In the potion"

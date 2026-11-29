@@ -97,6 +97,12 @@ namespace MWGui
     protected:
         virtual void onTitleDoubleClicked();
 
+        /// In controller menus mode, hides the window so that a panel the controller works can show in its place, as
+        /// ControllerUi::hideWindow does. It also turns off the gamepad's mouse cursor for the window, since there is
+        /// nothing under the cursor to click. Otherwise the left stick, which panels use to move or scroll, would bring
+        /// the cursor up, and A would then click where the hidden window is rather than reach the window.
+        void hideForPanel();
+
         ControllerButtons mControllerButtons;
         bool mActiveControllerWindow = false;
         bool mDisableGamepadCursor = false;
