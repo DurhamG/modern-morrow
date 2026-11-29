@@ -482,7 +482,7 @@ namespace MWGui
 
         setVisible(true);
         if (mDialog != nullptr)
-            ControllerUi::hideWindow(mMainWidget);
+            hideForPanel();
     }
 
     InteractiveMessageBox::~InteractiveMessageBox() = default;

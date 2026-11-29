@@ -106,7 +106,7 @@ namespace MWGui
     {
         if (mBook.isEmpty())
             return;
-        ControllerUi::hideWindow(mMainWidget);
+        hideForPanel();
         const bool esm3 = mBook.getType() == ESM::REC_BOOK;
         mPanel->show(std::string(mBook.getClass().getName(mBook)),
             esm3 ? mBook.get<ESM::Book>()->mBase->mText : mBook.get<ESM4::Book>()->mBase->mText, esm3,

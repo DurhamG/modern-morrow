@@ -68,7 +68,7 @@ namespace MWGui
         center();
         if (mPanel == nullptr)
             return;
-        hideWindow(mMainWidget);
+        hideForPanel();
         mPanel->setVisible(true);
         drawPanel();
     }
@@ -326,7 +326,7 @@ namespace MWGui
 
         if (mPanel != nullptr)
         {
-            hideWindow(mMainWidget);
+            hideForPanel();
             mHeldDirection.reset();
             mPanel->setVisible(true);
             drawPanel();

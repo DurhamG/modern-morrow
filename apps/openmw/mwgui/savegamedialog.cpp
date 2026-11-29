@@ -97,7 +97,7 @@ namespace MWGui
     {
         if (mPanel == nullptr)
             return;
-        ControllerUi::hideWindow(mMainWidget);
+        hideForPanel();
         mList.reset();
         mList.resetHeld();
         mPanel->setVisible(true);

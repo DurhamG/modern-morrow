@@ -411,7 +411,7 @@ namespace MWGui
 
         if (mPanel != nullptr)
         {
-            ControllerUi::hideWindow(mMainWidget);
+            hideForPanel();
             mPanel->setVisible(true);
             drawPanel();
         }

@@ -67,7 +67,7 @@ namespace MWGui
 
         if (mDialog != nullptr)
         {
-            ControllerUi::hideWindow(mMainWidget);
+            hideForPanel();
             mDialog->show(message, { mOkButton->getCaption().asUTF8(), mCancelButton->getCaption().asUTF8() }, 0, 1);
         }
     }

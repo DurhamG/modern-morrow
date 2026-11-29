@@ -341,7 +341,7 @@ namespace MWGui
             mPanel = ControllerUi::createPanelRoot("ControllerModal");
         if (mPanel != nullptr)
         {
-            ControllerUi::hideWindow(mMainWidget);
+            hideForPanel();
             mList.reset();
             mPanel->setVisible(true);
             MyGUI::LayerManager::getInstance().upLayerItem(mPanel);

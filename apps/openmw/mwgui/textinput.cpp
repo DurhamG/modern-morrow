@@ -270,7 +270,7 @@ namespace MWGui
         if (mPanel != nullptr)
         {
             // Hiding the window's contents takes the key focus from the edit box, so the focus is set after this.
-            ControllerUi::hideWindow(mMainWidget);
+            hideForPanel();
             mKeyRow = 0;
             mKeyColumn = 0;
             mShift = false;

@@ -150,7 +150,7 @@ namespace MWGui
 
         if (mPanel != nullptr)
         {
-            ControllerUi::hideWindow(mMainWidget);
+            hideForPanel();
             mItem = ControllerUi::escaped(ControllerUi::localised(item));
             mMessage = ControllerUi::localised(message);
             mHeldDirection.reset();

@@ -426,3 +426,11 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
     `expect-marker` takes `newquest=yes` or `newquest=no`. The `new-quest-markers` scenario checks a door marker in
     Balmora, a quest whose topic the player must learn first, and a faction the player then joins. Google Tests cover
     which lines start quests or join factions, who is nearby, and the compass marker's size.
+- In controller menus mode, A did nothing after the left stick had been used on a screen that shows a panel in place
+  of its window. A book or scroll scrolled with the left stick couldn't be taken, which blocked the start of the game at
+  the Seyda Neen census office, and alchemy wouldn't add an ingredient. Reported in GitHub pull request 8. The left
+  stick brought up the gamepad's mouse cursor over the hidden window, and while the cursor shows, A is sent as a mouse
+  click there rather than to the screen. Only some of these screens turned the cursor off. Every screen now hides its
+  window with `WindowBase::hideForPanel`, which turns the cursor off too, so a new screen can't miss it. The
+  `controller-left-stick` scenario takes a book and a scroll, and adds an alchemy ingredient, with A after using the
+  left stick.

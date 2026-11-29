@@ -200,7 +200,7 @@ namespace MWGui
 
         if (mPanel != nullptr)
         {
-            ControllerUi::hideWindow(mMainWidget);
+            hideForPanel();
             mPanel->show();
         }
     }
