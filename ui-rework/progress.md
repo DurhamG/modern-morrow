@@ -439,3 +439,7 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   the stage the line sets, which is `MWGui::QuestStarts::isNote`, with Google Tests. That leaves out 175 such quests,
   including every guild's rules, books handed over and rewards, and about 570 of the 2059 starting lines in all. The
   `new-quest-markers` scenario checks that Elone isn't marked once the main quest is under way.
+- The timed autosave and the start straight into the newest save can be turned off on the Options menu's Prefs tab,
+  for GitHub issue 6. The timed autosave has a new `[Saves] timed autosave` setting, so turning it off keeps the
+  interval. Both stay on by default. The `load-newest-save` scenario starts at the main menu with the setting off,
+  turns it on from the Prefs tab, and checks that the next start loads the save.

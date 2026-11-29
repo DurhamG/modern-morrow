@@ -9,3 +9,27 @@ wait frames=60
 expect-state running
 expect-no-mode
 expect-lua "print(require('openmw.types').Actor.inventory(require('openmw.self')):countOf('misc_com_bottle_01'))" 7 context=player
+
+# With "load newest save" off, the game starts at the main menu. The Options' Prefs tab has rows for it and for the
+# timed autosave, below Auto-Save when Rest. Turning it back on there makes the next start load the save again.
+relaunch --set "GUI.controller menus=true" --set "Saves.load newest save=false"
+wait-mode MainMenu
+expect-state menu
+click-name MainMenu_options
+wait-text "Load Newest Save at Start"
+expect-order "Auto-Save when Rest" "Auto-Save Every Few Minutes" "Load Newest Save at Start"
+pad button=dpdown
+pad button=dpdown
+pad button=dpdown
+pad button=dpdown
+pad button=dpdown
+pad button=dpdown
+pad button=a
+wait frames=5
+shot prefs-load-newest-save
+pad button=b
+wait frames=10
+relaunch --set "GUI.controller menus=true"
+wait frames=60
+expect-state running
+expect-no-mode

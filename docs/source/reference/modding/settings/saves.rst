@@ -48,6 +48,7 @@ Saves Settings
    :type: boolean
    :range: true, false
    :default: true
+   :location: :bdg-info:`In Game > Options > Prefs`
 
    Whether the game autosaves after :ref:`autosave interval` minutes of play without a save.
 
@@ -67,6 +68,7 @@ Saves Settings
    :type: boolean
    :range: true, false
    :default: true
+   :location: :bdg-info:`In Game > Options > Prefs`
 
    Whether the game starts straight into the newest save, without the logos or the main menu.
    With no saves, the main menu shows as usual.

@@ -29,6 +29,8 @@ pad button=dpdown
 pad button=dpdown
 pad button=dpdown
 pad button=dpdown
+pad button=dpdown
+pad button=dpdown
 pad button=dpright
 wait frames=5
 expect-text "Endurance Retroactively Raises Health"
@@ -63,6 +65,8 @@ pad button=dpdown
 pad button=dpdown
 pad button=dpdown
 pad button=dpdown
+pad button=dpdown
+pad button=dpdown
 pad button=dpright
 wait frames=5
 expect-text "Endurance Retroactively Raises Health"
@@ -76,6 +80,8 @@ wait-mode MainMenu
 wait-text Options
 click-text Options
 wait frames=10
+pad button=dpdown
+pad button=dpdown
 pad button=dpdown
 pad button=dpdown
 pad button=dpdown
@@ -122,6 +128,8 @@ wait-mode MainMenu
 wait-text Options
 click-text Options
 wait frames=10
+pad button=dpdown
+pad button=dpdown
 pad button=dpdown
 pad button=dpdown
 pad button=dpdown

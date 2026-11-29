@@ -130,8 +130,8 @@ Other improvements
   - Merchants don't put on the armour and clothing you sell them.
   - Sneak toggles on and off, instead of needing to be held.
 
-- **Simplified Saving.** Quicksave creates a new save each time, with smart removal of old quicksaves: all of the last 10 quicksaves are kept, then fewer the older they get. The game also autosaves after 5 minutes of play without a save.
-- **Automatic Game Continue.** Starting the game loads your newest save, skipping the logo video and the main menu. With no saves yet, the main menu shows as usual.
+- **Simplified Saving.** Quicksave creates a new save each time, with smart removal of old quicksaves: all of the last 10 quicksaves are kept, then fewer the older they get. The game also autosaves after 5 minutes of play without a save. You can turn this off in the Prefs tab of the options.
+- **Automatic Game Continue.** Starting the game loads your newest save, skipping the logo video and the main menu. With no saves yet, the main menu shows as usual. You can turn this off in the Prefs tab of the options.
 - **Automatic Wizard on Steam Deck.** When you run the AppImage, it will launch the setup wizard if necessary, otherwise it launches the game. This means you don't have to pass command options when setting up the non-steam-game properties.
 - **Automatic Update on Steam Deck.** An optional script downloads the newest AppImage each time the game starts, so updating doesn't need a trip to Desktop Mode.
 - **Pins on the map.** On the local map, X drops a red pin at the crosshair in the middle of the view.
