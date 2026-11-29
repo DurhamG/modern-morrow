@@ -14,6 +14,8 @@ namespace MWGui
     {
         /// The panel shows the player's own items, to put one into the container.
         bool mYourItems = false;
+        /// An item is focused. An empty list has none, and then only the hints that don't act on an item show.
+        bool mHasItem = false;
         /// Taking from this container is stealing, such as from an owned chest or an NPC's pockets.
         bool mStealing = false;
         bool mPickpocketing = false;
@@ -29,15 +31,15 @@ namespace MWGui
     inline std::vector<std::pair<SDL_GameControllerButton, std::string>> lootHints(const LootHintState& state)
     {
         std::vector<std::pair<SDL_GameControllerButton, std::string>> hints;
-        if (state.mYourItems)
+        if (state.mYourItems && state.mHasItem)
             hints.emplace_back(SDL_CONTROLLER_BUTTON_A, "#{Interface:LootPutInAction}");
-        else
+        else if (state.mHasItem)
             hints.emplace_back(
                 SDL_CONTROLLER_BUTTON_A, state.mStealing ? "#{Interface:LootSteal}" : "#{Interface:LootTake}");
-        if (!state.mYourItems && !state.mPickpocketing)
+        if (!state.mYourItems && state.mHasItem && !state.mPickpocketing)
             hints.emplace_back(
                 SDL_CONTROLLER_BUTTON_Y, state.mStealing ? "#{Interface:LootStealAll}" : "#{Interface:LootTakeAll}");
-        if (!state.mYourItems && state.mCanTakeAndEquip)
+        if (!state.mYourItems && state.mHasItem && state.mCanTakeAndEquip)
             hints.emplace_back(SDL_CONTROLLER_BUTTON_X,
                 state.mStealing ? "#{Interface:LootStealAndEquip}" : "#{Interface:LootTakeAndEquip}");
         if (!state.mYourItems && state.mCanDisposeCorpse)

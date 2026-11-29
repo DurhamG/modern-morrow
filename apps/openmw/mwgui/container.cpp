@@ -199,6 +199,11 @@ namespace MWGui
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mCloseButton);
 
         setTitle(container.getClass().getName(container));
+
+        // The window opens, which shows the panel, before it is given the container. The panel only draws itself
+        // again when the items change, which an empty container's don't, so it draws the container now.
+        if (mPanel != nullptr)
+            mPanel->update();
     }
 
     void ContainerWindow::resetReference()

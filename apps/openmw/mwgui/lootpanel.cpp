@@ -408,43 +408,15 @@ namespace MWGui
 
     void LootPanel::drawDetails(int x, int y, int w, int h, int item)
     {
-        if (item < 0)
-            return;
-        const ItemStack& stack = mItems[item];
-        const MWWorld::Ptr& ptr = stack.mBase;
-        const int headerBottom = drawHeader(mRoot, x, y, w, stack, mYourItems);
-
-        // What the item would replace: the item in each slot it fits that holds one. The player's own items aren't
-        // compared, since they're already theirs.
-        std::vector<Compared> compared;
-        if (isEquipment(ptr) && !mYourItems)
-        {
-            const std::vector<int> slots = ptr.getClass().getEquipmentSlots(ptr).first;
-            Inventory& inventory = playerInventory();
-            for (int slot : slots)
-            {
-                const auto equipped = inventory.getSlot(slot);
-                if (equipped == inventory.end())
-                {
-                    // A free slot means the item replaces nothing.
-                    compared.clear();
-                    break;
-                }
-                // Items that fit two slots, such as rings, are compared with both, labelled by hand.
-                std::string label = "#{Interface:InventoryEquipped}";
-                if (slot == Inventory::Slot_LeftRing || slot == Inventory::Slot_LeftGauntlet)
-                    label = "#{Interface:LootLeft}";
-                else if (slot == Inventory::Slot_RightRing || slot == Inventory::Slot_RightGauntlet)
-                    label = "#{Interface:LootRight}";
-                compared.push_back(Compared{ label, *equipped });
-            }
-        }
-        // What the buttons do.
+        // What the buttons do. They show with no item focused too, such as in an empty container, where the left
+        // stick button still switches to the player's own items.
+        const ItemStack* stack = item >= 0 ? &mItems[item] : nullptr;
         LootHintState hintState;
         hintState.mYourItems = mYourItems;
+        hintState.mHasItem = stack != nullptr;
         hintState.mStealing = isStealing() || isPickpocketing();
         hintState.mPickpocketing = isPickpocketing();
-        hintState.mCanTakeAndEquip = canTakeAndEquip(stack);
+        hintState.mCanTakeAndEquip = stack != nullptr && canTakeAndEquip(*stack);
         hintState.mCanDisposeCorpse = mWindow.mDisposeCorpseButton->getVisible();
         hintState.mCanPutIn = canPutIn();
         const std::vector<std::pair<SDL_GameControllerButton, std::string>> hints = lootHints(hintState);
@@ -476,6 +448,36 @@ namespace MWGui
             addGlyph(mRoot, textX, hy + 1, 22, hints[i].first);
         }
 
+        if (stack == nullptr)
+            return;
+        const MWWorld::Ptr& ptr = stack->mBase;
+        const int headerBottom = drawHeader(mRoot, x, y, w, *stack, mYourItems);
+
+        // What the item would replace: the item in each slot it fits that holds one. The player's own items aren't
+        // compared, since they're already theirs.
+        std::vector<Compared> compared;
+        if (isEquipment(ptr) && !mYourItems)
+        {
+            const std::vector<int> slots = ptr.getClass().getEquipmentSlots(ptr).first;
+            Inventory& inventory = playerInventory();
+            for (int slot : slots)
+            {
+                const auto equipped = inventory.getSlot(slot);
+                if (equipped == inventory.end())
+                {
+                    // A free slot means the item replaces nothing.
+                    compared.clear();
+                    break;
+                }
+                // Items that fit two slots, such as rings, are compared with both, labelled by hand.
+                std::string label = "#{Interface:InventoryEquipped}";
+                if (slot == Inventory::Slot_LeftRing || slot == Inventory::Slot_LeftGauntlet)
+                    label = "#{Interface:LootLeft}";
+                else if (slot == Inventory::Slot_RightRing || slot == Inventory::Slot_RightGauntlet)
+                    label = "#{Interface:LootRight}";
+                compared.push_back(Compared{ label, *equipped });
+            }
+        }
         drawStats(mRoot, x, headerBottom + 4, w, firstRowY - 12, ptr, compared);
     }
 

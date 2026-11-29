@@ -17,6 +17,7 @@ namespace
     TEST(MWGuiLootHintsTest, aChestShouldOfferTakingAndSwitchingToYourItems)
     {
         LootHintState chest;
+        chest.mHasItem = true;
         chest.mCanPutIn = true;
         EXPECT_EQ(buttons(chest),
             (std::vector{ SDL_CONTROLLER_BUTTON_A, SDL_CONTROLLER_BUTTON_Y, SDL_CONTROLLER_BUTTON_LEFTSTICK }));
@@ -29,6 +30,7 @@ namespace
     TEST(MWGuiLootHintsTest, aBodyShouldOfferDisposingOfIt)
     {
         LootHintState body;
+        body.mHasItem = true;
         body.mCanPutIn = true;
         body.mCanDisposeCorpse = true;
         EXPECT_EQ(buttons(body),
@@ -39,6 +41,7 @@ namespace
     TEST(MWGuiLootHintsTest, stealingShouldBeLabelledAsStealing)
     {
         LootHintState owned;
+        owned.mHasItem = true;
         owned.mStealing = true;
         owned.mCanTakeAndEquip = true;
         const auto hints = lootHints(owned);
@@ -51,6 +54,7 @@ namespace
     TEST(MWGuiLootHintsTest, pickpocketingShouldNotOfferTakingEverything)
     {
         LootHintState pockets;
+        pockets.mHasItem = true;
         pockets.mStealing = true;
         pockets.mPickpocketing = true;
         EXPECT_EQ(buttons(pockets), std::vector{ SDL_CONTROLLER_BUTTON_A });
@@ -59,6 +63,7 @@ namespace
     TEST(MWGuiLootHintsTest, yourItemsShouldOnlyOfferPuttingIn)
     {
         LootHintState yours;
+        yours.mHasItem = true;
         yours.mYourItems = true;
         yours.mCanPutIn = true;
         yours.mCanTakeAndEquip = true;
@@ -67,5 +72,23 @@ namespace
         ASSERT_EQ(hints.size(), 1u);
         EXPECT_EQ(hints[0].first, SDL_CONTROLLER_BUTTON_A);
         EXPECT_EQ(hints[0].second, "#{Interface:LootPutInAction}");
+    }
+
+    TEST(MWGuiLootHintsTest, anEmptyContainerShouldStillOfferSwitchingToYourItems)
+    {
+        LootHintState chest;
+        chest.mCanPutIn = true;
+        EXPECT_EQ(buttons(chest), std::vector{ SDL_CONTROLLER_BUTTON_LEFTSTICK });
+        LootHintState body = chest;
+        body.mCanDisposeCorpse = true;
+        EXPECT_EQ(buttons(body), (std::vector{ SDL_CONTROLLER_BUTTON_BACK, SDL_CONTROLLER_BUTTON_LEFTSTICK }));
+    }
+
+    TEST(MWGuiLootHintsTest, yourItemsWithNothingToPutInShouldOfferNoButtons)
+    {
+        LootHintState yours;
+        yours.mYourItems = true;
+        yours.mCanPutIn = true;
+        EXPECT_TRUE(lootHints(yours).empty());
     }
 }
