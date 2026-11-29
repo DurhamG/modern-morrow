@@ -443,3 +443,10 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   for GitHub issue 6. The timed autosave has a new `[Saves] timed autosave` setting, so turning it off keeps the
   interval. Both stay on by default. The `load-newest-save` scenario starts at the main menu with the setting off,
   turns it on from the Prefs tab, and checks that the next start loads the save.
+- An empty container's loot panel showed no button hints, so nothing said that the left stick button switches to the
+  player's own items to put one in (GitHub issue 5). There were two causes. The hints were drawn with the focused
+  item's details, which stop when no item is focused. And the panel was drawn when the window opened, before the
+  window was given the container, then only drawn again when the items changed, which an empty container's don't.
+  The panel now draws its hints without an item, and `ContainerWindow::setPtr` draws it again. The choice of hints is
+  `MWGui::lootHints`, with Google Tests, and the `controller-loot` scenario opens Fargoth's emptied body again and
+  checks for "Your items" and "Dispose of Corpse".
