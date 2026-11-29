@@ -22,6 +22,7 @@ namespace Settings
         SettingValue<bool> mAutosave{ mIndex, "Saves", "autosave" };
         SettingValue<int> mMaxQuicksaves{ mIndex, "Saves", "max quicksaves", makeMaxSanitizerInt(1) };
         SettingValue<bool> mQuicksaveHistory{ mIndex, "Saves", "quicksave history" };
+        SettingValue<bool> mTimedAutosave{ mIndex, "Saves", "timed autosave" };
         SettingValue<int> mAutosaveInterval{ mIndex, "Saves", "autosave interval", makeMaxSanitizerInt(0) };
         SettingValue<bool> mLoadNewestSave{ mIndex, "Saves", "load newest save" };
         SettingValue<std::string> mOpenMWSavesFolder{ mIndex, "Saves", "openmw saves folder" };

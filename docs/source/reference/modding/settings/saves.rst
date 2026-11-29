@@ -44,12 +44,20 @@ Saves Settings
    Quicksaves and autosaves thin out separately, and saves made from the save menu are never deleted.
 
 .. omw-setting::
+   :title: timed autosave
+   :type: boolean
+   :range: true, false
+   :default: true
+
+   Whether the game autosaves after :ref:`autosave interval` minutes of play without a save.
+
+.. omw-setting::
    :title: autosave interval
    :type: int
    :range: >=0
    :default: 5
 
-   Autosaves after this many minutes of play without a save.
+   With :ref:`timed autosave` on, autosaves after this many minutes of play without a save.
    The autosave waits for a moment when no menu is open and the player isn't in combat.
    Time spent in menus doesn't count, and any save or load starts the count again.
    0 turns it off.
