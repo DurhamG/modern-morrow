@@ -1022,7 +1022,8 @@ void MWState::StateManager::updateTimedAutosave(float duration)
 {
     const int interval = Settings::saves().mAutosaveInterval;
     MWBase::WindowManager& windowManager = *MWBase::Environment::get().getWindowManager();
-    if (!autosaveClockRuns(interval, mState == State_Running, windowManager.isGuiMode()))
+    if (!autosaveClockRuns(
+            Settings::saves().mTimedAutosave, interval, mState == State_Running, windowManager.isGuiMode()))
         return;
     mPlayedSinceSave += duration;
     if (!autosaveDue(mPlayedSinceSave, interval))

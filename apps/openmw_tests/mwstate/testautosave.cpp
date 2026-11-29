@@ -8,23 +8,24 @@ namespace MWState
     {
         TEST(MWStateAutosaveTest, clockShouldRunDuringPlay)
         {
-            EXPECT_TRUE(autosaveClockRuns(10, true, false));
+            EXPECT_TRUE(autosaveClockRuns(true, 10, true, false));
         }
 
         TEST(MWStateAutosaveTest, clockShouldStopInMenus)
         {
-            EXPECT_FALSE(autosaveClockRuns(10, true, true));
+            EXPECT_FALSE(autosaveClockRuns(true, 10, true, true));
         }
 
         TEST(MWStateAutosaveTest, clockShouldStopWithoutAGame)
         {
-            EXPECT_FALSE(autosaveClockRuns(10, false, false));
+            EXPECT_FALSE(autosaveClockRuns(true, 10, false, false));
         }
 
-        TEST(MWStateAutosaveTest, clockShouldStopWhenTheAutosaveIsOff)
+        TEST(MWStateAutosaveTest, clockShouldStopWhenTheAutosaveIsOffOrItsIntervalIsZero)
         {
-            EXPECT_FALSE(autosaveClockRuns(0, true, false));
-            EXPECT_FALSE(autosaveClockRuns(-1, true, false));
+            EXPECT_FALSE(autosaveClockRuns(false, 10, true, false));
+            EXPECT_FALSE(autosaveClockRuns(true, 0, true, false));
+            EXPECT_FALSE(autosaveClockRuns(true, -1, true, false));
         }
 
         TEST(MWStateAutosaveTest, autosaveShouldBeDueAfterTheIntervalInMinutes)
