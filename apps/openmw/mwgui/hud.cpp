@@ -34,6 +34,7 @@
 
 #include "../mwrender/camera.hpp"
 
+#include "breathmeter.hpp"
 #include "controllerscreen.hpp"
 #include "draganddrop.hpp"
 #include "inventorywindow.hpp"
@@ -101,13 +102,6 @@ namespace MWGui
         magickaFrame->eventMouseButtonClick += MyGUI::newDelegate(this, &HUD::onHMSClicked);
         fatigueFrame->eventMouseButtonClick += MyGUI::newDelegate(this, &HUD::onHMSClicked);
 
-        // Drowning bar
-        getWidget(mDrowningBar, "DrowningBar");
-        getWidget(mDrowningFrame, "DrowningFrame");
-        getWidget(mDrowning, "Drowning");
-        getWidget(mDrowningFlash, "Flash");
-        mDrowning->setProgressRange(200);
-
         // Item and spell images and status bars
         getWidget(mWeapBox, "WeapBox");
         getWidget(mWeapImage, "WeapImage");
@@ -151,6 +145,7 @@ namespace MWGui
         LocalMapBase::init(mMinimap, mCompass);
 
         mQuestCompass = std::make_unique<QuestCompass>(mMainWidget);
+        mBreathMeter = std::make_unique<BreathMeter>(mMainWidget);
 
         mMainWidget->eventMouseButtonClick += MyGUI::newDelegate(this, &HUD::onWorldClicked);
         mMainWidget->eventMouseMove += MyGUI::newDelegate(this, &HUD::onWorldMouseOver);
@@ -210,20 +205,12 @@ namespace MWGui
 
     void HUD::setDrowningTimeLeft(float time, float maxTime)
     {
-        size_t progress = static_cast<size_t>(time / maxTime * 200);
-        mDrowning->setProgressPosition(progress);
-
-        bool isDrowning = (progress == 0);
-        if (isDrowning && !mIsDrowning) // Just started drowning
-            mDrowningFlashTheta = 0.0f; // Start out on bright red every time.
-
-        mDrowningFlash->setVisible(isDrowning);
-        mIsDrowning = isDrowning;
+        mBreathMeter->setTimeLeft(time, maxTime);
     }
 
     void HUD::setDrowningBarVisible(bool visible)
     {
-        mDrowningBar->setVisible(visible);
+        mBreathMeter->setVisible(visible);
     }
 
     void HUD::dropDraggedItem(float mouseX, float mouseY)
@@ -463,18 +450,7 @@ namespace MWGui
             updateEnemyHealthBar();
         }
 
-        if (mDrowningBar->getVisible())
-            mDrowningBar->setPosition(
-                mMainWidget->getWidth() / 2 - mDrowningFrame->getWidth() / 2, mMainWidget->getTop());
-
-        if (mIsDrowning)
-        {
-            mDrowningFlashTheta += dt * osg::PIf * 2;
-
-            float intensity = (cos(mDrowningFlashTheta) + 2.0f) / 3.0f;
-
-            mDrowningFlash->setAlpha(intensity);
-        }
+        mBreathMeter->update(dt, mQuestCompass->isVisible());
     }
 
     void HUD::setSelectedSpell(const ESM::RefId& spellId, int successChancePercent)
