@@ -252,8 +252,9 @@ GUI Settings
    :range: true, false
    :default: true
 
-   Tracks a quest when it starts or moves on, and the quest with the newest journal entry when a game starts or loads.
-   A finished quest stops being tracked.
+   Tracks a quest when it starts or moves on. A finished quest stops being tracked.
+   The tracked quests are saved with the game. A save from before they were saved tracks the quest with the newest
+   journal entry when it loads.
 
 .. omw-setting::
    :title: quest marker rule

@@ -44,6 +44,15 @@ namespace ESM
         float morrowindHealth = 0;
         if (esm.getHNOT("MWHP", morrowindHealth))
             mMorrowindHealth = morrowindHealth;
+
+        mTrackedQuests.reset();
+        uint32_t trackedCount = 0;
+        if (esm.getHNOT("QTRN", trackedCount))
+        {
+            mTrackedQuests.emplace();
+            for (uint32_t i = 0; i < trackedCount; ++i)
+                mTrackedQuests->push_back(esm.getHNRefId("QTRK"));
+        }
     }
 
     void UiState::save(ESMWriter& esm) const
@@ -74,5 +83,12 @@ namespace ESM
 
         if (mMorrowindHealth)
             esm.writeHNT("MWHP", *mMorrowindHealth);
+
+        if (mTrackedQuests)
+        {
+            esm.writeHNT("QTRN", static_cast<uint32_t>(mTrackedQuests->size()));
+            for (const ESM::RefId& quest : *mTrackedQuests)
+                esm.writeHNRefId("QTRK", quest);
+        }
     }
 }

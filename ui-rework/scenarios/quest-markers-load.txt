@@ -1,5 +1,6 @@
-# When a game loads, the quest with the newest journal entry is tracked, and so are the quests that share its name,
-# since the journal shows them as one. Both quests here are called "Zainsubani Informant".
+# The tracked quests are saved with the game, and a loaded game tracks the same ones. Both quests here are called
+# "Zainsubani Informant", so the journal shows them as one. The quicksave comes right after they start, before the
+# markers' next look at the journal, and still saves them as tracked. A quest the player stops tracking stays untracked after a load.
 launch --start "Balmora" --set "GUI.quest markers=true"
 console "command=journal a1_11_zainsubaniinformant 1"
 console "command=journal a1_11_zainsubanigift 1"
@@ -10,3 +11,14 @@ relaunch --set "GUI.quest markers=true"
 wait frames=60
 expect-state running
 expect-marker "hassour zainsubani" quest=a1_11_zainsubaniinformant
+quest-track quest=a1_11_zainsubaniinformant tracked=false
+quest-track quest=a1_11_zainsubanigift tracked=false
+expect-no-marker "hassour zainsubani"
+remove-files "saves/*/*.omwsave"
+key key=F5
+wait frames=60
+expect-file "saves/*/*.omwsave"
+relaunch --set "GUI.quest markers=true"
+wait frames=60
+expect-state running
+expect-no-marker "hassour zainsubani"

@@ -452,9 +452,11 @@ namespace ESM
             record.mPinnedQuests = { generateRandomRefId(), generateRandomRefId() };
             record.mArchivedQuests = { generateRandomRefId() };
             record.mMorrowindHealth = 87.5f;
+            record.mTrackedQuests = std::vector<ESM::RefId>{ generateRandomRefId(), generateRandomRefId() };
             UiState result;
             saveAndLoadRecord(record, GetParam(), result);
             EXPECT_EQ(record.mMorrowindHealth, result.mMorrowindHealth);
+            EXPECT_EQ(record.mTrackedQuests, result.mTrackedQuests);
             ASSERT_EQ(record.mRecentItems.size(), result.mRecentItems.size());
             for (std::size_t i = 0; i < record.mRecentItems.size(); ++i)
             {
@@ -486,6 +488,33 @@ namespace ESM
             saveAndLoadRecord(record, GetParam(), result);
             EXPECT_EQ(result.mMorrowindHealth, std::nullopt);
             EXPECT_EQ(record.mPinnedQuests, result.mPinnedQuests);
+        }
+
+        TEST_P(Esm3SaveLoadRecordTest, uiStateWithoutTrackedQuestsShouldLoadWithoutThem)
+        {
+            if (GetParam() == CurrentContentFormatVersion)
+                return;
+            UiState record;
+            record.mPinnedQuests = { generateRandomRefId() };
+            UiState result;
+            result.mTrackedQuests = std::vector<ESM::RefId>{ generateRandomRefId() };
+            saveAndLoadRecord(record, GetParam(), result);
+            EXPECT_EQ(result.mTrackedQuests, std::nullopt);
+            EXPECT_EQ(record.mPinnedQuests, result.mPinnedQuests);
+        }
+
+        TEST_P(Esm3SaveLoadRecordTest, uiStateWithNoTrackedQuestsShouldKeepTheEmptyList)
+        {
+            if (GetParam() == CurrentContentFormatVersion)
+                return;
+            UiState record;
+            record.mTrackedQuests = std::vector<ESM::RefId>{};
+            record.mMorrowindHealth = 40.f;
+            UiState result;
+            saveAndLoadRecord(record, GetParam(), result);
+            ASSERT_TRUE(result.mTrackedQuests.has_value());
+            EXPECT_TRUE(result.mTrackedQuests->empty());
+            EXPECT_EQ(record.mMorrowindHealth, result.mMorrowindHealth);
         }
 
         TEST_P(Esm3SaveLoadRecordTest, cellRefShouldNotChange)

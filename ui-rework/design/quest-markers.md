@@ -18,7 +18,6 @@ This page is the plan. The numbers in it come from a throwaway analysis of Morro
 These are left for later:
 - conditions implied by dialogue order;
 - door tooltips, a colour for each quest, and an objective line;
-- saving the tracked quests.
 
 Rule C, the lowest and the highest next stage, is the default. Section 8 has how it was chosen.
 
@@ -107,7 +106,7 @@ The analysis runs on whatever content files are loaded, when the game starts, so
 
 The first version copies Skyrim, since that's what people asking for markers expect.
 
-- **Tracking.** Each quest can be tracked or not. A quest that starts or moves on is tracked automatically, as in Skyrim, and a setting can turn that off. On the controller journal, a button tracks or stops tracking the highlighted quest, and another shows its target on the map. Tracking is separate from pinning, which only orders the list.
+- **Tracking.** Each quest can be tracked or not. A quest that starts or moves on is tracked automatically, as in Skyrim, and a setting can turn that off. The tracked quests are saved with the game, in `ESM::UiState`. On the controller journal, a button tracks or stops tracking the highlighted quest, and another shows its target on the map. Tracking is separate from pinning, which only orders the list.
 - **Compass.** A strip at the top of the HUD with north, east, south and west, and a marker for each tracked target. The marker points at the target, or at the first door on the route to it. Several targets give several markers.
 - **Maps.** A quest marker on the local map, both 2D and 3D, and on the world map. It shows the quest's name and newest entry. An area target is a circle rather than a marker.
 - **Settings.** Quest markers on or off, and the compass on or off.
@@ -116,7 +115,7 @@ A more Morrowind-like version could come later, once this one has been played. F
 
 ## 4. Saves
 
-The tracked quests are saved in Modern Morrow's `UIST` record. That needs a new save format version and a round-trip test, as `CLAUDE.md` says.
+The tracked quests are saved in Modern Morrow's `UIST` record, as an optional list. The record is read field by field, so the list needs no new save format version. A save without the list, from before it was saved, tracks the quest with the newest journal entry when it loads. `apps/components_tests/esm3/testsaveload.cpp` has the round-trip tests.
 
 ## 5. Order of work
 
