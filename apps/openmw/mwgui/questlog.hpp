@@ -53,6 +53,11 @@ namespace MWGui
         /// earliest stage, and the place is where that person stands.
         std::vector<Quest> collect();
 
+        /// Whether a journal ID is a note rather than a quest. A note has no quest name, and has no entry that
+        /// finishes it in the game's data, so as a quest it would stay in progress forever. Most have a single entry,
+        /// such as a faction's rules.
+        bool isNote(const ESM::RefId& id, std::string_view questName);
+
         /// Pins the quest to the top of the journal, or unpins it, with all the IDs that share its name. Pinning a
         /// quest takes it out of the archive.
         void setPinned(Quest& quest, bool pinned);

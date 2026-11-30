@@ -1,0 +1,32 @@
+#ifndef OPENMW_MWGUI_QUESTTRACKING_H
+#define OPENMW_MWGUI_QUESTTRACKING_H
+
+namespace MWGui::QuestTracking
+{
+    /// What decides whether a quest that has just appeared in the journal is tracked.
+    struct NewQuest
+    {
+        /// The quest has no name, and nothing in the game's data finishes it, such as a faction's rules. The journal
+        /// shows it as a note.
+        bool mNote = false;
+        /// The journal already has a quest with the same name, which it shows as one quest with this one, such as an
+        /// earlier step of the same story. That quest is unfinished, or was tracked until it finished just now.
+        bool mContinuesQuest = false;
+        /// That earlier quest was tracked.
+        bool mQuestTracked = false;
+    };
+
+    /// Whether a quest that has just appeared in the journal is tracked. Notes never are. A new step of a quest the
+    /// journal already has follows that quest, tracked or not. A brand new quest is tracked when automatic tracking is
+    /// on. Quests that move on to a later stage keep whatever the player chose.
+    inline bool tracksNewQuest(const NewQuest& quest, bool autoTrack)
+    {
+        if (quest.mNote)
+            return false;
+        if (quest.mContinuesQuest)
+            return quest.mQuestTracked;
+        return autoTrack;
+    }
+}
+
+#endif

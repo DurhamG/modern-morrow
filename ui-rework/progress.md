@@ -460,3 +460,11 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   layer, so it was small on handhelds and TVs, and it was placed using the HUD's scaled width, so it sat left of
   centre. The rules for the bar, its position and the pulse have Google Tests, and the `breath-meter` scenario
   takes the player underwater, waits for the breath to run out, and surfaces.
+- Quest tracking changed. The tracked quests are now saved with the game, in an optional list in `ESM::UiState`, so a
+  load tracks the same quests rather than only the newest one. Saving first brings the markers up to date with the
+  journal, so a quest that started just before a quicksave is saved as tracked. Only a brand new quest starts being
+  tracked by itself. A quest that moves on keeps what the player chose, and a new journal ID that shares a quest's
+  name follows that quest. Notes are never tracked automatically, using `QuestLog::isNote`, which the journal uses
+  too. The rule is `MWGui::QuestTracking::tracksNewQuest`, with Google Tests, and the `quest-markers-load` scenario
+  checks a quicksave right after a quest starts, and that an untracked quest stays untracked when it moves on and
+  after a load.

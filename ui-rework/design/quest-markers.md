@@ -106,7 +106,7 @@ The analysis runs on whatever content files are loaded, when the game starts, so
 
 The first version copies Skyrim, since that's what people asking for markers expect.
 
-- **Tracking.** Each quest can be tracked or not. A quest that starts or moves on is tracked automatically, as in Skyrim, and a setting can turn that off. The tracked quests are saved with the game, in `ESM::UiState`. On the controller journal, a button tracks or stops tracking the highlighted quest, and another shows its target on the map. Tracking is separate from pinning, which only orders the list.
+- **Tracking.** Each quest can be tracked or not. A brand new quest is tracked automatically when it starts, as in Skyrim, and a setting can turn that off. A quest that moves on keeps whatever the player chose. A new journal ID that shares its name with a quest already in the journal, such as the next step of a main quest chapter, follows that quest's tracking. Notes, such as a faction's rules, are never tracked automatically. The tracked quests are saved with the game, in `ESM::UiState`. On the controller journal, a button tracks or stops tracking the highlighted quest, and another shows its target on the map. Tracking is separate from pinning, which only orders the list.
 - **Compass.** A strip at the top of the HUD with north, east, south and west, and a marker for each tracked target. The marker points at the target, or at the first door on the route to it. Several targets give several markers.
 - **Maps.** A quest marker on the local map, both 2D and 3D, and on the world map. It shows the quest's name and newest entry. An area target is a circle rather than a marker.
 - **Settings.** Quest markers on or off, and the compass on or off.

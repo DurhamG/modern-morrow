@@ -146,9 +146,8 @@ namespace MWGui::QuestLog
             return {};
         }
 
-        // Whether a journal ID without a quest name is a note. A note's ID has no entry that finishes it in the game's
-        // data, so as a quest it would stay in progress forever. Most have a single entry, such as a faction's rules.
-        bool isNote(const ESM::RefId& id)
+        // Whether nothing in the game's data finishes a journal ID.
+        bool nothingFinishes(const ESM::RefId& id)
         {
             const ESM::Dialogue* dialogue = store().get<ESM::Dialogue>().search(id);
             if (dialogue == nullptr)
@@ -250,6 +249,11 @@ namespace MWGui::QuestLog
         sConversationSources.reset();
     }
 
+    bool isNote(const ESM::RefId& id, std::string_view questName)
+    {
+        return questName.empty() && nothingFinishes(id);
+    }
+
     std::vector<Quest> collect()
     {
         const MWBase::Journal& journal = *MWBase::Environment::get().getJournal();
@@ -270,7 +274,7 @@ namespace MWGui::QuestLog
             if (inserted)
             {
                 quests.emplace_back();
-                quests.back().mNote = name.empty() && isNote(entry.mTopic);
+                quests.back().mNote = isNote(entry.mTopic, name);
                 quests.back().mName = name.empty() ? untitledName(entry.getText()) : std::move(name);
             }
             Quest& quest = quests[it->second];

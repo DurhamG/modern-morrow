@@ -40,6 +40,9 @@
 #include "../mwworld/manualref.hpp"
 #include "../mwworld/worldmodel.hpp"
 
+#include "questlog.hpp"
+#include "questtracking.hpp"
+
 namespace MWGui
 {
     namespace
@@ -179,16 +182,36 @@ namespace MWGui
         bool anyMoved = false;
         MWBase::Journal* journal = MWBase::Environment::get().getJournal();
         const bool autoTrack = Settings::gui().mQuestMarkersAutoTrack;
+        // A new quest that shares its name with one the journal already has follows that quest's tracking. That quest
+        // may finish, and stop being tracked, just as the new one starts.
+        const std::set<ESM::RefId> trackedBefore = mTracked;
         for (const auto& [id, quest] : journal->getQuests())
         {
             const int stage = quest.getIndex();
-            const auto it = mStages.find(id);
-            const bool moved = it == mStages.end() || it->second != stage;
-            anyMoved |= moved;
-            mStages[id] = stage;
+            const auto [it, isNew] = mStages.try_emplace(id, stage);
+            anyMoved |= isNew || it->second != stage;
+            it->second = stage;
             if (quest.isFinished())
+            {
                 mTracked.erase(id);
-            else if (moved && mJournalSeen && autoTrack)
+                continue;
+            }
+            // Only a quest that has just appeared can start being tracked. When a game starts or loads, the journal's
+            // quests aren't new.
+            if (!isNew || !mJournalSeen)
+                continue;
+            QuestTracking::NewQuest newQuest;
+            newQuest.mNote = QuestLog::isNote(id, quest.getName());
+            for (const auto& [otherId, other] : journal->getQuests())
+            {
+                if (otherId == id || !mStages.contains(otherId) || quest.getName().empty()
+                    || other.getName() != quest.getName())
+                    continue;
+                const bool wasTracked = trackedBefore.contains(otherId) || mTracked.contains(otherId);
+                newQuest.mContinuesQuest |= !other.isFinished() || wasTracked;
+                newQuest.mQuestTracked |= wasTracked;
+            }
+            if (QuestTracking::tracksNewQuest(newQuest, autoTrack))
                 mTracked.insert(id);
         }
         if (mJournalSeen)
@@ -203,7 +226,8 @@ namespace MWGui
         for (auto it = entries.rbegin(); it != entries.rend(); ++it)
         {
             const auto quest = journal->getQuests().find(it->mTopic);
-            if (quest == journal->getQuests().end() || quest->second.isFinished())
+            if (quest == journal->getQuests().end() || quest->second.isFinished()
+                || QuestLog::isNote(quest->first, quest->second.getName()))
                 continue;
             for (const auto& [id, other] : journal->getQuests())
                 if (!other.isFinished() && other.getName() == quest->second.getName())

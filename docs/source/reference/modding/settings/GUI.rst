@@ -252,7 +252,9 @@ GUI Settings
    :range: true, false
    :default: true
 
-   Tracks a quest when it starts or moves on. A finished quest stops being tracked.
+   Tracks a brand new quest when it starts. A quest that moves on keeps whatever the player chose, and a new step of a
+   quest the journal already shows, under the same name, is tracked only if that quest is.
+   Notes, such as a faction's rules, are never tracked. A finished quest stops being tracked.
    The tracked quests are saved with the game. A save from before they were saved tracks the quest with the newest
    journal entry when it loads.
 
