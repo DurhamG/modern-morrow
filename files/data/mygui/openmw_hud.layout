@@ -2,15 +2,15 @@
 
 <MyGUI type="Layout">
     <Widget type="Widget" layer="HUD" position="0 0 300 200" name="_Main" align="Stretch">
-        <!-- Spell effects box, in the bottom left corner below the energy bars. It grows to the right as effects are added. -->
-        <Widget type="Widget" skin="HUD_Box_Transparent" position="12 169 20 20" align="Left Bottom" name="EffectBox">
+        <!-- Spell effects box, above the energy bars, which sit in the bottom left corner. It grows to the right as effects are added. -->
+        <Widget type="Widget" skin="HUD_Box_Transparent" position="12 109 20 20" align="Left Bottom" name="EffectBox">
         </Widget>
 
         <!-- Energy bars -->
-        <Widget type="ProgressBar" skin="MW_EnergyBar_Yellow" position="12 109 98 12" align="Left Bottom" name="EnemyHealth">
+        <Widget type="ProgressBar" skin="MW_EnergyBar_Yellow" position="12 132 98 12" align="Left Bottom" name="EnemyHealth">
             <Property key="Visible" value="false"/>
         </Widget>
-        <Widget type="Button" skin="" position="12 124 98 12" align="Left Bottom" name="HealthFrame">
+        <Widget type="Button" skin="" position="12 147 98 12" align="Left Bottom" name="HealthFrame">
             <UserString key="ToolTipType" value="Layout"/>
             <UserString key="ToolTipLayout" value="HealthToolTip"/>
             <UserString key="ImageTexture_HealthImage" value="icons\k\health.dds"/>
@@ -18,7 +18,7 @@
                 <Property key="NeedMouse" value="false"/>
             </Widget>
         </Widget>
-        <Widget type="Button" skin="" position="12 139 98 12" align="Left Bottom" name="MagickaFrame">
+        <Widget type="Button" skin="" position="12 162 98 12" align="Left Bottom" name="MagickaFrame">
             <UserString key="ToolTipType" value="Layout"/>
             <UserString key="ToolTipLayout" value="HealthToolTip"/>
             <UserString key="ImageTexture_HealthImage" value="icons\k\magicka.dds"/>
@@ -26,7 +26,7 @@
                 <Property key="NeedMouse" value="false"/>
             </Widget>
         </Widget>
-        <Widget type="Button" skin="" position="12 154 98 12" align="Left Bottom" name="FatigueFrame">
+        <Widget type="Button" skin="" position="12 177 98 12" align="Left Bottom" name="FatigueFrame">
             <UserString key="ToolTipType" value="Layout"/>
             <UserString key="ToolTipLayout" value="HealthToolTip"/>
             <UserString key="ImageTexture_HealthImage" value="icons\k\fatigue.dds"/>
