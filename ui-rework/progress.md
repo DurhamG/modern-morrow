@@ -450,3 +450,6 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   The panel now draws its hints without an item, and `ContainerWindow::setPtr` draws it again. The choice of hints is
   `MWGui::lootHints`, with Google Tests, and the `controller-loot` scenario opens Fargoth's emptied body again and
   checks for "Your items" and "Dispose of Corpse".
+- The HUD's health, magicka and fatigue bars moved down into the bottom left corner, level with the bottom of the
+  weapon, spell and sneak boxes. The active effect icons moved above them. The enemy's health bar stays just above the
+  player's health bar, so it now sits between the effects and the bars.
