@@ -34,6 +34,7 @@
 
 #include "localmap.hpp"
 #include "vismask.hpp"
+#include "worldmaptiles.hpp"
 
 namespace
 {
@@ -254,6 +255,7 @@ namespace MWRender
         , mMaxX(0)
         , mMinY(0)
         , mMaxY(0)
+        , mTiles(std::make_unique<WorldMapTiles>(workQueue))
     {
         root->addChild(mRoot);
 
@@ -445,8 +447,93 @@ namespace MWRender
         if (cellX > mMaxX || cellX < mMinX || cellY > mMaxY || cellY < mMinY)
             return;
 
-        requestOverlayTextureUpdate(
-            originX, mHeight - originY, cellSize, cellSize, std::move(localMapTexture), false, true);
+        requestOverlayTextureUpdate(originX, mHeight - originY, cellSize, cellSize, localMapTexture, false, true);
+        requestTileCapture(cellX, cellY, std::move(localMapTexture));
+    }
+
+    void GlobalMap::requestTileCapture(int cellX, int cellY, osg::ref_ptr<osg::Texture2D> localMapTexture)
+    {
+        constexpr int size = WorldMapTile::sSize;
+        osg::ref_ptr<osg::Camera> camera(new osg::Camera);
+        camera->setNodeMask(Mask_RenderToTexture);
+        camera->setReferenceFrame(osg::Camera::ABSOLUTE_RF);
+        camera->setViewMatrix(osg::Matrix::identity());
+        camera->setProjectionMatrix(osg::Matrix::identity());
+        camera->setProjectionResizePolicy(osg::Camera::FIXED);
+        camera->setRenderOrder(osg::Camera::PRE_RENDER, 1); // After the local map, as for the overlay.
+        camera->setViewport(0, 0, size, size);
+        camera->setClearMask(GL_COLOR_BUFFER_BIT);
+        camera->setClearColor(osg::Vec4(0, 0, 0, 1));
+        camera->setUpdateCallback(new CameraUpdateGlobalCallback(this));
+        camera->setRenderTargetImplementation(osg::Camera::FRAME_BUFFER_OBJECT, osg::Camera::PIXEL_BUFFER_RTT);
+        camera->setImplicitBufferAttachmentMask(osg::DisplaySettings::IMPLICIT_COLOR_BUFFER_ATTACHMENT);
+
+        osg::ref_ptr<osg::Texture2D> target = new osg::Texture2D;
+        target->setTextureSize(size, size);
+        target->setInternalFormat(GL_RGBA);
+        target->setFilter(osg::Texture::MIN_FILTER, osg::Texture::LINEAR);
+        target->setFilter(osg::Texture::MAG_FILTER, osg::Texture::LINEAR);
+        camera->attach(osg::Camera::COLOR_BUFFER, target);
+
+        osg::ref_ptr<osg::Image> image = new osg::Image;
+        // OpenGL ES only promises to read pixels back as RGBA.
+        image->setPixelFormat(GL_RGBA);
+        image->setDataType(GL_UNSIGNED_BYTE);
+        camera->attach(osg::Camera::COLOR_BUFFER, image);
+        ImageDest imageDest;
+        imageDest.mImage = image;
+        imageDest.mTile = std::make_pair(cellX, cellY);
+        mPendingImageDest[camera] = std::move(imageDest);
+
+        // The whole picture, without the overlay's mask that leaves the water out.
+        osg::ref_ptr<osg::Geometry> geom = createTexturedQuad(0.f, 0.f, 1.f, 1.f);
+        osg::StateSet* stateset = geom->getOrCreateStateSet();
+        osg::ref_ptr<osg::Depth> depth = new SceneUtil::AutoDepth;
+        depth->setWriteMask(false);
+        stateset->setAttribute(depth);
+        stateset->setMode(GL_DEPTH_TEST, osg::StateAttribute::OFF);
+        stateset->setTextureAttribute(0, localMapTexture, osg::StateAttribute::ON);
+        stateset->addUniform(new osg::Uniform("diffuseMap", 0));
+        auto& shaderManager = MWBase::Environment::get().getResourceSystem()->getSceneManager()->getShaderManager();
+        stateset->setAttributeAndModes(shaderManager.getProgram("globalmap"));
+        camera->addChild(geom);
+
+        mRoot->addChild(camera);
+        mActiveCameras.push_back(camera);
+    }
+
+    bool GlobalMap::isExplored(int cellX, int cellY)
+    {
+        ensureLoaded();
+        if (cellX < mMinX || cellX > mMaxX || cellY < mMinY || cellY > mMaxY || mOverlayImage == nullptr)
+            return false;
+        const int columns = mMaxX - mMinX + 1;
+        const int rows = mMaxY - mMinY + 1;
+        if (mExploredChanged)
+        {
+            mExploredChanged = false;
+            mExplored.assign(static_cast<std::size_t>(columns * rows), 0);
+            const int cellSize = mOverlayImage->s() / columns;
+            if (cellSize > 0 && mOverlayImage->getPixelFormat() == GL_RGBA
+                && mOverlayImage->getDataType() == GL_UNSIGNED_BYTE)
+            {
+                // The overlay's rows run from the south up, as OpenGL's do, and a cell is explored where any of its
+                // land is.
+                for (int row = 0; row < rows; ++row)
+                    for (int column = 0; column < columns; ++column)
+                    {
+                        bool explored = false;
+                        for (int t = row * cellSize; t < (row + 1) * cellSize && !explored; ++t)
+                        {
+                            const unsigned char* pixels = mOverlayImage->data(column * cellSize, t);
+                            for (int s = 0; s < cellSize && !explored; ++s)
+                                explored = pixels[s * 4 + 3] != 0;
+                        }
+                        mExplored[static_cast<std::size_t>(row * columns + column)] = explored;
+                    }
+            }
+        }
+        return mExplored[static_cast<std::size_t>((cellY - mMinY) * columns + (cellX - mMinX))] != 0;
     }
 
     void GlobalMap::clear()
@@ -456,6 +543,7 @@ namespace MWRender
         memset(mOverlayImage->data(), 0, mOverlayImage->getTotalSizeInBytes());
 
         mPendingImageDest.clear();
+        mExploredChanged = true;
 
         // just push a Camera to clear the FBO, instead of setImage()/dirty()
         // easier, since we don't need to worry about synchronizing access :)
@@ -577,6 +665,7 @@ namespace MWRender
         if (srcBox == destBox && imageWidth == mWidth && imageHeight == mHeight)
         {
             mOverlayImage = image;
+            mExploredChanged = true;
 
             requestOverlayTextureUpdate(0, 0, mWidth, mHeight, std::move(texture), true, false);
         }
@@ -611,6 +700,7 @@ namespace MWRender
             mWorkItem->waitTillDone();
 
             mOverlayImage = mWorkItem->mOverlayImage;
+            mExploredChanged = true;
             mBaseTexture = mWorkItem->mBaseTexture;
             mAlphaTexture = mWorkItem->mAlphaTexture;
             mOverlayTexture = mWorkItem->mOverlayTexture;
@@ -638,7 +728,13 @@ namespace MWRender
                 return false;
             }
 
-            mOverlayImage->copySubImage(imageDest.mX, imageDest.mY, 0, imageDest.mImage);
+            if (imageDest.mTile.has_value())
+                mTiles->store(imageDest.mTile->first, imageDest.mTile->second, imageDest.mImage);
+            else
+            {
+                mOverlayImage->copySubImage(imageDest.mX, imageDest.mY, 0, imageDest.mImage);
+                mExploredChanged = true;
+            }
             mPendingImageDest.erase(it);
             return true;
         }

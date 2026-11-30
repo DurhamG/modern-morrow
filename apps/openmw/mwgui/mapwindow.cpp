@@ -15,6 +15,7 @@
 
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/globalmap.hpp>
+#include <components/myguiplatform/myguitexture.hpp>
 #include <components/settings/values.hpp>
 #include <components/widgets/box.hpp>
 
@@ -33,12 +34,14 @@
 #include "../mwrender/localmap.hpp"
 #include "../mwrender/map3d.hpp"
 #include "../mwrender/renderingmanager.hpp"
+#include "../mwrender/worldmaptiles.hpp"
 
 #include "confirmationdialog.hpp"
 #include "controllerscreen.hpp"
 #include "questmarkers.hpp"
 
 #include <numeric>
+#include <set>
 
 namespace
 {
@@ -64,8 +67,9 @@ namespace
     {
         Global_CompassLayer = 0,
         Global_MarkerLayer = 1,
-        Global_ExploreOverlayLayer = 2,
-        Global_MapLayer = 3
+        Global_TileLayer = 2,
+        Global_ExploreOverlayLayer = 3,
+        Global_MapLayer = 4
     };
 
     // How far a stick moves something on the map, from -1 to 1, given how far the stick is pushed. Squaring the
@@ -830,7 +834,7 @@ namespace MWGui
 
     // ------------------------------------------------------------------------------------------
     MapWindow::MapWindow(CustomMarkerCollection& customMarkers, DragAndDrop* drag, MWRender::LocalMap* localMapRender,
-        const std::shared_ptr<SceneUtil::WorkQueue>& workQueue)
+        const std::shared_ptr<SceneUtil::WorkQueue>& workQueue, const std::filesystem::path& userDataPath)
 #ifdef USE_OPENXR
         : WindowPinnableBase("openmw_map_window_vr.layout")
 #else
@@ -846,6 +850,7 @@ namespace MWGui
         , mGlobalMapRender(std::make_unique<MWRender::GlobalMap>(localMapRender->getRoot(), workQueue))
         , mEditNoteDialog()
     {
+        mGlobalMapTileRoot = userDataPath / "worldmap";
         [[maybe_unused]] static const bool registered = [] {
             MyGUI::FactoryManager::getInstance().registerFactory<MarkerWidget>("Widget");
             return true;
@@ -1166,7 +1171,8 @@ namespace MWGui
                     float(mGlobalMap->getHeight()) / float(mGlobalMapRender->getHeight()));
 
             mGlobalMapZoom = std::clamp(mGlobalMapZoom * factor, std::min(currentMinGlobalMapZoom, currentGlobalZoom),
-                std::max(4.f, currentGlobalZoom));
+                std::max(static_cast<float>(MWRender::WorldMapTile::sSize) / Settings::map().mGlobalMapCellSize,
+                    currentGlobalZoom));
             if (mGlobalMapZoom == currentGlobalZoom)
                 return false;
             speedDiff = mGlobalMapZoom / currentGlobalZoom;
@@ -1458,6 +1464,9 @@ namespace MWGui
     {
         mGlobalMapRender->render();
         resizeGlobalMap();
+        clearGlobalMapTiles();
+        mGlobalMapRender->getTiles().setFolder(mGlobalMapTileRoot
+            / MWRender::WorldMapTile::contentKey(MWBase::Environment::get().getWorld()->getContentFiles()));
     }
 
     MapWindow::~MapWindow() = default;
@@ -1565,6 +1574,103 @@ namespace MWGui
                 updateMap3D(dt);
         }
         updateCrosshair();
+        if (Settings::map().mGlobal && mGlobalMap->getVisible() && mMainWidget->getVisible())
+            updateGlobalMapTiles();
+    }
+
+    void MapWindow::clearGlobalMapTiles()
+    {
+        for (auto& [cell, tile] : mGlobalMapTiles)
+            MyGUI::Gui::getInstance().destroyWidget(tile.mWidget);
+        mGlobalMapTiles.clear();
+    }
+
+    void MapWindow::updateGlobalMapTiles()
+    {
+        MWRender::WorldMapTiles& tiles = mGlobalMapRender->getTiles();
+        tiles.update();
+        const MWRender::GlobalMapBounds bounds = mGlobalMapRender->getBounds();
+        const float cellPixels = Settings::map().mGlobalMapCellSize * mGlobalMapZoom;
+        std::set<std::pair<int, int>> shown;
+        // The sharp pictures show once a cell covers more of the map's pixels than the overlay has for it, so the
+        // overlay is never stretched.
+        if (cellPixels > Settings::map().mGlobalMapCellSize && bounds.mMaxX >= bounds.mMinX)
+        {
+            const int size = MWRender::WorldMapTile::textureSize(
+                cellPixels * MWBase::Environment::get().getWindowManager()->getScalingFactor());
+            // The part of the map's picture in view, in the cells across from the west and down from the north.
+            const MyGUI::IntCoord view = mGlobalMap->getAbsoluteCoord();
+            const MyGUI::IntPoint image = mGlobalMapImage->getAbsolutePosition();
+            const int firstColumn = std::max(0, static_cast<int>(std::floor((view.left - image.left) / cellPixels)));
+            const int lastColumn = std::min(bounds.mMaxX - bounds.mMinX,
+                static_cast<int>(std::floor((view.left + view.width - image.left) / cellPixels)));
+            const int firstRow = std::max(0, static_cast<int>(std::floor((view.top - image.top) / cellPixels)));
+            const int lastRow = std::min(bounds.mMaxY - bounds.mMinY,
+                static_cast<int>(std::floor((view.top + view.height - image.top) / cellPixels)));
+            const auto hasTile = [&](int x, int y) { return tiles.has(x, y) && mGlobalMapRender->isExplored(x, y); };
+            for (int row = firstRow; row <= lastRow; ++row)
+                for (int column = firstColumn; column <= lastColumn; ++column)
+                {
+                    const int x = bounds.mMinX + column;
+                    const int y = bounds.mMaxY - row;
+                    if (!hasTile(x, y))
+                        continue;
+                    using Neighbour = MWRender::WorldMapTile::Neighbour;
+                    std::uint8_t bare = 0;
+                    const std::pair<Neighbour, std::pair<int, int>> neighbours[] = {
+                        { Neighbour::North, { 0, 1 } },
+                        { Neighbour::East, { 1, 0 } },
+                        { Neighbour::South, { 0, -1 } },
+                        { Neighbour::West, { -1, 0 } },
+                        { Neighbour::NorthEast, { 1, 1 } },
+                        { Neighbour::SouthEast, { 1, -1 } },
+                        { Neighbour::SouthWest, { -1, -1 } },
+                        { Neighbour::NorthWest, { -1, 1 } },
+                    };
+                    for (const auto& [neighbour, offset] : neighbours)
+                        if (!hasTile(x + offset.first, y + offset.second))
+                            bare |= neighbour;
+                    osg::ref_ptr<osg::Texture2D> texture = tiles.get(x, y, size, bare);
+                    GlobalMapTile& tile = mGlobalMapTiles[{ x, y }];
+                    shown.insert({ x, y });
+                    if (tile.mWidget == nullptr)
+                    {
+                        tile.mWidget = mGlobalMap->createWidget<MyGUI::ImageBox>(
+                            "ImageBox", MyGUI::IntCoord(), MyGUI::Align::Default, "GlobalMapTile");
+                        tile.mWidget->setNeedMouseFocus(false);
+                        tile.mWidget->setDepth(Global_TileLayer);
+                        tile.mWidget->setVisible(false);
+                    }
+                    // Until the picture at this size loads, the tile keeps the one it had.
+                    if (texture != nullptr && texture != tile.mShown)
+                    {
+                        tile.mShown = texture;
+                        tile.mTexture = std::make_unique<MyGUIPlatform::OSGTexture>(texture.get());
+                        tile.mWidget->setRenderItemTexture(tile.mTexture.get());
+                        // The pictures' rows run from south to north.
+                        tile.mWidget->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 1.f, 1.f, 0.f));
+                        tile.mWidget->setVisible(true);
+                    }
+                    // The tile's picture has a margin all round, to fade out over the map beside it.
+                    const float margin = MWRender::WorldMapTile::sFade * cellPixels;
+                    const int left = static_cast<int>(std::lround(column * cellPixels - margin));
+                    const int top = static_cast<int>(std::lround(row * cellPixels - margin));
+                    tile.mWidget->setCoord(left, top,
+                        static_cast<int>(std::lround((column + 1) * cellPixels + margin)) - left,
+                        static_cast<int>(std::lround((row + 1) * cellPixels + margin)) - top);
+                }
+        }
+        for (auto it = mGlobalMapTiles.begin(); it != mGlobalMapTiles.end();)
+        {
+            if (shown.contains(it->first))
+            {
+                ++it;
+                continue;
+            }
+            MyGUI::Gui::getInstance().destroyWidget(it->second.mWidget);
+            it = mGlobalMapTiles.erase(it);
+        }
+        tiles.trim();
     }
 
     void MapWindow::setGlobalMapMarkerTooltip(MyGUI::Widget* markerWidget, int x, int y)
@@ -1591,7 +1697,8 @@ namespace MWGui
 
     float MapWindow::getMarkerSize(size_t agregatedWeight) const
     {
-        float markerSize = 12.f * mGlobalMapZoom;
+        // Zoomed in, a town's marker stays small, so it doesn't cover the town's picture.
+        float markerSize = std::min(12.f * mGlobalMapZoom, 24.f);
         if (mGlobalMapZoom < 1)
             return static_cast<float>(markerSize * std::sqrt(agregatedWeight)); // we want to see agregated object
         return agregatedWeight ? 0 : markerSize; // we want to see only original markers (i.e. non agregated)
@@ -1776,6 +1883,7 @@ namespace MWGui
         for (auto& widgetPair : mGlobalMapMarkers)
             MyGUI::Gui::getInstance().destroyWidget(widgetPair.first.widget);
         mGlobalMapMarkers.clear();
+        clearGlobalMapTiles();
         mGlobalMapMarkersByName.clear();
 
         for (const GlobalMapPin& pin : mGlobalMapPins)
