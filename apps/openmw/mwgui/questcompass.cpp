@@ -79,7 +79,7 @@ namespace MWGui
 
     namespace
     {
-        constexpr int sHeight = 38;
+        constexpr int sHeight = Compass::sHeight;
         constexpr int sArrowSize = 10;
         constexpr int sLabelWidth = 32;
         // The compass shows this many degrees each side of the way the camera faces.
@@ -104,7 +104,7 @@ namespace MWGui
     {
         using namespace ControllerUi;
         mRoot = parent->createWidget<MyGUI::Widget>({},
-            MyGUI::IntCoord((parent->getWidth() - mWidth) / 2, 10, mWidth, sHeight),
+            MyGUI::IntCoord((parent->getWidth() - mWidth) / 2, Compass::sTop, mWidth, sHeight),
             MyGUI::Align::HCenter | MyGUI::Align::Top);
         mRoot->setNeedMouseFocus(false);
         addRect(mRoot, 0, 0, mWidth, sHeight, sPanelColour, 0.55f);
@@ -127,6 +127,11 @@ namespace MWGui
     void QuestCompass::setVisible(bool visible)
     {
         mRoot->setVisible(visible);
+    }
+
+    bool QuestCompass::isVisible() const
+    {
+        return mRoot->getVisible();
     }
 
     void QuestCompass::update(float heading, const osg::Vec3f& playerPos, const std::vector<Target>& targets)

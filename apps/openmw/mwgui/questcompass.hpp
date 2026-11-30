@@ -16,6 +16,10 @@ namespace MWGui
 {
     namespace Compass
     {
+        /// Where the compass sits at the top of the HUD, which is 720 units tall.
+        inline constexpr int sTop = 10;
+        inline constexpr int sHeight = 38;
+
         /// Where a direction shows on a compass.
         struct Place
         {
@@ -80,6 +84,7 @@ namespace MWGui
         void update(float heading, const osg::Vec3f& playerPos, const std::vector<Target>& targets);
 
         void setVisible(bool visible);
+        bool isVisible() const;
 
     private:
         MyGUI::Widget* mRoot;

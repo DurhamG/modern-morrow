@@ -22,6 +22,7 @@ file(GLOB UNITTEST_SRC_FILES
     mwdialogue/testkeywordsearch.cpp
     mwdialogue/testlockouts.cpp
 
+    mwgui/testbreathmeter.cpp
     mwgui/testjournallinks.cpp
     mwgui/testlayouts.cpp
     mwgui/testlistscroll.cpp

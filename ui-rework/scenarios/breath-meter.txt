@@ -1,0 +1,16 @@
+# The breath meter at the top of the HUD while the player is underwater, just below the quest compass. Its bar empties
+# over the 20 seconds the player can hold their breath, and once it is empty the label and the bar's track turn red.
+# Back above the water, it goes away.
+launch --start "Seyda Neen" --set "GUI.quest compass=true"
+console command=tgm
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(-12288, -77824, -400))"
+wait seconds=8
+expect-text "Breath"
+shot holding-breath
+wait seconds=14
+expect-text "Breath"
+shot drowning
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(-12288, -77824, 100))"
+wait seconds=2
+expect-no-text "Breath"
+shot surfaced

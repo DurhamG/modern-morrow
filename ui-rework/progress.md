@@ -453,3 +453,10 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
 - The HUD's health, magicka and fatigue bars moved down into the bottom left corner, level with the bottom of the
   weapon, spell and sneak boxes. The active effect icons moved above them. The enemy's health bar stays just above the
   player's health bar, so it now sits between the effects and the bars.
+- The breath window shown underwater is now a meter drawn in code, `MWGui::BreathMeter`, in the style of the quest
+  compass: a translucent dark panel with a gold line along its bottom, "Breath" in the normal text size, and a blue
+  bar. Once the breath runs out, the label turns red and the bar's track pulses red once a second, as the old flash
+  did. It sits at the top of the HUD, just below the compass when the compass shows. The old window was on an unscaled
+  layer, so it was small on handhelds and TVs, and it was placed using the HUD's scaled width, so it sat left of
+  centre. The rules for the bar, its position and the pulse have Google Tests, and the `breath-meter` scenario
+  takes the player underwater, waits for the breath to run out, and surfaces.
