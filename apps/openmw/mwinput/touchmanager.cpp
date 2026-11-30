@@ -384,7 +384,7 @@ namespace MWInput
                 updatePinch();
                 break;
             case Role::Menu:
-                if (finger->mFarthest < slop)
+                if (finger->mHeld || finger->mFarthest < slop)
                     break;
                 if (!finger->mDecided)
                 {
@@ -487,6 +487,8 @@ namespace MWInput
                     nextTutorialPage();
                 break;
             case Role::Menu:
+                if (finger.mHeld)
+                    break;
                 if (finger.mSliding)
                     MWGui::ControllerUi::pointerSlideEnd();
                 else if (finger.mPressed)
@@ -764,6 +766,11 @@ namespace MWInput
         {
             if (MWGui::ControllerUi::pointerTapped(x, y))
                 return;
+            // A tap on the map names the marker under it, rather than clicking.
+            auto* map = dynamic_cast<MWGui::MapWindow*>(
+                MWBase::Environment::get().getWindowManager()->getActiveControllerWindow());
+            if (map != nullptr && map->touchTapped(MyGUI::IntPoint(x, y)))
+                return;
             // Tapping the game beside a conversation's panel, such as the speaker above it, ends the conversation.
             if (!MWGui::ControllerUi::pointerOnPanel(x, y) && leaveConversation())
                 return;
@@ -920,6 +927,22 @@ namespace MWInput
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
         const bool inventoryOpen
             = winMgr->isGuiMode() && winMgr->getMode() == MWGui::GM_Inventory && mMouseManager->usesControllerMenus();
+
+        // A finger held still on the map drops a pin under it, as on a phone's own maps.
+        auto* map
+            = winMgr->isGuiMode() ? dynamic_cast<MWGui::MapWindow*>(winMgr->getActiveControllerWindow()) : nullptr;
+        if (map != nullptr)
+        {
+            const Uint32 now = SDL_GetTicks();
+            for (Finger& finger : mFingers)
+            {
+                if (finger.mRole != Role::Menu || !finger.mMouse || finger.mHoldTried || finger.mPressed
+                    || !isHold(finger.mDownTime, now, finger.mFarthest, pixelsPerMm()))
+                    continue;
+                finger.mHoldTried = true;
+                finger.mHeld = map->touchHeld(toGui(finger.mPosition));
+            }
+        }
         if (mTutorialPage == TutorialPage::Menus)
         {
             // The page closes with the inventory screens, such as when a gamepad closes them.

@@ -46,6 +46,11 @@ namespace
     constexpr int cellSize = Constants::CellSizeInUnits;
     constexpr float speed = 1.08f; // the zoom speed, it should be greater than 1
 
+    // How far from a marker a tap or a held finger finds it, about a fingertip's half width: on the 3D view, in its
+    // canvas units, and on the global map, in its own.
+    constexpr int sMap3DTapReach = 22;
+    constexpr int sGlobalMapTapReach = 18;
+
     enum LocalMapWidgetDepth
     {
         Local_MarkerAboveFogLayer = 0,
@@ -1091,8 +1096,9 @@ namespace MWGui
 
     void MapWindow::createGlobalMapPins()
     {
-        for (const auto& [widget, position] : mGlobalMapPins)
-            MyGUI::Gui::getInstance().destroyWidget(widget);
+        hideGlobalMapLabel();
+        for (const GlobalMapPin& pin : mGlobalMapPins)
+            MyGUI::Gui::getInstance().destroyWidget(pin.mWidget);
         mGlobalMapPins.clear();
 
         for (const auto& [cell, marker] : mCustomMarkers)
@@ -1101,11 +1107,11 @@ namespace MWGui
             if (!marker.mCell.is<ESM::ESM3ExteriorCellRefId>())
                 continue;
             MyGUI::ImageBox* pin = mGlobalMap->createWidget<MyGUI::ImageBox>(
-                "ImageBox", MyGUI::IntCoord(0, 0, 16, 16), MyGUI::Align::Default);
+                "ImageBox", MyGUI::IntCoord(0, 0, 16, 16), MyGUI::Align::Default, "GlobalMapPin");
             pin->setImageTexture("icons\\map_marker_red.dds");
             pin->setNeedMouseFocus(false);
             pin->setDepth(Global_CompassLayer);
-            mGlobalMapPins.emplace_back(pin, osg::Vec2f(marker.mWorldX, marker.mWorldY));
+            mGlobalMapPins.push_back({ pin, osg::Vec2f(marker.mWorldX, marker.mWorldY), marker });
         }
         // The tracked quests' targets outdoors, and the doors into the places of the others.
         if (const QuestMarkers* quests = MWBase::Environment::get().getWindowManager()->getQuestMarkers())
@@ -1118,7 +1124,7 @@ namespace MWGui
                 pin->setImageTexture(questMarkerTexture(quest));
                 pin->setNeedMouseFocus(false);
                 pin->setDepth(Global_CompassLayer);
-                mGlobalMapPins.emplace_back(pin, osg::Vec2f(quest.mPos.x(), quest.mPos.y()));
+                mGlobalMapPins.push_back({ pin, osg::Vec2f(quest.mPos.x(), quest.mPos.y()), std::nullopt });
             }
             mQuestMarkerGeneration = quests->getGeneration();
         }
@@ -1128,12 +1134,12 @@ namespace MWGui
     void MapWindow::placeGlobalMapPins()
     {
         // Each pin keeps the size it was made with, the same as on the local map, whatever the zoom.
-        for (const auto& [widget, position] : mGlobalMapPins)
+        for (const GlobalMapPin& pin : mGlobalMapPins)
         {
             float x, y;
-            worldPosToGlobalMapImageSpace(position.x(), position.y(), x, y);
-            const MyGUI::IntSize size = widget->getSize();
-            widget->setCoord(
+            worldPosToGlobalMapImageSpace(pin.mPosition.x(), pin.mPosition.y(), x, y);
+            const MyGUI::IntSize size = pin.mWidget->getSize();
+            pin.mWidget->setCoord(
                 static_cast<int>(x) - size.width / 2, static_cast<int>(y) - size.height / 2, size.width, size.height);
         }
     }
@@ -1231,6 +1237,149 @@ namespace MWGui
         }
     }
 
+    bool MapWindow::touchTapped(MyGUI::IntPoint point)
+    {
+        if (mMap3DStarted)
+        {
+            if (!mMap3DImage->getAbsoluteCoord().inside(point))
+                return false;
+            bool isDoor = false;
+            if (findMap3DMarker(point, getMap3DMarkerSize(sMap3DTapReach), isDoor) != nullptr)
+                mMap3DTap = Map3DTap{ point, osg::Vec2f(mMap3DFocus.x(), mMap3DFocus.y()), mMap3DDistance,
+                    mMap3DInteriorDistance };
+            else
+                mMap3DTap.reset();
+            updateMap3DLabel();
+            return true;
+        }
+        if (!Settings::map().mGlobal || !mGlobalMap->getVisible() || !mGlobalMap->getAbsoluteCoord().inside(point))
+            return false;
+
+        // The town, or the pin with a note, nearest the tap within reach.
+        int nearest = sGlobalMapTapReach * sGlobalMapTapReach + 1;
+        const MyGUI::Widget* found = nullptr;
+        std::string name;
+        const auto consider = [&](const MyGUI::Widget* widget, std::string_view text) {
+            if (text.empty() || !widget->getVisible())
+                return;
+            const MyGUI::IntCoord coord = widget->getAbsoluteCoord();
+            const int dx = coord.left + coord.width / 2 - point.left;
+            const int dy = coord.top + coord.height / 2 - point.top;
+            if (dx * dx + dy * dy < nearest)
+            {
+                nearest = dx * dx + dy * dy;
+                found = widget;
+                name = text;
+            }
+        };
+        for (const auto& [marker, elements] : mGlobalMapMarkers)
+        {
+            const MyGUI::UString caption(std::string(marker.widget->getUserString("Caption_TextOneLine")));
+            consider(marker.widget, MyGUI::LanguageManager::getInstance().replaceTags(caption).asUTF8());
+        }
+        for (const GlobalMapPin& pin : mGlobalMapPins)
+            if (pin.mPin.has_value())
+                consider(pin.mWidget, pin.mPin->mNote);
+        if (found == nullptr)
+            hideGlobalMapLabel();
+        else
+            showGlobalMapLabel(found->getCoord(), name);
+        return true;
+    }
+
+    bool MapWindow::touchHeld(MyGUI::IntPoint point)
+    {
+        if (mMap3DStarted)
+        {
+            if (!mMap3DImage->getAbsoluteCoord().inside(point))
+                return false;
+            mMap3DTap.reset();
+            togglePinAtMap3DPoint(point);
+            return true;
+        }
+        if (!Settings::map().mGlobal || !mGlobalMap->getVisible() || !mGlobalMap->getAbsoluteCoord().inside(point))
+            return false;
+        toggleGlobalMapPinAt(point);
+        return true;
+    }
+
+    void MapWindow::showGlobalMapLabel(const MyGUI::IntCoord& marker, const std::string& name)
+    {
+        if (mGlobalLabel == nullptr)
+        {
+            mGlobalLabel = mGlobalMap->createWidget<MyGUI::Widget>(
+                "", MyGUI::IntCoord(), MyGUI::Align::Default, "GlobalMapLabel");
+            mGlobalLabel->setNeedMouseFocus(false);
+            mGlobalLabel->setDepth(Global_CompassLayer - 1);
+            ControllerUi::addRect(mGlobalLabel, 0, 0, 0, 0, MyGUI::Colour::Black, 0.7f)
+                ->setAlign(MyGUI::Align::Stretch);
+            mGlobalLabelText = ControllerUi::addText(mGlobalLabel, 0, 0, 0, 0, {}, ControllerUi::sFontNormal,
+                ControllerUi::sBrightColour, MyGUI::Align::Center);
+            mGlobalLabelText->setAlign(MyGUI::Align::Stretch);
+        }
+        mGlobalLabelText->setCaption(MyGUI::TextIterator::toTagsString(MyGUI::UString(name)));
+        const MyGUI::IntSize text = mGlobalLabelText->getTextSize();
+        constexpr int padding = 6;
+        const MyGUI::IntSize label(text.width + 2 * padding, text.height + padding);
+        mGlobalLabel->setSize(label);
+
+        // Below the marker, or above it at the bottom of the map, and always on the map.
+        const MyGUI::IntSize canvas = mGlobalMap->getCanvasSize();
+        const int left
+            = std::clamp(marker.left + marker.width / 2 - label.width / 2, 0, std::max(0, canvas.width - label.width));
+        int top = marker.top + marker.height + 4;
+        if (top + label.height > canvas.height)
+            top = marker.top - 4 - label.height;
+        mGlobalLabel->setPosition(left, top);
+        mGlobalLabel->setVisible(true);
+    }
+
+    void MapWindow::hideGlobalMapLabel()
+    {
+        if (mGlobalLabel != nullptr)
+            mGlobalLabel->setVisible(false);
+    }
+
+    void MapWindow::toggleGlobalMapPinAt(MyGUI::IntPoint point)
+    {
+        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+        hideGlobalMapLabel();
+
+        // A pin under the finger goes, asking first when it has a note, as on the local map.
+        constexpr int reach = sGlobalMapTapReach;
+        for (const GlobalMapPin& pin : mGlobalMapPins)
+        {
+            if (!pin.mPin.has_value() || !pin.mWidget->getVisible())
+                continue;
+            const MyGUI::IntCoord coord = pin.mWidget->getAbsoluteCoord();
+            const int dx = coord.left + coord.width / 2 - point.left;
+            const int dy = coord.top + coord.height / 2 - point.top;
+            if (dx * dx + dy * dy > reach * reach)
+                continue;
+            mEditingMarker = *pin.mPin;
+            if (!mEditingMarker.mNote.empty())
+                onNoteEditDelete();
+            else
+                mCustomMarkers.deleteMarker(mEditingMarker);
+            return;
+        }
+
+        // The map's image is the world map's picture scaled by the zoom.
+        const MyGUI::IntPoint inImage = point - mGlobalMapImage->getAbsolutePosition();
+        if (inImage.left < 0 || inImage.top < 0 || inImage.left >= mGlobalMapImage->getWidth()
+            || inImage.top >= mGlobalMapImage->getHeight())
+            return;
+        float x = 0.f;
+        float y = 0.f;
+        mGlobalMapRender->imageSpaceToWorldPos(inImage.left / mGlobalMapZoom, inImage.top / mGlobalMapZoom, x, y);
+        ESM::CustomMarker marker;
+        marker.mWorldX = x;
+        marker.mWorldY = y;
+        marker.mCell = ESM::RefId::esm3ExteriorCell(
+            static_cast<int>(std::floor(x / cellSize)), static_cast<int>(std::floor(y / cellSize)));
+        mCustomMarkers.addMarker(marker);
+    }
+
     void MapWindow::zoomAround(float speedDiff, MyGUI::IntPoint cursor)
     {
         auto map = Settings::map().mGlobal ? mGlobalMap : mLocalMap;
@@ -1262,6 +1411,8 @@ namespace MWGui
             marker.widget->setVisible(marker.widget->getHeight() >= 6);
         }
         placeGlobalMapPins();
+        // The label's marker has moved.
+        hideGlobalMapLabel();
     }
 
     void MapWindow::onChangeScrollWindowCoord(MyGUI::Widget* sender)
@@ -1518,6 +1669,8 @@ namespace MWGui
 
         mGlobalMap->setVisible(global);
         mLocalMap->setVisible(!global);
+        hideGlobalMapLabel();
+        mMap3DTap.reset();
 
         updateWorldToggleCaptions();
     }
@@ -1625,8 +1778,8 @@ namespace MWGui
         mGlobalMapMarkers.clear();
         mGlobalMapMarkersByName.clear();
 
-        for (const auto& [widget, position] : mGlobalMapPins)
-            MyGUI::Gui::getInstance().destroyWidget(widget);
+        for (const GlobalMapPin& pin : mGlobalMapPins)
+            MyGUI::Gui::getInstance().destroyWidget(pin.mWidget);
         mGlobalMapPins.clear();
 
         // A new game or a loaded one has its own pins, doors and magic.
@@ -1848,7 +2001,8 @@ namespace MWGui
             mMap3DPlayer->setNeedMouseFocus(false);
             mMap3DPlayer->setDepth(-2);
             // The label goes in front of everything else in the view.
-            mMap3DLabel = mMap3DImage->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(), MyGUI::Align::Default);
+            mMap3DLabel
+                = mMap3DImage->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(), MyGUI::Align::Default, "Map3DLabel");
             mMap3DLabel->setNeedMouseFocus(false);
             mMap3DLabel->setDepth(-3);
             mMap3DLabel->setVisible(false);
@@ -1918,8 +2072,9 @@ namespace MWGui
             // the pins of the player's cell.
             if (mActiveCell->isExterior() ? !cellId.is<ESM::ESM3ExteriorCellRefId>() : cellId != mActiveCell->getId())
                 continue;
+            // The names let the harness find the pins and labels.
             MarkerWidget* widget = mMap3DImage->createWidget<MarkerWidget>(
-                "CustomMarkerButton", MyGUI::IntCoord(0, 0, size, size), MyGUI::Align::Default);
+                "CustomMarkerButton", MyGUI::IntCoord(0, 0, size, size), MyGUI::Align::Default, "Map3DPin");
             widget->setDepth(-1);
             widget->setNormalColour(MyGUI::Colour(0.6f, 0.6f, 0.6f));
             widget->setHoverColour(MyGUI::Colour::White);
@@ -2318,53 +2473,66 @@ namespace MWGui
         updateMap3DLabel();
     }
 
+    const MapWindow::Map3DMarker* MapWindow::findMap3DMarker(MyGUI::IntPoint point, int reach, bool& isDoor) const
+    {
+        // A door within reach is named before a pin, since most pins have no note. Doors under the fog of war are
+        // hidden, so they aren't named.
+        for (const std::vector<Map3DMarker>* markers : { &mMap3DDoors, &mMap3DPins })
+        {
+            const Map3DMarker* found = nullptr;
+            int nearest = reach * reach + 1;
+            for (const Map3DMarker& marker : *markers)
+            {
+                if (marker.mName.empty() || !marker.mWidget->getVisible())
+                    continue;
+                const MyGUI::IntCoord coord = marker.mWidget->getAbsoluteCoord();
+                const int dx = coord.left + coord.width / 2 - point.left;
+                const int dy = coord.top + coord.height / 2 - point.top;
+                if (dx * dx + dy * dy < nearest)
+                {
+                    nearest = dx * dx + dy * dy;
+                    found = &marker;
+                }
+            }
+            if (found != nullptr)
+            {
+                isDoor = markers == &mMap3DDoors;
+                return found;
+            }
+        }
+        return nullptr;
+    }
+
     void MapWindow::updateMap3DLabel()
     {
         if (mMap3DLabel == nullptr)
             return;
 
-        // The marker nearest the mouse pointer, or else the one nearest the crosshair, within a short reach of it.
-        // A finger on a touch screen moves the pointer too, but it doesn't hover, and it covers what's under it, so
-        // with touch controls the crosshair always picks the marker.
+        // A tap names the marker it was on until the view moves.
+        if (mMap3DTap.has_value()
+            && (mMap3DTap->mFocus != osg::Vec2f(mMap3DFocus.x(), mMap3DFocus.y())
+                || mMap3DTap->mDistance != mMap3DDistance || mMap3DTap->mInteriorDistance != mMap3DInteriorDistance))
+            mMap3DTap.reset();
+        // Otherwise, the marker nearest the mouse pointer, or else the one nearest the crosshair, within a short reach
+        // of it. A finger on a touch screen moves the pointer too, but it doesn't hover, and it covers what's under
+        // it, so with touch controls the crosshair picks the marker.
         std::optional<MyGUI::IntPoint> point;
-        if (!Settings::input().mTouchControls)
-            point = mMap3DPointer;
         int reach = getMap3DMarkerSize(12);
+        if (mMap3DTap.has_value())
+        {
+            point = mMap3DTap->mPoint;
+            reach = getMap3DMarkerSize(sMap3DTapReach);
+        }
+        else if (!Settings::input().mTouchControls)
+            point = mMap3DPointer;
         if (!point.has_value() && mCrosshair != nullptr && mCrosshair->getVisible())
         {
             point = mMap3DImage->getAbsolutePosition()
                 + MyGUI::IntPoint(mMap3DImage->getWidth() / 2, mMap3DImage->getHeight() / 2);
             reach = mCrosshair->getWidth() / 2;
         }
-        // A door within reach is named before a pin, since most pins have no note. Doors under the fog of war are
-        // hidden, so they aren't named.
-        const Map3DMarker* found = nullptr;
         bool isDoor = false;
-        if (point.has_value())
-        {
-            for (const std::vector<Map3DMarker>* markers : { &mMap3DDoors, &mMap3DPins })
-            {
-                int nearest = reach * reach + 1;
-                for (const Map3DMarker& marker : *markers)
-                {
-                    if (marker.mName.empty() || !marker.mWidget->getVisible())
-                        continue;
-                    const MyGUI::IntCoord coord = marker.mWidget->getAbsoluteCoord();
-                    const int dx = coord.left + coord.width / 2 - point->left;
-                    const int dy = coord.top + coord.height / 2 - point->top;
-                    if (dx * dx + dy * dy < nearest)
-                    {
-                        nearest = dx * dx + dy * dy;
-                        found = &marker;
-                    }
-                }
-                if (found != nullptr)
-                {
-                    isDoor = markers == &mMap3DDoors;
-                    break;
-                }
-            }
-        }
+        const Map3DMarker* found = point.has_value() ? findMap3DMarker(*point, reach, isDoor) : nullptr;
         if (found == nullptr)
         {
             mMap3DLabel->setVisible(false);

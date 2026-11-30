@@ -1,0 +1,60 @@
+# The maps with touch controls. On either map, a tap names the marker it was on, and a finger held still drops a red
+# pin there, or removes the pin it is on. In Caius Cosades' house, the door is just below the crosshair, out of its
+# reach, so only the tap names it. On the World tab, a tap beside Balmora's small marker still names it.
+launch --start "Balmora, Caius Cosades' House" --set "Input.touch controls=true" --set "GUI.controller menus=true"
+wait-text "Touch controls"
+touch action=tap x=640 y=780
+wait frames=10
+touch action=drag path=[[4,400],[40,400],[80,400],[160,400]] frames=2
+wait frames=20
+wait-mode Interface
+touch action=tap x=640 y=780
+wait frames=10
+click-text "Map"
+wait frames=30
+expect-no-name Map3DLabel
+touch action=tap x=626 y=484
+wait frames=10
+expect-name Map3DLabel
+shot local-door
+expect-no-name Map3DPin
+touch action=down finger=0 x=520 y=400
+wait seconds=1
+touch action=up finger=0 x=520 y=400
+wait frames=10
+expect-name Map3DPin
+shot local-pin
+
+# Outdoors in Balmora, the World tab has Balmora's marker. A new game shows the touch tutorials again.
+relaunch --start "Balmora" --set "Input.touch controls=true" --set "GUI.controller menus=true"
+wait-text "Touch controls"
+touch action=tap x=640 y=780
+wait frames=10
+touch action=drag path=[[4,400],[40,400],[80,400],[160,400]] frames=2
+wait frames=20
+wait-mode Interface
+touch action=tap x=640 y=780
+wait frames=10
+click-text "Map"
+wait frames=20
+click-text "World"
+wait frames=20
+expect-no-name GlobalMapLabel
+touch action=tap x=660 y=550
+wait frames=10
+expect-name GlobalMapLabel
+expect-text "Balmora"
+shot world-town
+expect-no-name GlobalMapPin
+touch action=down finger=0 x=560 y=420
+wait seconds=1
+touch action=up finger=0 x=560 y=420
+wait frames=10
+expect-name GlobalMapPin
+expect-no-name GlobalMapLabel
+shot world-pin
+touch action=down finger=0 x=560 y=420
+wait seconds=1
+touch action=up finger=0 x=560 y=420
+wait frames=10
+expect-no-name GlobalMapPin

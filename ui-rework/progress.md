@@ -468,3 +468,11 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   too. The rule is `MWGui::QuestTracking::tracksNewQuest`, with Google Tests, and the `quest-markers-load` scenario
   checks a quicksave right after a quest starts, and that an untracked quest stays untracked when it moves on and
   after a load.
+- With touch controls, a tap on either map names the marker nearest the finger, and a finger held still for half a
+  second drops a red pin there, or removes the pin it is on. Before, a tap on the local map placed or removed a pin, and
+  nothing named the World tab's towns, since their names were mouse tooltips and a finger doesn't hover. The touch
+  code finds the hold, with `TouchGestures::isHold`, and passes taps and holds on the map to
+  `MapWindow::touchTapped` and `touchHeld`. On the local map, the tap's label stays until the view moves, and then the
+  crosshair names what's under it again. On the World tab, a hold places the pin outdoors, using
+  `MWRender::globalMapImageToWorld`. Both rules have Google Tests, and the `touch-map` scenario taps and holds on both
+  maps.
