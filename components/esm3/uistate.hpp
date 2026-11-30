@@ -49,6 +49,9 @@ namespace ESM
         // While the "retroactive health" setting is on, the base health the player would have under Morrowind's own
         // rules, which they get back when the setting is turned off
         std::optional<float> mMorrowindHealth;
+        // The quests the player tracks with quest markers. Saves from before the game kept them have none, which is
+        // different from a save where no quest is tracked.
+        std::optional<std::vector<ESM::RefId>> mTrackedQuests;
 
         void load(ESMReader& esm);
         void save(ESMWriter& esm) const;

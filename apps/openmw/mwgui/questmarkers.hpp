@@ -32,8 +32,8 @@ namespace MWDialogue
 namespace MWGui
 {
     /// The quests the player tracks, and where their markers go. A quest that starts or moves on is tracked, as in
-    /// Skyrim, and one that finishes stops being tracked. The markers are worked out from the content by QuestTargets,
-    /// and placed where the targets are now. See ui-rework/design/quest-markers.md.
+    /// Skyrim, and one that finishes stops being tracked. The tracked quests are saved with the game. The markers are worked out from
+    /// the content by QuestTargets, and placed where the targets are now. See ui-rework/design/quest-markers.md.
     class QuestMarkers
     {
     public:
@@ -69,12 +69,15 @@ namespace MWGui
         /// Looks at the journal and works out the markers now, without waiting for the next update.
         void refresh();
 
-        /// Forgets the tracked quests, such as when a game starts or loads. The newest quest is tracked again.
+        /// Forgets the tracked quests, such as when a game starts or loads.
         void clear();
 
         bool isTracked(const ESM::RefId& quest) const;
         const std::set<ESM::RefId>& getTracked() const { return mTracked; }
         void setTracked(const std::vector<ESM::RefId>& quests, bool tracked);
+
+        /// Tracks the quests a loaded game saved as tracked, and nothing else.
+        void restoreTracked(const std::vector<ESM::RefId>& quests);
 
         /// The markers in the place the player is in: the targets there, and the doors on the way to the others.
         const std::vector<Marker>& getLocalMarkers() const { return mLocalMarkers; }
@@ -189,6 +192,8 @@ namespace MWGui
         // Each quest's stage when the journal was last looked at, to see which quests moved on.
         std::map<ESM::RefId, int> mStages;
         bool mJournalSeen = false;
+        // Whether the tracked quests came from a loaded save, rather than from tracking the newest quest.
+        bool mTrackedRestored = false;
         float mTimer = 0.f;
         ESM::RefId mLastPlayerCell;
         std::vector<Marker> mLocalMarkers;

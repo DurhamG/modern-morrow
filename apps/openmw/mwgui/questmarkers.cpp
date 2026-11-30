@@ -96,6 +96,7 @@ namespace MWGui
     void QuestMarkers::clear()
     {
         mTracked.clear();
+        mTrackedRestored = false;
         mStages.clear();
         mJournalSeen = false;
         mLocalMarkers.clear();
@@ -121,6 +122,13 @@ namespace MWGui
             else
                 mTracked.erase(quest);
         }
+        mTimer = sUpdateInterval;
+    }
+
+    void QuestMarkers::restoreTracked(const std::vector<ESM::RefId>& quests)
+    {
+        mTracked = std::set<ESM::RefId>(quests.begin(), quests.end());
+        mTrackedRestored = true;
         mTimer = sUpdateInterval;
     }
 
@@ -185,10 +193,11 @@ namespace MWGui
         }
         if (mJournalSeen)
             return anyMoved;
-        // When a game starts or loads, the quest with the newest entry is tracked. The journal shows the quests that
-        // share its name as one, such as the steps of a main quest's chapter, so those are tracked too.
+        // A loaded game's tracked quests come from the save. A save from before the game kept them tracks the quest
+        // with the newest entry instead. The journal shows the quests that share its name as one, such as the steps
+        // of a main quest's chapter, so those are tracked too.
         mJournalSeen = true;
-        if (!autoTrack)
+        if (!autoTrack || mTrackedRestored)
             return anyMoved;
         const auto& entries = journal->getEntries();
         for (auto it = entries.rbegin(); it != entries.rend(); ++it)

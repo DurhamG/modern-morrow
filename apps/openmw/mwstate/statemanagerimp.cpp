@@ -48,6 +48,7 @@
 #include "../mwworld/scene.hpp"
 #include "../mwworld/worldmodel.hpp"
 
+#include "../mwgui/questmarkers.hpp"
 #include "../mwmechanics/actorutil.hpp"
 #include "../mwmechanics/npcstats.hpp"
 
@@ -435,6 +436,12 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         ESM::UiState uiState;
         MWBase::Environment::get().getWorld()->getPlayer().writeUiState(uiState);
         MWBase::Environment::get().getJournal()->writeUiState(uiState);
+        // The markers look at the journal a few times a second, so a quest that started just now is tracked first.
+        if (MWGui::QuestMarkers* markers = MWBase::Environment::get().getWindowManager()->getQuestMarkers())
+        {
+            markers->refresh();
+            uiState.mTrackedQuests.emplace(markers->getTracked().begin(), markers->getTracked().end());
+        }
         writer.startRecord(ESM::REC_UIST);
         uiState.save(writer);
         writer.endRecord(ESM::REC_UIST);
@@ -801,6 +808,9 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
         {
             MWBase::Environment::get().getWorld()->getPlayer().readUiState(*uiState);
             MWBase::Environment::get().getJournal()->readUiState(*uiState);
+            MWGui::QuestMarkers* markers = MWBase::Environment::get().getWindowManager()->getQuestMarkers();
+            if (markers != nullptr && uiState->mTrackedQuests)
+                markers->restoreTracked(*uiState->mTrackedQuests);
         }
 
         mCharacterManager.setCurrentCharacter(character);
