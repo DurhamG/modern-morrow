@@ -31,8 +31,8 @@ namespace MWDialogue
 
 namespace MWGui
 {
-    /// The quests the player tracks, and where their markers go. A quest that starts or moves on is tracked, as in
-    /// Skyrim, and one that finishes stops being tracked. The tracked quests are saved with the game. The markers are worked out from
+    /// The quests the player tracks, and where their markers go. A brand new quest is tracked, as in Skyrim, and one
+    /// that finishes stops being tracked. The tracked quests are saved with the game. The markers are worked out from
     /// the content by QuestTargets, and placed where the targets are now. See ui-rework/design/quest-markers.md.
     class QuestMarkers
     {
