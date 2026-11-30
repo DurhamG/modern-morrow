@@ -60,6 +60,11 @@ namespace MWInput::TouchGestures
         return upTime - downTime <= sTapTime && farthest < sSlopMm * pixelsPerMm;
     }
 
+    bool isHold(std::uint32_t downTime, std::uint32_t now, float farthest, float pixelsPerMm)
+    {
+        return now - downTime >= sHoldTime && farthest < sSlopMm * pixelsPerMm;
+    }
+
     bool isFlickUp(const MyGUI::FloatPoint& start, const MyGUI::FloatPoint& end, std::uint32_t downTime,
         std::uint32_t upTime, float pixelsPerMm)
     {

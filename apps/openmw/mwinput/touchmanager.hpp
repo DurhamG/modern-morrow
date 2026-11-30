@@ -119,6 +119,10 @@ namespace MWInput
             /// button, so it can drag, such as to pan the map. It presses the button once it moves.
             bool mMouse = false;
             bool mPressed = false;
+            /// Whether a menu finger was held still long enough to be a hold, and whether that hold was on the map,
+            /// which drops a pin, so the finger does nothing more.
+            bool mHoldTried = false;
+            bool mHeld = false;
             /// Whether a menu finger has moved far enough to be a scroll, a drag or a tab swipe, and which.
             bool mDecided = false;
             bool mTabSwipe = false;

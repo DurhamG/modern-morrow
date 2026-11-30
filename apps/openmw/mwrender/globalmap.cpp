@@ -331,6 +331,18 @@ namespace MWRender
         imageY = (1.f - float(z / float(Constants::CellSizeInUnits) - mMinY) / (mMaxY - mMinY + 1)) * getHeight();
     }
 
+    void globalMapImageToWorld(float imageX, float imageY, const GlobalMapBounds& bounds, float& worldX, float& worldY)
+    {
+        const float cells = static_cast<float>(Constants::CellSizeInUnits);
+        worldX = (imageX / bounds.mWidth * (bounds.mMaxX - bounds.mMinX + 1) + bounds.mMinX) * cells;
+        worldY = ((1.f - imageY / bounds.mHeight) * (bounds.mMaxY - bounds.mMinY + 1) + bounds.mMinY) * cells;
+    }
+
+    void GlobalMap::imageSpaceToWorldPos(float imageX, float imageY, float& x, float& z) const
+    {
+        globalMapImageToWorld(imageX, imageY, GlobalMapBounds{ mMinX, mMaxX, mMinY, mMaxY, mWidth, mHeight }, x, z);
+    }
+
     void GlobalMap::requestOverlayTextureUpdate(int x, int y, int width, int height,
         osg::ref_ptr<osg::Texture2D> texture, bool clear, bool cpuCopy, float srcLeft, float srcTop, float srcRight,
         float srcBottom)

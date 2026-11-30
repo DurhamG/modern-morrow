@@ -199,7 +199,7 @@ Uninstalling the app deletes its folder, including your saves and the game data 
 - **Swipe in from the left edge:** open the inventory.
 - **Swipe in from the right edge:** pick the mode. Use is under your thumb, attack and then quick keys are to the left, magic is up and jump is down.
 - **Corners:** quicksave at the top left, quickload by holding the top right, and sneak at the bottom right.
-- **In menus:** tap a row to select it and again to act. Drag to scroll, and drag sideways to switch tabs. Swipe in from either edge to go back. Pinch to zoom the map.
+- **In menus:** tap a row to select it and again to act. Drag to scroll, and drag sideways to switch tabs. Swipe in from either edge to go back. Pinch to zoom the map, tap a marker on it to see its name, and hold a finger still on it to drop a pin.
 
 How it's built
 --------------

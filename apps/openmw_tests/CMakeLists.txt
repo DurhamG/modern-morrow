@@ -53,6 +53,7 @@ file(GLOB UNITTEST_SRC_FILES
     mwlua/testobjectcache.cpp
     mwlua/testmwscriptbindings.cpp
 
+    mwrender/testglobalmapspace.cpp
     mwrender/testlinemeetsland.cpp
     mwrender/testrenderscale.cpp
 

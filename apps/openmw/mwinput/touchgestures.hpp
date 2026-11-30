@@ -13,6 +13,9 @@ namespace MWInput::TouchGestures
     // A tap lifts within this time, in milliseconds, having moved less than the slop.
     constexpr std::uint32_t sTapTime = 250;
     constexpr float sSlopMm = 3.f;
+    // A finger held down this long, in milliseconds, having moved less than the slop, is a hold, which drops a pin on
+    // the map.
+    constexpr std::uint32_t sHoldTime = 500;
     // Walking starts past the dead zone and is at full speed this far from where the thumb went down, in any
     // direction, like a stick. Half way there, the player runs.
     constexpr float sMoveDeadZoneMm = 2.f;
@@ -83,6 +86,9 @@ namespace MWInput::TouchGestures
 
     /// Whether a finger that went down and lifted at these times, in milliseconds, is a tap.
     bool isTap(std::uint32_t downTime, std::uint32_t upTime, float farthest, float pixelsPerMm);
+
+    /// Whether a finger that went down at downTime, in milliseconds, and is still down now, is a hold.
+    bool isHold(std::uint32_t downTime, std::uint32_t now, float farthest, float pixelsPerMm);
 
     /// The movement actions' values for the left thumb. They run from 0 for full forward or left to 1 for full back
     /// or right, as a stick's do, with 0.5 for still. Up the screen is forward.

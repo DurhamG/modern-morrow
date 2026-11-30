@@ -280,6 +280,15 @@ namespace MWGui
         /// above 1 zooms in. The point is in the view's coordinates, as the mouse's.
         void zoomByPinch(float factor, MyGUI::IntPoint point);
 
+        /// A tap on a touch screen, at a point in the view's coordinates, as the mouse's. On either map, it names the
+        /// marker nearest the point within a finger's reach, as the crosshair does on the local map. Returns whether
+        /// the tap was on the map.
+        bool touchTapped(MyGUI::IntPoint point);
+
+        /// A finger held still on a touch screen. On either map, it drops a pin under the finger, or removes the pin
+        /// there. Returns whether the finger was on the map.
+        bool touchHeld(MyGUI::IntPoint point);
+
     protected:
         bool onControllerButtonEvent(const SDL_ControllerButtonEvent& arg) override;
         bool onControllerThumbstickEvent(const SDL_ControllerAxisEvent& arg) override;
@@ -424,6 +433,16 @@ namespace MWGui
         MyGUI::Widget* mMap3DLabel = nullptr;
         MyGUI::TextBox* mMap3DLabelText = nullptr;
         MyGUI::Widget* mMap3DLabelled = nullptr;
+        // Where a tap on the 3D view was, and the view then. The label names the marker the tap was on, instead of
+        // the one at the crosshair, until the view moves.
+        struct Map3DTap
+        {
+            MyGUI::IntPoint mPoint;
+            osg::Vec2f mFocus;
+            float mDistance = 0.f;
+            float mInteriorDistance = 0.f;
+        };
+        std::optional<Map3DTap> mMap3DTap;
         // Rooms are small, so indoors the view has a zoom of its own.
         float mMap3DInteriorDistance = 2000.f;
         // A marker on the 3D view: its widget, a child of the view's image, and its place in the world.
@@ -437,6 +456,9 @@ namespace MWGui
         std::vector<Map3DMarker> mMap3DPins;
         std::vector<Map3DMarker> mMap3DDoors;
         std::vector<Map3DMarker> mMap3DMagicMarkers;
+        /// The door, or else the pin, that the label can name, nearest a widget's absolute point within reach of it.
+        /// Doors come first, since most pins have no note.
+        const Map3DMarker* findMap3DMarker(MyGUI::IntPoint point, int reach, bool& isDoor) const;
         // The cell, or the worldspace outdoors, that the door markers belong to, and the exterior cells whose doors
         // they include.
         ESM::RefId mMap3DDoorsSpace;
@@ -453,8 +475,24 @@ namespace MWGui
         // Indoors, the height above which the 3D view cuts everything away.
         std::optional<float> mMap3DCeiling;
 
-        // The pins in exterior cells, drawn on the global map, with their positions in the world.
-        std::vector<std::pair<MyGUI::Widget*, osg::Vec2f>> mGlobalMapPins;
+        // The pins in exterior cells and the tracked quests' markers, drawn on the global map, with their positions
+        // in the world. A pin keeps the marker it is for, so a finger held on it can remove it.
+        struct GlobalMapPin
+        {
+            MyGUI::Widget* mWidget = nullptr;
+            osg::Vec2f mPosition;
+            std::optional<ESM::CustomMarker> mPin;
+        };
+        std::vector<GlobalMapPin> mGlobalMapPins;
+        // The label that names the town or pin a tap on the global map was on. It is a child of the map, so it moves
+        // with it, and goes away when the map zooms.
+        MyGUI::Widget* mGlobalLabel = nullptr;
+        MyGUI::TextBox* mGlobalLabelText = nullptr;
+        /// Shows the label below a marker on the global map, or above it at the bottom of the map.
+        void showGlobalMapLabel(const MyGUI::IntCoord& marker, const std::string& name);
+        void hideGlobalMapLabel();
+        /// Places a pin, or removes the pin under it, at a widget's absolute point on the global map.
+        void toggleGlobalMapPinAt(MyGUI::IntPoint point);
         // The quest markers were last drawn for this set of markers.
         unsigned int mQuestMarkerGeneration = 0;
 

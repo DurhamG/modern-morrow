@@ -116,6 +116,17 @@ namespace MWInput::TouchGestures
             EXPECT_FALSE(isTap(1000, 1100, 30, sMm));
         }
 
+        TEST(MWInputTouchGesturesTest, stillTouchShouldBeAHoldAfterHalfASecond)
+        {
+            EXPECT_FALSE(isHold(1000, 1499, 0, sMm));
+            EXPECT_TRUE(isHold(1000, 1500, 29, sMm));
+        }
+
+        TEST(MWInputTouchGesturesTest, touchThatMoved3mmShouldNotBeAHold)
+        {
+            EXPECT_FALSE(isHold(1000, 2000, 30, sMm));
+        }
+
         TEST(MWInputTouchGesturesTest, quickMoveUp10mmShouldBeAFlick)
         {
             EXPECT_TRUE(isFlickUp(at(500, 800), at(500, 700), 1000, 1300, sMm));

@@ -37,6 +37,21 @@ namespace MWRender
     class CreateMapWorkItem;
     class LocalMap;
 
+    /// The cells the world map covers, from minX to maxX and minY to maxY, and its image's size in pixels.
+    struct GlobalMapBounds
+    {
+        int mMinX = 0;
+        int mMaxX = 0;
+        int mMinY = 0;
+        int mMaxY = 0;
+        int mWidth = 0;
+        int mHeight = 0;
+    };
+
+    /// The place in the world, x and y, that shows at a point of the world map's image. The image's top shows the
+    /// north of the map, which is the highest y.
+    void globalMapImageToWorld(float imageX, float imageY, const GlobalMapBounds& bounds, float& worldX, float& worldY);
+
     class GlobalMap
     {
     public:
@@ -49,6 +64,9 @@ namespace MWRender
         int getHeight() const { return mHeight; }
 
         void worldPosToImageSpace(float x, float z, float& imageX, float& imageY);
+
+        /// The place in the world that shows at a point of the map's image, the reverse of worldPosToImageSpace.
+        void imageSpaceToWorldPos(float imageX, float imageY, float& x, float& z) const;
 
         void exploreCell(int cellX, int cellY, LocalMap& localMap);
 
