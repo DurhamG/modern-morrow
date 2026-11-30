@@ -345,7 +345,8 @@ namespace MWGui
         mWindows.push_back(std::move(menu));
 
         mLocalMapRender = MWBase::Environment::get().getWorld()->getRenderingManager()->createLocalMap();
-        auto map = std::make_unique<MapWindow>(mCustomMarkers, mDragAndDrop.get(), mLocalMapRender.get(), mWorkQueue);
+        auto map = std::make_unique<MapWindow>(
+            mCustomMarkers, mDragAndDrop.get(), mLocalMapRender.get(), mWorkQueue, mCfgMgr.getUserDataPath());
         mMap = map.get();
         mWindows.push_back(std::move(map));
         mMap->renderGlobalMap();

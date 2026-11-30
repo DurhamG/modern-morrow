@@ -1,0 +1,128 @@
+# The World tab's sharp pictures of explored cells. Walking through twelve cells around Balmora keeps a picture of
+# each one. Zoomed in even one step, the World tab shows them over the blurry overlay, with soft edges where the cells
+# beside them haven't been explored. Zoomed all the way out, only the overlay shows.
+launch --start "Balmora" --set "GUI.controller menus=true"
+console command=tgm
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(-22000, -15000, 1500))"
+wait frames=30
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(-22000, -6808, 1500))"
+wait frames=30
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(-22000, 1384, 1500))"
+wait frames=30
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(-13808, -15000, 1500))"
+wait frames=30
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(-13808, -6808, 1500))"
+wait frames=30
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(-13808, 1384, 1500))"
+wait frames=30
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(-5616, -15000, 1500))"
+wait frames=30
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(-5616, -6808, 1500))"
+wait frames=30
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(-5616, 1384, 1500))"
+wait frames=30
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(2576, -15000, 1500))"
+wait frames=30
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(2576, -6808, 1500))"
+wait frames=30
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(2576, 1384, 1500))"
+wait frames=30
+lua "context=global" "code=local w = require('openmw.world'); local util = require('openmw.util'); w.players[1]:teleport('', util.vector3(-16000, -10000, 1500))"
+wait frames=60
+expect-file "worldmap/*/-2_-1.png"
+pad button=b
+wait frames=10
+pad axis=lefttrigger value=1 hold=5
+wait frames=10
+pad button=rightshoulder
+wait frames=20
+expect-no-name GlobalMapTile
+pad button=dpup
+wait frames=5
+wait frames=30
+expect-name GlobalMapTile
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+pad button=y
+wait frames=60
+expect-name GlobalMapTile
+shot zoomed-in
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+wait frames=30
+expect-no-name GlobalMapTile
+shot zoomed-out

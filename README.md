@@ -52,7 +52,7 @@ Everything on the stats screen can be highlighted to read what it is and what it
 
 ![The local map in 3D over Balmora, with the explored town in view and the fog of war around it](ui-rework/screenshots/map-3d.jpg)
 
-The local map is now a 3D view of the world. You can pan (right stick) and zoom (d-pad). Indoor maps are 3D as well, with the ceiling cut off. You can mark locations with X.
+The local map is now a 3D view of the world. You can pan (right stick) and zoom (d-pad). Indoor maps are 3D as well, with the ceiling cut off. You can mark locations with X. The world map keeps a sharp picture of each place you've explored, so you can zoom in on it, while the places you haven't explored stay dark.
 
 ### Journal
 

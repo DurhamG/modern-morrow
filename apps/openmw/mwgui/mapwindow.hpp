@@ -2,10 +2,13 @@
 #define MWGUI_MAPWINDOW_H
 
 #include <cstdint>
+#include <filesystem>
+#include <map>
 #include <memory>
 #include <optional>
 
 #include <osg/Image>
+#include <osg/Texture2D>
 #include <osg/Vec2f>
 #include <osg/Vec3f>
 
@@ -236,8 +239,9 @@ namespace MWGui
     class MapWindow : public MWGui::WindowPinnableBase, public LocalMapBase, public NoDrop
     {
     public:
+        /// The user data folder keeps the sharp pictures of explored cells that the global map shows when zoomed in.
         MapWindow(CustomMarkerCollection& customMarkers, DragAndDrop* drag, MWRender::LocalMap* localMapRender,
-            const std::shared_ptr<SceneUtil::WorkQueue>& workQueue);
+            const std::shared_ptr<SceneUtil::WorkQueue>& workQueue, const std::filesystem::path& userDataPath);
         virtual ~MapWindow();
 
         void setCellName(const std::string& cellName);
@@ -384,6 +388,20 @@ namespace MWGui
         MyGUI::ScrollView* mGlobalMap;
         std::unique_ptr<MyGUI::ITexture> mGlobalMapTexture;
         std::unique_ptr<MyGUI::ITexture> mGlobalMapOverlayTexture;
+
+        // Where the sharp pictures of explored cells are kept, in a folder of their own for each set of content files.
+        std::filesystem::path mGlobalMapTileRoot;
+        // The sharp pictures shown over the overlay when the global map is zoomed in, for the explored cells in view.
+        struct GlobalMapTile
+        {
+            MyGUI::ImageBox* mWidget = nullptr;
+            std::unique_ptr<MyGUI::ITexture> mTexture;
+            osg::ref_ptr<osg::Texture2D> mShown;
+        };
+        std::map<std::pair<int, int>, GlobalMapTile> mGlobalMapTiles;
+        /// Shows the sharp pictures of the explored cells in view, at the size the zoom needs, and removes the others.
+        void updateGlobalMapTiles();
+        void clearGlobalMapTiles();
         MyGUI::ImageBox* mGlobalMapImage;
         MyGUI::ImageBox* mGlobalMapOverlay;
         MyGUI::ImageBox* mPlayerArrowLocal;

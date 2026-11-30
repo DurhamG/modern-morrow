@@ -1,9 +1,12 @@
 #ifndef GAME_RENDER_GLOBALMAP_H
 #define GAME_RENDER_GLOBALMAP_H
 
+#include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <osg/ref_ptr>
@@ -52,6 +55,8 @@ namespace MWRender
     /// north of the map, which is the highest y.
     void globalMapImageToWorld(float imageX, float imageY, const GlobalMapBounds& bounds, float& worldX, float& worldY);
 
+    class WorldMapTiles;
+
     class GlobalMap
     {
     public:
@@ -69,6 +74,16 @@ namespace MWRender
         void imageSpaceToWorldPos(float imageX, float imageY, float& x, float& z) const;
 
         void exploreCell(int cellX, int cellY, LocalMap& localMap);
+
+        /// Whether the overlay shows a cell as explored. A cell that is all water never shows as explored, since the
+        /// overlay leaves water out.
+        bool isExplored(int cellX, int cellY);
+
+        /// The cells the map covers.
+        GlobalMapBounds getBounds() const { return { mMinX, mMaxX, mMinY, mMaxY, mWidth, mHeight }; }
+
+        /// The sharp pictures of explored cells, which exploring a cell keeps.
+        WorldMapTiles& getTiles() { return *mTiles; }
 
         /// Clears the overlay
         void clear();
@@ -111,6 +126,9 @@ namespace MWRender
             bool clear, bool cpuCopy, float srcLeft = 0.f, float srcTop = 0.f, float srcRight = 1.f,
             float srcBottom = 1.f);
 
+        /// Renders a cell's local map picture at the tiles' size, and keeps it once it is copied back.
+        void requestTileCapture(int cellX, int cellY, osg::ref_ptr<osg::Texture2D> localMapTexture);
+
         osg::ref_ptr<osg::Group> mRoot;
 
         typedef std::vector<osg::ref_ptr<osg::Camera>> CameraVector;
@@ -124,6 +142,8 @@ namespace MWRender
             int mX = 0;
             int mY = 0;
             unsigned int mFrameDone = 0;
+            // The cell whose tile this is, rather than a part of the overlay.
+            std::optional<std::pair<int, int>> mTile;
         };
 
         typedef std::map<osg::ref_ptr<osg::Camera>, ImageDest> ImageDestMap;
@@ -148,6 +168,12 @@ namespace MWRender
         int mHeight;
 
         int mMinX, mMaxX, mMinY, mMaxY;
+
+        std::unique_ptr<WorldMapTiles> mTiles;
+        // Which cells the overlay shows as explored, one byte for each cell from the south-west, row by row, worked
+        // out again when the overlay changes.
+        std::vector<std::uint8_t> mExplored;
+        bool mExploredChanged = true;
     };
 
 }

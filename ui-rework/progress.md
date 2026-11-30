@@ -476,3 +476,9 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   crosshair names what's under it again. On the World tab, a hold places the pin outdoors, using
   `MWRender::globalMapImageToWorld`. Both rules have Google Tests, and the `touch-map` scenario taps and holds on both
   maps.
+- The World tab shows a sharp picture of each explored cell when zoomed in, and zooms in until a cell is 256 pixels
+  across. Exploring a cell keeps its local map picture at 256 by 256 in a cache folder in the user data folder, one
+  for each load order, rather than only the 18 pixels the overlay has. The tiles fade out softly over the dark map
+  where the cell beside them has no tile. See [design/world-map.md](design/world-map.md). The rules are in
+  `MWRender::WorldMapTile`, with Google Tests, and the `world-map-tiles` scenario walks through twelve cells and zooms
+  in and out.

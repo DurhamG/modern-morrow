@@ -56,6 +56,7 @@ file(GLOB UNITTEST_SRC_FILES
     mwrender/testglobalmapspace.cpp
     mwrender/testlinemeetsland.cpp
     mwrender/testrenderscale.cpp
+    mwrender/testworldmaptiles.cpp
 
     mwscript/testscripts.cpp
 
