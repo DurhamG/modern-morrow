@@ -30,9 +30,11 @@ file(GLOB UNITTEST_SRC_FILES
     mwgui/testmainmenubuttons.cpp
     mwgui/testquestcompass.cpp
     mwgui/testquestcorrections.cpp
+    mwgui/testjournallayout.cpp
     mwgui/testquestlog.cpp
     mwgui/testquestreview.cpp
     mwgui/testquesttargets.cpp
+    mwgui/testtextfit.cpp
     mwgui/testquesttracking.cpp
     mwgui/testquestmarkerlabels.cpp
     mwgui/testqueststarts.cpp

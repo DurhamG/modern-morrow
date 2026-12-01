@@ -25,6 +25,7 @@
 #include "../mwdialogue/journalentry.hpp"
 #include "../mwdialogue/topic.hpp"
 
+#include "journallayout.hpp"
 #include "questmarkers.hpp"
 
 namespace MWGui
@@ -50,8 +51,8 @@ namespace MWGui
         constexpr int sEntryHeight = 56;
         constexpr int sHeaderRowHeight = 28;
         constexpr int sColumnsHeight = 30;
-        constexpr int sPlaceColumnWidth = 170;
-        constexpr int sFactionColumnWidth = 180;
+        // The room the tracking marker takes after a quest's name.
+        constexpr int sTrackedMarkerSlot = 26;
         constexpr float sScrollSpeed = 700.f;
         constexpr int sLineHeight = sFontNormal + 6;
 
@@ -283,10 +284,12 @@ namespace MWGui
         int x, int y, int w, int h, const std::vector<int>& order, const std::vector<Row>& rows)
     {
         addRect(mContent, x, y, w, h, sPanelColour, 0.9f);
-        int cx = x + w - 12 - sPlaceColumnWidth - sFactionColumnWidth;
-        addText(mContent, cx, y + 6, sPlaceColumnWidth, 22, "#{Interface:JournalPlace}", sFontSmall, sDimColour);
-        addText(mContent, cx + sPlaceColumnWidth, y + 6, sFactionColumnWidth, 22, "#{Interface:JournalFaction}",
-            sFontSmall, sDimColour);
+        // The headings sit over the columns of the rows, which are drawn 4 in from the list's edges.
+        const JournalLayout::Columns columns = JournalLayout::columns(w - 8);
+        const int cx = x + w - 12 - columns.mPlace - columns.mFaction;
+        addText(mContent, cx, y + 6, columns.mPlace, 22, "#{Interface:JournalPlace}", sFontSmall, sDimColour);
+        addText(mContent, cx + columns.mPlace, y + 6, columns.mFaction, 22, "#{Interface:JournalFaction}", sFontSmall,
+            sDimColour);
 
         std::vector<ControllerList::Row> listRows;
         for (const Row& row : rows)
@@ -316,22 +319,24 @@ namespace MWGui
         }
         const bool putAway = quest.mFinished || quest.mArchived;
         const MyGUI::Colour& nameColour = focused ? sActiveColour : putAway ? sTextColour : sBrightColour;
-        const int columnsX = x + w - 8 - sPlaceColumnWidth - sFactionColumnWidth;
-        const int nameW = columnsX - x - 16 - 12;
-        addText(mContent, x + 12, y + 4, nameW, 26, escaped(shortName(quest)), sFontNormal, nameColour);
-        // A tracked quest has the quest marker beside its name.
-        if (isTracked(quest))
+        const JournalLayout::Columns columns = JournalLayout::columns(w);
+        const int columnsX = x + w - 8 - columns.mPlace - columns.mFaction;
+        const bool tracked = isTracked(quest);
+        // A tracked quest has the quest marker just after its name, so the name is shortened to leave room for it.
+        MyGUI::TextBox* name = addFittedText(mContent, x + 12, y + 4,
+            columns.mName - (tracked ? sTrackedMarkerSlot : 0), 26, shortName(quest), sFontNormal, nameColour);
+        if (tracked)
         {
-            MyGUI::ImageBox* marker = mContent->createWidget<MyGUI::ImageBox>(
-                "ImageBox", MyGUI::IntCoord(columnsX - 28, y + 8, 18, 18), MyGUI::Align::Default);
+            MyGUI::ImageBox* marker = mContent->createWidget<MyGUI::ImageBox>("ImageBox",
+                MyGUI::IntCoord(name->getLeft() + name->getTextSize().width + 6, y + 8, 18, 18), MyGUI::Align::Default);
             marker->setImageTexture("textures\\omw\\quest_marker.png");
             marker->setNeedMouseFocus(false);
         }
-        addText(mContent, x + 12, y + 29, nameW, 20, escaped(QuestLog::timestamp(*quest.mEntries.back())), sFontSmall,
-            sDimColour);
-        addText(mContent, columnsX, y, sPlaceColumnWidth - 8, h, escaped(quest.mTown), sFontSmall, sTextColour);
-        addText(mContent, columnsX + sPlaceColumnWidth, y, sFactionColumnWidth - 4, h,
-            escaped(QuestLog::factionName(quest)), sFontSmall, sTextColour);
+        addFittedText(mContent, x + 12, y + 29, columns.mName, 20, QuestLog::timestamp(*quest.mEntries.back()),
+            sFontSmall, sDimColour);
+        addFittedText(mContent, columnsX, y, columns.mPlace - 8, h, quest.mTown, sFontSmall, sTextColour);
+        addFittedText(mContent, columnsX + columns.mPlace, y, columns.mFaction - 4, h, QuestLog::factionName(quest),
+            sFontSmall, sTextColour);
     }
 
     void JournalScreen::drawDetails(int x, int y, int w, int h, const QuestLog::Quest& quest, bool groups)

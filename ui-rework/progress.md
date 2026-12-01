@@ -504,3 +504,9 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   rule is `MWGui::QuestTracking::showsWithAllQuests`, with a Google Test. The harness's `expect-marker` takes `on=map`
   to check the map's markers, and the `map-quest-markers` scenario switches with the Back button, a tap and the
   button.
+- The journal's quest list fits a narrow screen, such as one shaped 4:3. At 1024x768, the Place and Faction columns
+  kept their full widths and left a quest's name about 180 pixels, so names were cut off mid-letter and the tracking
+  marker sat on top of them. Now the columns shrink to about a quarter of the row each on a narrow screen, which
+  gives names about 250 pixels, and stay as they were on a wide one. A text too long for its room ends in "...", and
+  the tracking marker goes just after the name. The rules are `MWGui::JournalLayout::columns` and `MWGui::TextFit::shorten`,
+  with Google Tests, and the `journal-narrow` scenario, run with `-r 1024x768`, checks the list.
