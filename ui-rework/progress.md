@@ -482,3 +482,6 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   where the cell beside them has no tile. See [design/world-map.md](design/world-map.md). The rules are in
   `MWRender::WorldMapTile`, with Google Tests, and the `world-map-tiles` scenario walks through twelve cells and zooms
   in and out.
+- With controller menus, the right stick pans the World tab, as it does the local map. Before, only a mouse or a
+  finger could move it, so a gamepad zoomed in on the World tab could only see the area around the player. The
+  `world-map-tiles` scenario pans east, away from the explored cells, and checks no tiles show.

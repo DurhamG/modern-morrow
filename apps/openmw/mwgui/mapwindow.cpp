@@ -1574,8 +1574,34 @@ namespace MWGui
                 updateMap3D(dt);
         }
         updateCrosshair();
+        if (Settings::gui().mControllerMenus && Settings::map().mGlobal
+            && MWBase::Environment::get().getWindowManager()->getActiveControllerWindow() == this)
+            panGlobalMapWithStick(dt);
         if (Settings::map().mGlobal && mGlobalMap->getVisible() && mMainWidget->getVisible())
             updateGlobalMapTiles();
+    }
+
+    void MapWindow::panGlobalMapWithStick(float dt)
+    {
+        // Pushing the stick right moves the view east, and up moves it north. At full tilt, the view crosses most of
+        // its own width in a second, at any zoom.
+        const MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
+        const float x = stickResponse(input->getControllerAxisValue(SDL_CONTROLLER_AXIS_RIGHTX));
+        const float y = stickResponse(input->getControllerAxisValue(SDL_CONTROLLER_AXIS_RIGHTY));
+        if (x == 0.f && y == 0.f)
+        {
+            mGlobalMapPan = osg::Vec2f();
+            return;
+        }
+        const float pace = 0.8f * std::max(mGlobalMap->getWidth(), mGlobalMap->getHeight());
+        // The view offset moves the map's picture, which goes the other way from the view. Parts of a pixel add up
+        // between frames.
+        mGlobalMapPan -= osg::Vec2f(x, y) * pace * dt;
+        const MyGUI::IntPoint step(static_cast<int>(mGlobalMapPan.x()), static_cast<int>(mGlobalMapPan.y()));
+        if (step.left == 0 && step.top == 0)
+            return;
+        mGlobalMapPan -= osg::Vec2f(static_cast<float>(step.left), static_cast<float>(step.top));
+        mGlobalMap->setViewOffset(mGlobalMap->getViewOffset() + step);
     }
 
     void MapWindow::clearGlobalMapTiles()

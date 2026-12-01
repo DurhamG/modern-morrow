@@ -24,6 +24,9 @@ Each explored cell now also keeps its local map picture at full size, 256 by 256
   size loads, a tile keeps the one it had.
 - **Zoom.** The World tab zooms in until a cell is 256 pixels across, the local map's detail. Town markers stop growing
   at 24 pixels.
+- **Panning.** With controller menus, the right stick pans the World tab, as it does the local map. At full tilt, the
+  view crosses most of its width in a second, at any zoom. Before, only a mouse or a finger could move it, so a
+  gamepad could only see the area around the player.
 
 ## Soft edges
 
