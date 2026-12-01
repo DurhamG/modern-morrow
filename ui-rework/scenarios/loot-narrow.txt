@@ -1,0 +1,17 @@
+# The loot list on a narrow screen, such as one shaped 4:3. Run it with -r 1024x768. An item's name has the room the
+# mark and the weight beside it leave, so most names show in full, and a name still too long ends in "..." with the
+# size of its stack after it. Fargoth carries a cuirass, which is marked as better than what the player wears, and
+# three potions. On a narrow screen, both names are too long for the room left.
+launch --start "Seyda Neen" --set "GUI.controller menus=true"
+console "command=\"fargoth\"->additem netch_leather_cuirass 1"
+console "command=\"fargoth\"->additem p_restore_health_s 3"
+console "command=\"fargoth\"->sethealth 0"
+wait seconds=2
+lua "context=global" "code=local w = require('openmw.world'); for _, a in ipairs(w.activeActors) do if a.recordId == 'fargoth' then a:activateBy(w.players[1]) end end"
+wait frames=20
+wait-mode Container
+expect-text "Netch Leather"
+expect-text "Better"
+expect-text "Standard Restore"
+expect-text "(3)"
+shot loot

@@ -515,3 +515,6 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   Now the name and the summary below it each have the room their line's right-hand text leaves, and a name still too
   long ends in "..." with the stack's size after it. The rules are `MWGui::TextFit::roomBeside` and `shorten`, with
   Google Tests, and the `barter-narrow` scenario, run with `-r 1024x768`, checks the names.
+- The loot list gets the same fix as the barter list. Each row kept 110 pixels at the right for the mark, such as
+  "Better", and the weight below it. Now the name and the summary have the room those leave, and end in "..." when
+  they still don't fit. The `loot-narrow` scenario, run with `-r 1024x768`, checks the names.
