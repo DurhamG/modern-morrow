@@ -1045,14 +1045,15 @@ def check_line(connection, words, timeout, log=None):
     if command in ("expect-marker", "expect-no-marker"):
         if len(words) < 2:
             raise HarnessError(f"{command} takes a target and optionally quest=ID, map=local or map=world, "
-                               "optional=yes or optional=no, newquest=yes or newquest=no, and on=map")
+                               "optional=yes or optional=no, newquest=yes or newquest=no, on=map, and label=TEXT")
         options = {}
         for word in words[2:]:
             key, _, value = word.partition("=")
-            if key not in ("quest", "map", "optional", "newquest", "on") or not value:
+            if key not in ("quest", "map", "optional", "newquest", "on", "label") or not value:
                 raise HarnessError(f"{command} takes quest=ID, map=local or map=world, optional=yes or optional=no, "
-                                   f"newquest=yes or newquest=no, and on=map, not {word!r}")
-            options[key] = value.lower()
+                                   f"newquest=yes or newquest=no, on=map, and label=TEXT, not {word!r}")
+            # A label keeps its case, since it is the text the map shows.
+            options[key] = value if key == "label" else value.lower()
         for key in ("optional", "newquest"):
             if options.get(key, "yes") not in ("yes", "no"):
                 raise HarnessError(f"{command}'s {key}= must be yes or no")
@@ -1068,8 +1069,13 @@ def check_line(connection, words, timeout, log=None):
                  if target in (marker["target"].lower(), marker["targetCell"].lower())
                  and options.get("quest", marker["quest"].lower()) == marker["quest"].lower()
                  and ("optional" not in options or marker["optional"] == (options["optional"] == "yes"))
-                 and ("newquest" not in options or marker["newQuest"] == (options["newquest"] == "yes"))]
+                 and ("newquest" not in options or marker["newQuest"] == (options["newquest"] == "yes"))
+                 and ("label" not in options or marker["label"] == options["label"])]
         if command == "expect-marker" and not found:
+            if "label" in options:
+                labels = sorted({marker["label"] for name in lists for marker in markers.get(name, [])
+                                 if target in (marker["target"].lower(), marker["targetCell"].lower())})
+                return f"no marker for {words[1]!r} is labelled {options['label']!r}; its labels are {labels}"
             shown = sorted({marker["target"] or marker["targetCell"] for name in lists for marker in markers.get(name, [])})
             return f"no marker is for {words[1]!r}; the markers are for {shown}"
         if command == "expect-no-marker" and found:

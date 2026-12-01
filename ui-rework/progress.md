@@ -518,3 +518,7 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
 - The loot list gets the same fix as the barter list. Each row kept 110 pixels at the right for the mark, such as
   "Better", and the weight below it. Now the name and the summary have the room those leave, and end in "..." when
   they still don't fit. The `loot-narrow` scenario, run with `-r 1024x768`, checks the names.
+- A new quest's marker on the maps showed a raw tag as its name, such as "#{Interface:QuestTalk} Fargoth", rather
+  than "Talk to Fargoth". Its label falls back to the objective, which is a caption with a tag for its verb. The
+  labels now replace the tag with its words. The harness's `expect-marker` takes `label=TEXT`, and the
+  `new-quest-markers` scenario checks Sugar-Lips Habasi's label.

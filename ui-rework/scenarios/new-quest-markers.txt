@@ -2,8 +2,9 @@
 # faction, if the player talked to them now are marked. Someone indoors is marked on the door on the way to them.
 launch --start "Balmora" --set "GUI.new quest markers=true" --set "GUI.quest compass=true"
 # Sugar-Lips Habasi, in the South Wall Cornerclub, makes the player a member of the Thieves Guild. From the street,
-# her marker is on the cornerclub's door.
+# her marker is on the cornerclub's door. It has no quest, so the maps name it by what to do.
 expect-marker habasi newquest=yes map=local
+expect-marker habasi newquest=yes map=local "label=Talk to Sugar-Lips Habasi"
 # Edd Theman starts a quest in "amulet of unity", which the player can't ask about until they know it.
 expect-no-marker "edd theman"
 console "command=addtopic \"amulet of unity\""

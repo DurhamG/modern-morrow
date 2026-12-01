@@ -7,6 +7,8 @@
 #include <set>
 #include <span>
 
+#include <MyGUI_LanguageManager.h>
+
 #include <components/debug/debuglog.hpp>
 #include <components/esm/util.hpp>
 #include <components/esm3/loadcell.hpp>
@@ -826,8 +828,11 @@ namespace MWGui
         const auto label = [](std::vector<Marker>& markers) {
             std::vector<QuestMarkerLabels::Named> named;
             named.reserve(markers.size());
+            // The objective is a caption with a tag for its verb, such as "#{Interface:QuestTalk} Fargoth", and the
+            // label is plain text, so the tag is replaced with its words.
             for (const Marker& marker : markers)
-                named.push_back({ marker.mPos, marker.mQuest, marker.mObjective });
+                named.push_back({ marker.mPos, marker.mQuest,
+                    MyGUI::LanguageManager::getInstance().replaceTags(MyGUI::UString(marker.mObjective)).asUTF8() });
             std::vector<std::string> labels = QuestMarkerLabels::labels(named);
             for (std::size_t i = 0; i < markers.size(); ++i)
                 markers[i].mLabel = std::move(labels[i]);
