@@ -58,6 +58,9 @@ namespace MWGui
             // Whether the marker is for someone nearby who would start a quest, or make the player a member of a
             // faction, if the player talked to them now. It has no quest, and is drawn as a pale diamond.
             bool mNewQuest = false;
+            // What names the marker when the mouse is over it or a finger taps it: the quests with a marker in the
+            // same place, one per line. See QuestMarkerLabels::labels.
+            std::string mLabel;
         };
 
         QuestMarkers();

@@ -41,6 +41,7 @@
 #include "../mwworld/worldmodel.hpp"
 
 #include "questlog.hpp"
+#include "questmarkerlabels.hpp"
 #include "questtracking.hpp"
 
 namespace MWGui
@@ -765,9 +766,7 @@ namespace MWGui
 
     void QuestMarkers::computeMarkers()
     {
-        std::vector<Marker> local;
-        std::vector<Marker> outdoors;
-        const auto place = [&](const Marker& marker) {
+        const auto place = [&](const Marker& marker, std::vector<Marker>& local, std::vector<Marker>& outdoors) {
             // In the player's place, the marker goes on the target, or on the first door on the way to it.
             if (const auto& route = routes().find(mLastPlayerCell, marker.mTargetCell))
             {
@@ -793,41 +792,6 @@ namespace MWGui
                 outdoors.push_back(outside);
             }
         };
-        std::set<ESM::RefId> tracked;
-        if (Settings::gui().mQuestMarkers && !mTracked.empty())
-        {
-            buildIndex();
-            MWBase::Journal* journal = MWBase::Environment::get().getJournal();
-            // A tracked quest's correction can follow quests that help with it, which are marked as if tracked.
-            std::vector<ESM::RefId> quests(mTracked.begin(), mTracked.end());
-            const QuestCorrections::Progress progress = questProgress();
-            for (const ESM::RefId& id : mTracked)
-                if (const QuestCorrections::Entry* entry = mCorrections.find(id, journal->getJournalIndex(id)))
-                    for (const ESM::RefId& followed : QuestCorrections::followedQuests(*entry, progress))
-                        if (std::find(quests.begin(), quests.end(), followed) == quests.end())
-                            quests.push_back(followed);
-            for (const ESM::RefId& id : quests)
-            {
-                const auto quest = journal->getQuests().find(id);
-                if (quest == journal->getQuests().end())
-                    continue;
-                std::vector<Target> targets;
-                addTargets(id, quest->second.getIndex(), targets);
-                const std::string questName(quest->second.getName());
-                for (const Target& target : targets)
-                {
-                    tracked.insert(target.mId);
-                    place(Marker{ id, questName, objectiveText(target.mTask, target.mName), target.mTask, target.mId,
-                        target.mCell, target.mPos, target.mCell, false, target.mOptional });
-                }
-            }
-        }
-        // Someone who is also a tracked quest's target shows that quest's marker only.
-        if (Settings::gui().mNewQuestMarkers)
-            for (const Target& giver : mGivers)
-                if (!tracked.contains(giver.mId))
-                    place(Marker{ ESM::RefId(), std::string(), objectiveText(giver.mTask, giver.mName), giver.mTask,
-                        giver.mId, giver.mCell, giver.mPos, giver.mCell, false, false, true });
         // Several targets behind one door share its marker, which is optional only if they all are. An optional marker
         // in the same place as another marker of the same quest isn't needed, and neither is a new quest's marker in
         // the same place as a tracked quest's.
@@ -857,12 +821,68 @@ namespace MWGui
             });
             markers = std::move(unique);
         };
-        dedupe(local);
-        dedupe(outdoors);
+        const auto label = [](std::vector<Marker>& markers) {
+            std::vector<QuestMarkerLabels::Named> named;
+            named.reserve(markers.size());
+            for (const Marker& marker : markers)
+                named.push_back({ marker.mPos, marker.mQuest, marker.mObjective });
+            std::vector<std::string> labels = QuestMarkerLabels::labels(named);
+            for (std::size_t i = 0; i < markers.size(); ++i)
+                markers[i].mLabel = std::move(labels[i]);
+        };
+        MWBase::Journal* journal = MWBase::Environment::get().getJournal();
+        // The markers of some quests, and of the people nearby who would start one.
+        const auto build = [&](const std::set<ESM::RefId>& marked, std::vector<Marker>& local,
+                               std::vector<Marker>& outdoors) {
+            std::set<ESM::RefId> targets;
+            if (Settings::gui().mQuestMarkers && !marked.empty())
+            {
+                buildIndex();
+                // A quest's correction can follow quests that help with it, which are marked as if tracked.
+                std::vector<ESM::RefId> quests(marked.begin(), marked.end());
+                const QuestCorrections::Progress progress = questProgress();
+                for (const ESM::RefId& id : marked)
+                    if (const QuestCorrections::Entry* entry = mCorrections.find(id, journal->getJournalIndex(id)))
+                        for (const ESM::RefId& followed : QuestCorrections::followedQuests(*entry, progress))
+                            if (std::find(quests.begin(), quests.end(), followed) == quests.end())
+                                quests.push_back(followed);
+                for (const ESM::RefId& id : quests)
+                {
+                    const auto quest = journal->getQuests().find(id);
+                    if (quest == journal->getQuests().end())
+                        continue;
+                    std::vector<Target> found;
+                    addTargets(id, quest->second.getIndex(), found);
+                    const std::string questName(quest->second.getName());
+                    for (const Target& target : found)
+                    {
+                        targets.insert(target.mId);
+                        place(Marker{ id, questName, objectiveText(target.mTask, target.mName), target.mTask,
+                                  target.mId, target.mCell, target.mPos, target.mCell, false, target.mOptional },
+                            local, outdoors);
+                    }
+                }
+            }
+            // Someone who is also a marked quest's target shows that quest's marker only.
+            if (Settings::gui().mNewQuestMarkers)
+                for (const Target& giver : mGivers)
+                    if (!targets.contains(giver.mId))
+                        place(Marker{ ESM::RefId(), std::string(), objectiveText(giver.mTask, giver.mName), giver.mTask,
+                                  giver.mId, giver.mCell, giver.mPos, giver.mCell, false, false, true },
+                            local, outdoors);
+            dedupe(local);
+            dedupe(outdoors);
+            label(local);
+            label(outdoors);
+        };
+
+        std::vector<Marker> local;
+        std::vector<Marker> outdoors;
+        build(mTracked, local, outdoors);
         const auto same = [](const std::vector<Marker>& l, const std::vector<Marker>& r) {
             return std::equal(l.begin(), l.end(), r.begin(), r.end(), [](const Marker& a, const Marker& b) {
                 return a.mQuest == b.mQuest && a.mObjective == b.mObjective && a.mOptional == b.mOptional
-                    && a.mNewQuest == b.mNewQuest && (a.mPos - b.mPos).length2() < 1.f;
+                    && a.mNewQuest == b.mNewQuest && a.mLabel == b.mLabel && (a.mPos - b.mPos).length2() < 1.f;
             });
         };
         if (same(local, mLocalMarkers) && same(outdoors, mWorldMarkers))
