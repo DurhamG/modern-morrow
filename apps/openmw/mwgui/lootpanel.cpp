@@ -30,6 +30,7 @@
 #include "itemdetails.hpp"
 #include "loothints.hpp"
 #include "pickpocketitemmodel.hpp"
+#include "textfit.hpp"
 
 namespace MWGui
 {
@@ -47,6 +48,8 @@ namespace MWGui
         constexpr int sPanelMargin = 40;
         constexpr int sEntryHeight = 52;
         constexpr int sHeaderRowHeight = 28;
+        // The gap between a row's name or summary and the mark or weight at the right of the same line.
+        constexpr int sRowTextGap = 12;
 
         const MyGUI::Colour sPanelBackColour = MyGUI::Colour::parse("#0d0b08");
 
@@ -361,14 +364,7 @@ namespace MWGui
             addIcon(mRoot, x + 8, rowY + 6, rh - 12, ptr, false);
             const int textX = x + 8 + rh - 12 + 10;
             const int rightW = 110;
-
-            std::string name = escaped(ptr.getClass().getName(ptr));
-            if (item.mCount > 1)
-                name += " (" + std::to_string(item.mCount) + ")";
-            addText(mRoot, textX, rowY + 3, x + w - textX - rightW - 4, 26, name, sFontNormal,
-                focused ? sActiveColour : sBrightColour);
-            if (!ptr.getClass().isGold(ptr))
-                addText(mRoot, textX, rowY + 27, x + w - textX - rightW - 4, 20, summary(ptr), sFontSmall, sDimColour);
+            const int rightEdge = x + w - 8;
 
             // Markers: an upgrade over what's equipped, and items that would be stolen. The player's own items show
             // which are equipped.
@@ -389,14 +385,29 @@ namespace MWGui
             }
             else if (isUpgrade(item.mBase))
                 marker = "#{Interface:LootBetter}";
-            addText(mRoot, x + w - rightW - 8, rowY + 3, rightW, 26, marker, sFontSmall, markerColour,
-                MyGUI::Align::Right | MyGUI::Align::VCenter);
+            const MyGUI::TextBox* mark = addText(mRoot, rightEdge - rightW, rowY + 3, rightW, 26, marker, sFontSmall,
+                markerColour, MyGUI::Align::Right | MyGUI::Align::VCenter);
             // The weight is red when taking the item would go over what the player can carry.
             const float itemWeight = ptr.getClass().getWeight(ptr) * static_cast<float>(item.mCount);
+            int weightWidth = 0;
             if (itemWeight > 0.f)
-                addText(mRoot, x + w - rightW - 8, rowY + 27, rightW, 20, "#{sWeight} " + formatNumber(itemWeight),
-                    sFontSmall, !mYourItems && itemWeight > spare ? sWorseColour : sDimColour,
-                    MyGUI::Align::Right | MyGUI::Align::VCenter);
+                weightWidth = addText(mRoot, rightEdge - rightW, rowY + 27, rightW, 20,
+                    "#{sWeight} " + formatNumber(itemWeight), sFontSmall,
+                    !mYourItems && itemWeight > spare ? sWorseColour : sDimColour,
+                    MyGUI::Align::Right | MyGUI::Align::VCenter)
+                                  ->getTextSize()
+                                  .width;
+
+            // The name and the summary below it have the room the mark and the weight leave, and end in "..." when
+            // they still don't fit.
+            addFittedText(mRoot, textX, rowY + 3,
+                TextFit::roomBeside(textX, rightEdge, mark->getTextSize().width, sRowTextGap), 26,
+                ptr.getClass().getName(ptr), sFontNormal, focused ? sActiveColour : sBrightColour,
+                MyGUI::Align::Left | MyGUI::Align::VCenter,
+                item.mCount > 1 ? " (" + std::to_string(item.mCount) + ")" : "");
+            if (!ptr.getClass().isGold(ptr))
+                addFittedText(mRoot, textX, rowY + 27, TextFit::roomBeside(textX, rightEdge, weightWidth, sRowTextGap),
+                    20, plainText(summary(ptr)), sFontSmall, sDimColour);
         };
         // Pointing at an item shows its details, and clicking it takes it, or puts it in, as A does.
         if (!mList.draw(
