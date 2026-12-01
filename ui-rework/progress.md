@@ -522,3 +522,8 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   than "Talk to Fargoth". Its label falls back to the objective, which is a caption with a tag for its verb. The
   labels now replace the tag with its words. The harness's `expect-marker` takes `label=TEXT`, and the
   `new-quest-markers` scenario checks Sugar-Lips Habasi's label.
+- Showing every quest's markers on the map made the map stutter. Working out every quest's markers takes around a
+  fifth of a second for a game well under way, and the markers were worked out every half second. Now every quest's
+  markers are worked out when the map's switch turns on, and again only when the journal, the player's place, the
+  tracked quests or the people who would start a quest change. While the map shows, the game is paused, so they
+  rarely do. With a save 26 days in, each update with every quest shown went from about 180 ms to 0.03 ms.

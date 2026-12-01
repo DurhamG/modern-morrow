@@ -95,7 +95,9 @@ namespace MWGui
 
         /// Whether the map window's markers are every quest's, as if every quest the player could track were tracked.
         /// It changes nothing about which quests are tracked. The map turns it on only while it shows, since working
-        /// out every quest's markers takes longer.
+        /// out every quest's markers takes much longer, around a fifth of a second for a game well under way. They are
+        /// worked out when it turns on, and again only when the journal, the player's place, the tracked quests or
+        /// the people who would start a quest change. While the map shows, the game is paused, so they rarely do.
         void setShowAll(bool showAll);
         bool getShowAll() const { return mShowAll; }
 
@@ -215,6 +217,8 @@ namespace MWGui
         std::vector<Marker> mLocalMarkers;
         std::vector<Marker> mWorldMarkers;
         bool mShowAll = false;
+        // Whether every quest's markers need working out again on the next update.
+        bool mAllStale = true;
         std::vector<Marker> mAllLocalMarkers;
         std::vector<Marker> mAllWorldMarkers;
         unsigned int mGeneration = 0;
