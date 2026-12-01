@@ -23,6 +23,7 @@
 
 #include "inventorywindow.hpp"
 #include "itemdetails.hpp"
+#include "textfit.hpp"
 #include "tradeitemmodel.hpp"
 #include "tradewindow.hpp"
 
@@ -41,6 +42,8 @@ namespace MWGui
         constexpr int sPanelMargin = 40;
         constexpr int sEntryHeight = 52;
         constexpr int sHeaderRowHeight = 28;
+        // The gap between a row's name or summary and the price or mark at the right of the same line.
+        constexpr int sRowTextGap = 12;
 
         // How often the offer changes while the right stick is held, in seconds.
         constexpr float sHaggleInterval = 0.06f;
@@ -303,18 +306,17 @@ namespace MWGui
             addIcon(mRoot, x + 8, rowY + 6, rh - 12, ptr, entry.mStack.mType == ItemStack::Type_Equipped);
             const int textX = x + 8 + rh - 12 + 10;
             const int rightW = 120;
-            std::string label = escaped(ptr.getClass().getName(ptr));
-            const int total = entry.mAvailable + entry.mInDeal;
-            if (total > 1)
-                label += " (" + std::to_string(total) + ")";
-            addText(mRoot, textX, rowY + 3, x + w - textX - rightW - 4, 26, label, sFontNormal,
-                focused ? sActiveColour : sBrightColour);
-            addText(mRoot, textX, rowY + 27, x + w - textX - rightW - 4, 20, summary(ptr), sFontSmall, sDimColour);
-
-            // The price of one, and how many are in the deal, or whether the item is an upgrade.
-            addText(mRoot, x + w - rightW - 8, rowY + 3, rightW, 26,
+            const int rightEdge = x + w - 8;
+            // The price of one, and how many are in the deal, or whether the item is an upgrade, go at the right. The
+            // name and the summary below it have the room those leave, and end in "..." when they still don't fit.
+            const MyGUI::TextBox* price = addText(mRoot, rightEdge - rightW, rowY + 3, rightW, 26,
                 std::to_string(unitPrice(ptr)) + " #{Interface:BarterGoldShort}", sFontNormal, sTextColour,
                 MyGUI::Align::Right | MyGUI::Align::VCenter);
+            const int total = entry.mAvailable + entry.mInDeal;
+            addFittedText(mRoot, textX, rowY + 3,
+                TextFit::roomBeside(textX, rightEdge, price->getTextSize().width, sRowTextGap), 26,
+                ptr.getClass().getName(ptr), sFontNormal, focused ? sActiveColour : sBrightColour,
+                MyGUI::Align::Left | MyGUI::Align::VCenter, total > 1 ? " (" + std::to_string(total) + ")" : "");
             std::string marker;
             MyGUI::Colour markerColour = sNewColour;
             if (entry.mInDeal > 0)
@@ -330,8 +332,11 @@ namespace MWGui
                 marker = "#{Interface:LootBetter}";
                 markerColour = sBetterColour;
             }
-            addText(mRoot, x + w - rightW - 8, rowY + 27, rightW, 20, marker, sFontSmall, markerColour,
-                MyGUI::Align::Right | MyGUI::Align::VCenter);
+            const MyGUI::TextBox* mark = addText(mRoot, rightEdge - rightW, rowY + 27, rightW, 20, marker, sFontSmall,
+                markerColour, MyGUI::Align::Right | MyGUI::Align::VCenter);
+            addFittedText(mRoot, textX, rowY + 27,
+                TextFit::roomBeside(textX, rightEdge, mark->getTextSize().width, sRowTextGap), 20,
+                plainText(summary(ptr)), sFontSmall, sDimColour);
         };
         // Pointing at an item focuses it. Clicking it puts it into the deal, or takes it out, as A does.
         if (!mList.draw(

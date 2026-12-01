@@ -321,6 +321,11 @@ namespace MWGui
             return MyGUI::LanguageManager::getInstance().replaceTags(MyGUI::UString(text)).asUTF8();
         }
 
+        std::string plainText(const std::string& caption)
+        {
+            return MyGUI::TextIterator::getOnlyText(MyGUI::UString(localised(caption))).asUTF8();
+        }
+
         std::string formatNumber(float value)
         {
             if (std::abs(value - std::round(value)) < 0.005f)
@@ -363,14 +368,14 @@ namespace MWGui
         }
 
         MyGUI::TextBox* addFittedText(MyGUI::Widget* parent, int x, int y, int w, int h, std::string_view text,
-            int fontHeight, const MyGUI::Colour& colour, MyGUI::Align align)
+            int fontHeight, const MyGUI::Colour& colour, MyGUI::Align align, std::string_view suffix)
         {
-            MyGUI::TextBox* box = addText(parent, x, y, w, h, escaped(text), fontHeight, colour, align);
-            const auto measure = [box](std::string_view candidate) {
-                box->setCaption(MyGUI::UString(escaped(candidate)));
+            MyGUI::TextBox* box = addText(parent, x, y, w, h, {}, fontHeight, colour, align);
+            const auto measure = [&](std::string_view candidate) {
+                box->setCaption(MyGUI::UString(escaped(std::string(candidate) + std::string(suffix))));
                 return box->getTextSize().width;
             };
-            box->setCaption(MyGUI::UString(escaped(TextFit::shorten(text, w, measure))));
+            box->setCaption(MyGUI::UString(escaped(TextFit::shorten(text, w, measure) + std::string(suffix))));
             return box;
         }
 

@@ -118,6 +118,10 @@ namespace MWGui
         /// wrapped.
         std::string localised(const std::string& text);
 
+        /// The text a caption with tags shows, with its "#{...}" strings localised and its escapes and colours taken
+        /// out, such as for shortening with addFittedText.
+        std::string plainText(const std::string& caption);
+
         /// Formats a number with at most two decimals, and none for whole numbers.
         std::string formatNumber(float value);
 
@@ -129,10 +133,10 @@ namespace MWGui
             int fontHeight, const MyGUI::Colour& colour,
             MyGUI::Align align = MyGUI::Align::Left | MyGUI::Align::VCenter);
         /// Draws plain text, rather than a caption with tags, shortened to end in "..." when it is wider than w. See
-        /// TextFit::shorten.
+        /// TextFit::shorten. A suffix, such as the size of a stack, comes after the text and is never shortened.
         MyGUI::TextBox* addFittedText(MyGUI::Widget* parent, int x, int y, int w, int h, std::string_view text,
             int fontHeight, const MyGUI::Colour& colour,
-            MyGUI::Align align = MyGUI::Align::Left | MyGUI::Align::VCenter);
+            MyGUI::Align align = MyGUI::Align::Left | MyGUI::Align::VCenter, std::string_view suffix = {});
 
         /// Shows the controller's icon for a button.
         void addGlyph(MyGUI::Widget* parent, int x, int y, int size, SDL_GameControllerButton button);
