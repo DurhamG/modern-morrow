@@ -101,6 +101,7 @@ namespace MWGui
         mTracked.clear();
         mTrackedRestored = false;
         mStages.clear();
+        mInJournal.clear();
         mJournalSeen = false;
         mLocalMarkers.clear();
         mWorldMarkers.clear();
@@ -188,23 +189,27 @@ namespace MWGui
         for (const auto& [id, quest] : journal->getQuests())
         {
             const int stage = quest.getIndex();
-            const auto [it, isNew] = mStages.try_emplace(id, stage);
-            anyMoved |= isNew || it->second != stage;
+            const auto [it, isNewStage] = mStages.try_emplace(id, stage);
+            anyMoved |= isNewStage || it->second != stage;
             it->second = stage;
-            if (quest.isFinished())
+            // The journal shows a quest from its first entry. A quest a script moved to a stage without an entry
+            // appears later, when it gets one.
+            const bool hasEntries = quest.begin() != quest.end();
+            const bool appeared = hasEntries && mInJournal.insert(id).second;
+            if (!QuestTracking::isTrackable(hasEntries, quest.isFinished()))
             {
                 mTracked.erase(id);
                 continue;
             }
             // Only a quest that has just appeared can start being tracked. When a game starts or loads, the journal's
             // quests aren't new.
-            if (!isNew || !mJournalSeen)
+            if (!appeared || !mJournalSeen)
                 continue;
             QuestTracking::NewQuest newQuest;
             newQuest.mNote = QuestLog::isNote(id, quest.getName());
             for (const auto& [otherId, other] : journal->getQuests())
             {
-                if (otherId == id || !mStages.contains(otherId) || quest.getName().empty()
+                if (otherId == id || !mInJournal.contains(otherId) || quest.getName().empty()
                     || other.getName() != quest.getName())
                     continue;
                 const bool wasTracked = trackedBefore.contains(otherId) || mTracked.contains(otherId);
@@ -230,7 +235,8 @@ namespace MWGui
                 || QuestLog::isNote(quest->first, quest->second.getName()))
                 continue;
             for (const auto& [id, other] : journal->getQuests())
-                if (!other.isFinished() && other.getName() == quest->second.getName())
+                if (QuestTracking::isTrackable(other.begin() != other.end(), other.isFinished())
+                    && other.getName() == quest->second.getName())
                     mTracked.insert(id);
             break;
         }

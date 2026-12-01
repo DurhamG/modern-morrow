@@ -191,6 +191,8 @@ namespace MWGui
         std::set<ESM::RefId> mTracked;
         // Each quest's stage when the journal was last looked at, to see which quests moved on.
         std::map<ESM::RefId, int> mStages;
+        // The quests the journal showed when it was last looked at, to see which ones have just appeared in it.
+        std::set<ESM::RefId> mInJournal;
         bool mJournalSeen = false;
         // Whether the tracked quests came from a loaded save, rather than from tracking the newest quest.
         bool mTrackedRestored = false;

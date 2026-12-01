@@ -485,3 +485,10 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
 - With controller menus, the right stick pans the World tab, as it does the local map. Before, only a mouse or a
   finger could move it, so a gamepad zoomed in on the World tab could only see the area around the player. The
   `world-map-tiles` scenario pans east, away from the explored cells, and checks no tiles show.
+- A quest without journal entries is no longer tracked. A script can move a quest to a stage that has no entry. For
+  example, reading the rock in the Maar Gan shrine starts the Temple's pilgrimage at stage 20, which has none. The
+  tracker took it for a brand new quest and marked the Dremora in the shrine, but the journal only lists quests with
+  entries, so the player couldn't tell what the marker was for or stop tracking it. Now a quest appears to the tracker
+  when it gets its first entry, and a tracked quest without entries, such as one a save tracked, stops being tracked.
+  The rule is `MWGui::QuestTracking::isTrackable`, with a Google Test, and the `quest-markers-no-entry` scenario
+  checks the Maar Gan case.

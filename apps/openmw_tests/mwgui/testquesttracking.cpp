@@ -6,6 +6,14 @@ namespace
 {
     using namespace MWGui::QuestTracking;
 
+    TEST(MWGuiQuestTrackingTest, onlyAnUnfinishedQuestWithAJournalEntryShouldBeTrackable)
+    {
+        EXPECT_TRUE(isTrackable(true, false));
+        EXPECT_FALSE(isTrackable(false, false));
+        EXPECT_FALSE(isTrackable(true, true));
+        EXPECT_FALSE(isTrackable(false, true));
+    }
+
     TEST(MWGuiQuestTrackingTest, aBrandNewQuestShouldBeTrackedWhenAutomaticTrackingIsOn)
     {
         EXPECT_TRUE(tracksNewQuest(NewQuest{}, true));

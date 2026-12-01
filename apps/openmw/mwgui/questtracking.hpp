@@ -16,6 +16,15 @@ namespace MWGui::QuestTracking
         bool mQuestTracked = false;
     };
 
+    /// Whether a quest can be tracked. The journal must show it, so the player can see what its markers are for and
+    /// stop tracking it. The journal shows a quest once it has an entry. A script can move a quest to a stage that has
+    /// no entry, such as the rock in the Maar Gan shrine, which starts the Temple's pilgrimage at a stage without one.
+    /// A finished quest has no markers.
+    inline bool isTrackable(bool hasEntries, bool finished)
+    {
+        return hasEntries && !finished;
+    }
+
     /// Whether a quest that has just appeared in the journal is tracked. Notes never are. A new step of a quest the
     /// journal already has follows that quest, tracked or not. A brand new quest is tracked when automatic tracking is
     /// on. Quests that move on to a later stage keep whatever the player chose.
