@@ -402,6 +402,10 @@ namespace MWGui
         /// Shows the sharp pictures of the explored cells in view, at the size the zoom needs, and removes the others.
         void updateGlobalMapTiles();
         void clearGlobalMapTiles();
+        /// With controller menus, the right stick pans the global map, as it does the local map.
+        void panGlobalMapWithStick(float dt);
+        // How far the stick has moved the global map, in parts of a pixel not yet moved.
+        osg::Vec2f mGlobalMapPan;
         MyGUI::ImageBox* mGlobalMapImage;
         MyGUI::ImageBox* mGlobalMapOverlay;
         MyGUI::ImageBox* mPlayerArrowLocal;
