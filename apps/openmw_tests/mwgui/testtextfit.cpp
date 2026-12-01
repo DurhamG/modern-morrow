@@ -12,6 +12,21 @@ namespace
         return static_cast<int>(text.size()) * 10;
     }
 
+    TEST(MWGuiTextFitTest, aTextShouldHaveTheRoomUpToTheTextBesideItAndAGap)
+    {
+        EXPECT_EQ(roomBeside(100, 400, 50, 12), 238);
+    }
+
+    TEST(MWGuiTextFitTest, aTextWithNothingBesideItShouldHaveTheWholeLine)
+    {
+        EXPECT_EQ(roomBeside(100, 400, 0, 12), 300);
+    }
+
+    TEST(MWGuiTextFitTest, aLineTooShortShouldLeaveNoRoomRatherThanLess)
+    {
+        EXPECT_EQ(roomBeside(100, 150, 80, 12), 0);
+    }
+
     TEST(MWGuiTextFitTest, aTextThatFitsShouldBeKept)
     {
         EXPECT_EQ(shorten("Stronghold", 100, tenEach), "Stronghold");

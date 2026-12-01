@@ -510,3 +510,8 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   gives names about 250 pixels, and stay as they were on a wide one. A text too long for its room ends in "...", and
   the tracking marker goes just after the name. The rules are `MWGui::JournalLayout::columns` and `MWGui::TextFit::shorten`,
   with Google Tests, and the `journal-narrow` scenario, run with `-r 1024x768`, checks the list.
+- The barter list fits a narrow screen too. Each row kept 120 pixels at the right for the price and the mark below
+  it, such as "Better", though they need about 40 to 80, so at 1024x768 names were cut off after about 110 pixels.
+  Now the name and the summary below it each have the room their line's right-hand text leaves, and a name still too
+  long ends in "..." with the stack's size after it. The rules are `MWGui::TextFit::roomBeside` and `shorten`, with
+  Google Tests, and the `barter-narrow` scenario, run with `-r 1024x768`, checks the names.
