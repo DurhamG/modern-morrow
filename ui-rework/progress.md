@@ -492,3 +492,8 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   when it gets its first entry, and a tracked quest without entries, such as one a save tracked, stops being tracked.
   The rule is `MWGui::QuestTracking::isTrackable`, with a Google Test, and the `quest-markers-no-entry` scenario
   checks the Maar Gan case.
+- The maps name each quest marker's quest. The mouse over a marker shows a tooltip on the classic local map and the
+  World tab, and a label on the 3D local map, which a tap on a touch screen and the crosshair show too. Before, only
+  the compass and the journal said which quest a marker was for. Where markers of several quests share a place, such
+  as a door, the label lists each quest on its own line. The rule is `MWGui::QuestMarkerLabels::labels`, with Google
+  Tests, and the `map-quest-markers` scenario hovers and taps markers on each map.

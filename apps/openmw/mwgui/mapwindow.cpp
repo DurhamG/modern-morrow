@@ -777,27 +777,47 @@ namespace MWGui
             mMagicMarkerWidgets.push_back(markerWidget);
         }
 
-        // The tracked quests' markers: their targets here, and the doors on the way to the others.
+        updateQuestMarkers();
+
+        redraw();
+    }
+
+    void LocalMapBase::updateQuestMarkers()
+    {
+        // The quest markers: their targets here, and the doors on the way to the others. They are made again only
+        // when they change, so the one under the mouse keeps its tooltip.
+        const QuestMarkers* quests = MWBase::Environment::get().getWindowManager()->getQuestMarkers();
+        const std::pair<unsigned int, const MWWorld::Cell*> drawnFor(
+            quests != nullptr ? quests->getGeneration() : 0u, mActiveCell);
+        if (mQuestMarkersDrawn == drawnFor)
+            return;
+        mQuestMarkersDrawn = drawnFor;
         for (MyGUI::Widget* widget : mQuestMarkerWidgets)
             MyGUI::Gui::getInstance().destroyWidget(widget);
         mQuestMarkerWidgets.clear();
-        if (const QuestMarkers* quests = MWBase::Environment::get().getWindowManager()->getQuestMarkers())
+        if (quests == nullptr)
+            return;
+        for (const QuestMarkers::Marker& quest : quests->getLocalMarkers())
         {
-            for (const QuestMarkers::Marker& quest : quests->getLocalMarkers())
+            MarkerUserData markerPos(mLocalMapRender);
+            // The name lets the harness find the markers.
+            MyGUI::ImageBox* markerWidget = mLocalMap->createWidget<MyGUI::ImageBox>("ImageBox",
+                getMarkerCoordinates(quest.mPos.x(), quest.mPos.y(), markerPos, questMarkerSize(quest)),
+                MyGUI::Align::Default, "LocalMapQuestMarker");
+            markerWidget->setDepth(Local_MarkerAboveFogLayer);
+            markerWidget->setImageTexture(questMarkerTexture(quest));
+            markerWidget->setUserData(markerPos);
+            // The mouse over a marker names its quests.
+            markerWidget->setNeedMouseFocus(!quest.mLabel.empty());
+            if (!quest.mLabel.empty())
             {
-                MarkerUserData markerPos(mLocalMapRender);
-                MyGUI::ImageBox* markerWidget = mLocalMap->createWidget<MyGUI::ImageBox>("ImageBox",
-                    getMarkerCoordinates(quest.mPos.x(), quest.mPos.y(), markerPos, questMarkerSize(quest)),
-                    MyGUI::Align::Default);
-                markerWidget->setDepth(Local_MarkerAboveFogLayer);
-                markerWidget->setImageTexture(questMarkerTexture(quest));
-                markerWidget->setNeedMouseFocus(false);
-                markerWidget->setUserData(markerPos);
-                mQuestMarkerWidgets.push_back(markerWidget);
+                markerWidget->setUserString("ToolTipType", "Layout");
+                markerWidget->setUserString("ToolTipLayout", "TextToolTipOneLine");
+                markerWidget->setUserString("Caption_TextOneLine", MyGUI::TextIterator::toTagsString(quest.mLabel));
+                doorMarkerCreated(markerWidget);
             }
+            mQuestMarkerWidgets.push_back(markerWidget);
         }
-
-        redraw();
     }
 
     void LocalMapBase::updateLocalMap()
@@ -1118,18 +1138,30 @@ namespace MWGui
             pin->setDepth(Global_CompassLayer);
             mGlobalMapPins.push_back({ pin, osg::Vec2f(marker.mWorldX, marker.mWorldY), marker });
         }
-        // The tracked quests' targets outdoors, and the doors into the places of the others.
+        // The quests' targets outdoors, and the doors into the places of the others. The mouse over a marker names its
+        // quests, and the marker passes drags and the wheel on to the map, as a town's marker does.
         if (const QuestMarkers* quests = MWBase::Environment::get().getWindowManager()->getQuestMarkers())
         {
             for (const QuestMarkers::Marker& quest : quests->getWorldMarkers())
             {
                 const int size = questMarkerSize(quest);
                 MyGUI::ImageBox* pin = mGlobalMap->createWidget<MyGUI::ImageBox>(
-                    "ImageBox", MyGUI::IntCoord(0, 0, size, size), MyGUI::Align::Default);
+                    "ImageBox", MyGUI::IntCoord(0, 0, size, size), MyGUI::Align::Default, "GlobalMapQuestMarker");
                 pin->setImageTexture(questMarkerTexture(quest));
-                pin->setNeedMouseFocus(false);
                 pin->setDepth(Global_CompassLayer);
-                mGlobalMapPins.push_back({ pin, osg::Vec2f(quest.mPos.x(), quest.mPos.y()), std::nullopt });
+                pin->setNeedMouseFocus(!quest.mLabel.empty());
+                if (!quest.mLabel.empty())
+                {
+                    pin->setUserString("ToolTipType", "Layout");
+                    pin->setUserString("ToolTipLayout", "TextToolTipOneLine");
+                    pin->setUserString("Caption_TextOneLine", MyGUI::TextIterator::toTagsString(quest.mLabel));
+                    pin->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMouseDrag);
+                    pin->eventMouseButtonPressed += MyGUI::newDelegate(this, &MapWindow::onDragStart);
+                    if (Settings::map().mAllowZooming)
+                        pin->eventMouseWheel += MyGUI::newDelegate(this, &MapWindow::onMapZoomed);
+                }
+                mGlobalMapPins.push_back(
+                    { pin, osg::Vec2f(quest.mPos.x(), quest.mPos.y()), std::nullopt, quest.mLabel });
             }
             mQuestMarkerGeneration = quests->getGeneration();
         }
@@ -1261,7 +1293,7 @@ namespace MWGui
         if (!Settings::map().mGlobal || !mGlobalMap->getVisible() || !mGlobalMap->getAbsoluteCoord().inside(point))
             return false;
 
-        // The town, or the pin with a note, nearest the tap within reach.
+        // The quest marker nearest the tap within reach, or else the town or pin with a note nearest it.
         int nearest = sGlobalMapTapReach * sGlobalMapTapReach + 1;
         const MyGUI::Widget* found = nullptr;
         std::string name;
@@ -1278,14 +1310,19 @@ namespace MWGui
                 name = text;
             }
         };
-        for (const auto& [marker, elements] : mGlobalMapMarkers)
-        {
-            const MyGUI::UString caption(std::string(marker.widget->getUserString("Caption_TextOneLine")));
-            consider(marker.widget, MyGUI::LanguageManager::getInstance().replaceTags(caption).asUTF8());
-        }
         for (const GlobalMapPin& pin : mGlobalMapPins)
-            if (pin.mPin.has_value())
-                consider(pin.mWidget, pin.mPin->mNote);
+            consider(pin.mWidget, pin.mLabel);
+        if (found == nullptr)
+        {
+            for (const auto& [marker, elements] : mGlobalMapMarkers)
+            {
+                const MyGUI::UString caption(std::string(marker.widget->getUserString("Caption_TextOneLine")));
+                consider(marker.widget, MyGUI::LanguageManager::getInstance().replaceTags(caption).asUTF8());
+            }
+            for (const GlobalMapPin& pin : mGlobalMapPins)
+                if (pin.mPin.has_value())
+                    consider(pin.mWidget, pin.mPin->mNote);
+        }
         if (found == nullptr)
             hideGlobalMapLabel();
         else
@@ -1566,6 +1603,11 @@ namespace MWGui
         const QuestMarkers* quests = MWBase::Environment::get().getWindowManager()->getQuestMarkers();
         if (quests != nullptr && quests->getGeneration() != mQuestMarkerGeneration)
             createGlobalMapPins();
+        if (quests != nullptr && mMap3DStarted && quests->getGeneration() != mMap3DQuestGeneration)
+        {
+            createMap3DQuestMarkers();
+            placeMap3DMarkers();
+        }
 
         if (Settings::gui().mControllerMenus && !Settings::map().mGlobal
             && MWBase::Environment::get().getWindowManager()->getActiveControllerWindow() == this)
@@ -1917,7 +1959,8 @@ namespace MWGui
         mGlobalMapPins.clear();
 
         // A new game or a loaded one has its own pins, doors and magic.
-        for (std::vector<Map3DMarker>* markers : { &mMap3DPins, &mMap3DDoors, &mMap3DMagicMarkers })
+        for (std::vector<Map3DMarker>* markers :
+            { &mMap3DPins, &mMap3DDoors, &mMap3DMagicMarkers, &mMap3DQuestMarkers })
         {
             for (const Map3DMarker& marker : *markers)
                 MyGUI::Gui::getInstance().destroyWidget(marker.mWidget);
@@ -2167,6 +2210,7 @@ namespace MWGui
         }
         createMap3DPins();
         createMap3DMagicMarkers();
+        createMap3DQuestMarkers();
 
         mMap3D->setShown(true);
         mMap3DStarted = true;
@@ -2255,10 +2299,29 @@ namespace MWGui
         world->getPlayer().getMarkedPosition(markedCell, markedPosition);
         if (markedCell != nullptr && markedCell->getCell()->getWorldSpace() == mActiveCell->getWorldSpace())
             addMarker(markedPosition.asVec3(), "textures\\menu_map_smark.dds");
+    }
 
-        if (const QuestMarkers* quests = MWBase::Environment::get().getWindowManager()->getQuestMarkers())
-            for (const QuestMarkers::Marker& quest : quests->getLocalMarkers())
-                addMarker(quest.mPos, questMarkerTexture(quest), questMarkerSize(quest) * 3 / 2);
+    void MapWindow::createMap3DQuestMarkers()
+    {
+        for (const Map3DMarker& marker : mMap3DQuestMarkers)
+            MyGUI::Gui::getInstance().destroyWidget(marker.mWidget);
+        mMap3DQuestMarkers.clear();
+        // The label may have named one of them.
+        mMap3DLabelled = nullptr;
+        const QuestMarkers* quests = MWBase::Environment::get().getWindowManager()->getQuestMarkers();
+        if (quests == nullptr)
+            return;
+        mMap3DQuestGeneration = quests->getGeneration();
+        for (const QuestMarkers::Marker& quest : quests->getLocalMarkers())
+        {
+            const int size = getMap3DMarkerSize(questMarkerSize(quest) * 3 / 2);
+            // The name lets the harness find the markers.
+            MyGUI::ImageBox* widget = mMap3DImage->createWidget<MyGUI::ImageBox>(
+                "ImageBox", MyGUI::IntCoord(0, 0, size, size), MyGUI::Align::Default, "Map3DQuestMarker");
+            widget->setImageTexture(questMarkerTexture(quest));
+            widget->setNeedMouseFocus(false);
+            mMap3DQuestMarkers.push_back({ widget, quest.mPos, quest.mLabel });
+        }
     }
 
     void MapWindow::addMap3DDoors()
@@ -2328,7 +2391,8 @@ namespace MWGui
     void MapWindow::placeMap3DMarkers()
     {
         const MyGUI::IntSize size = mMap3DImage->getSize();
-        for (const std::vector<Map3DMarker>* markers : { &mMap3DPins, &mMap3DDoors, &mMap3DMagicMarkers })
+        for (const std::vector<Map3DMarker>* markers :
+            { &mMap3DPins, &mMap3DDoors, &mMap3DMagicMarkers, &mMap3DQuestMarkers })
         {
             // The doors hide under the fog of war, as the places around them do, and indoors above the cut, as the
             // upper floors they lead from do. The player's own pins, and what magic shows, stay in sight.
@@ -2609,9 +2673,10 @@ namespace MWGui
 
     const MapWindow::Map3DMarker* MapWindow::findMap3DMarker(MyGUI::IntPoint point, int reach, bool& isDoor) const
     {
-        // A door within reach is named before a pin, since most pins have no note. Doors under the fog of war are
-        // hidden, so they aren't named.
-        for (const std::vector<Map3DMarker>* markers : { &mMap3DDoors, &mMap3DPins })
+        // A quest marker within reach is named before a door, since a door on the way to a quest's target has one.
+        // A door is named before a pin, since most pins have no note. Doors under the fog of war are hidden, so they
+        // aren't named.
+        for (const std::vector<Map3DMarker>* markers : { &mMap3DQuestMarkers, &mMap3DDoors, &mMap3DPins })
         {
             const Map3DMarker* found = nullptr;
             int nearest = reach * reach + 1;

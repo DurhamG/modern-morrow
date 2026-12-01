@@ -1042,6 +1042,7 @@ namespace MWAutomation
                             { "door", marker.mDoor },
                             { "optional", marker.mOptional },
                             { "newQuest", marker.mNewQuest },
+                            { "label", marker.mLabel },
                             { "pos", position(marker.mPos) },
                         }));
                     return Json(std::move(result));

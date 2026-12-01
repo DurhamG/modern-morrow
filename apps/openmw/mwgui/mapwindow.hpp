@@ -159,8 +159,9 @@ namespace MWGui
         std::map<std::pair<int, int>, std::vector<MarkerWidget*>> mExteriorDoorsByCell;
         std::vector<MarkerWidget*> mInteriorDoorMarkerWidgets;
         std::vector<MyGUI::Widget*> mMagicMarkerWidgets;
-        // The tracked quests' markers, which are bigger than the magic ones.
+        // The quest markers, which are bigger than the magic ones, and the markers and cell they were made for.
         std::vector<MyGUI::Widget*> mQuestMarkerWidgets;
+        std::optional<std::pair<unsigned int, const MWWorld::Cell*>> mQuestMarkersDrawn;
         std::vector<MyGUI::Widget*> mCustomMarkerWidgets;
         std::vector<MarkerWidget*> mDoorMarkersToRecycle;
 
@@ -186,6 +187,8 @@ namespace MWGui
         void updateRequiredMaps();
 
         void updateMagicMarkers();
+        /// Makes the quest markers again when they have changed.
+        void updateQuestMarkers();
         void addDetectionMarkers(int type);
 
         void redraw();
@@ -472,14 +475,20 @@ namespace MWGui
         {
             MyGUI::Widget* mWidget;
             osg::Vec3f mPosition;
-            // What the label says about the marker, as plain text: where a door leads, or a pin's note.
+            // What the label says about the marker, as plain text: where a door leads, a pin's note, or the quests a
+            // quest marker is for.
             std::string mName;
         };
         std::vector<Map3DMarker> mMap3DPins;
         std::vector<Map3DMarker> mMap3DDoors;
         std::vector<Map3DMarker> mMap3DMagicMarkers;
-        /// The door, or else the pin, that the label can name, nearest a widget's absolute point within reach of it.
-        /// Doors come first, since most pins have no note.
+        std::vector<Map3DMarker> mMap3DQuestMarkers;
+        // The quest markers on the 3D view were made for this set of markers.
+        unsigned int mMap3DQuestGeneration = 0;
+        void createMap3DQuestMarkers();
+        /// The quest marker, or else the door, or else the pin, that the label can name, nearest a widget's absolute
+        /// point within reach of it. Quest markers come first, since a door often has one. Doors come before pins,
+        /// since most pins have no note.
         const Map3DMarker* findMap3DMarker(MyGUI::IntPoint point, int reach, bool& isDoor) const;
         // The cell, or the worldspace outdoors, that the door markers belong to, and the exterior cells whose doors
         // they include.
@@ -497,13 +506,15 @@ namespace MWGui
         // Indoors, the height above which the 3D view cuts everything away.
         std::optional<float> mMap3DCeiling;
 
-        // The pins in exterior cells and the tracked quests' markers, drawn on the global map, with their positions
-        // in the world. A pin keeps the marker it is for, so a finger held on it can remove it.
+        // The pins in exterior cells and the quest markers, drawn on the global map, with their positions in the
+        // world. A pin keeps the marker it is for, so a finger held on it can remove it. A quest marker keeps the
+        // names of its quests, for a tap.
         struct GlobalMapPin
         {
             MyGUI::Widget* mWidget = nullptr;
             osg::Vec2f mPosition;
             std::optional<ESM::CustomMarker> mPin;
+            std::string mLabel;
         };
         std::vector<GlobalMapPin> mGlobalMapPins;
         // The label that names the town or pin a tap on the global map was on. It is a child of the map, so it moves

@@ -1,0 +1,75 @@
+# The maps name each quest marker's quests. In Caius Cosades' house, "Report to Caius Cosades" marks Caius and the
+# door out, and "Fargoth's Ring" marks the same door on the way to the ring. The mouse over a marker names its quests,
+# one per line where markers share a place, and so does a tap with touch controls.
+launch --start "Balmora, Caius Cosades' House" --set "GUI.controller menus=true" --set "GUI.quest markers=true"
+console "command=journal a1_1_findspymaster 1"
+console "command=journal ms_fargothring 10"
+wait frames=30
+pad button=b
+wait frames=10
+pad axis=lefttrigger value=1 hold=5
+wait frames=20
+expect-name Map3DQuestMarker
+mouse action=move x=623 y=479
+wait frames=10
+expect-name Map3DLabel
+expect-text "Fargoth's Ring"
+expect-text "Report to Caius Cosades"
+shot local-label
+
+# The World tab names its markers too.
+pad button=rightshoulder
+wait frames=20
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=20
+expect-name GlobalMapQuestMarker
+mouse action=move x=654 y=546
+wait frames=60
+expect-name TextToolTipOneLine
+expect-text "Report to Caius Cosades"
+shot world-tooltip
+
+# With touch controls, a tap on a marker names its quest.
+relaunch --start "Balmora, Caius Cosades' House" --set "Input.touch controls=true" --set "GUI.controller menus=true" --set "GUI.quest markers=true"
+wait-text "Touch controls"
+touch action=tap x=640 y=780
+wait frames=10
+console "command=journal a1_1_findspymaster 1"
+wait frames=30
+touch action=drag path=[[4,400],[40,400],[80,400],[160,400]] frames=2
+wait frames=20
+wait-mode Interface
+touch action=tap x=640 y=780
+wait frames=10
+click-text "Map"
+wait frames=30
+expect-no-name Map3DLabel
+touch action=tap x=557 y=441
+wait frames=10
+expect-name Map3DLabel
+expect-text "Report to Caius Cosades"
+shot touch-tap
+
+# Without controller menus, the local map's tooltips name the quests.
+relaunch --start "Balmora, Caius Cosades' House" --set "GUI.controller menus=false" --set "GUI.quest markers=true"
+console "command=journal a1_1_findspymaster 1"
+console "command=journal ms_fargothring 10"
+wait frames=30
+mouse action=click button=right x=640 y=400
+wait frames=30
+expect-name LocalMapQuestMarker
+mouse action=move x=1036 y=182
+wait frames=60
+expect-name TextToolTipOneLine
+expect-text "Fargoth's Ring"
+shot classic-tooltip
