@@ -497,3 +497,10 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   the compass and the journal said which quest a marker was for. Where markers of several quests share a place, such
   as a door, the label lists each quest on its own line. The rule is `MWGui::QuestMarkerLabels::labels`, with Google
   Tests, and the `map-quest-markers` scenario hovers and taps markers on each map.
+- The map can show every quest's markers, to check for quest steps nearby, without changing which quests are tracked
+  or what the compass shows. A button beside the World button switches it, or the Back button with controller menus,
+  where a hint that a click or a tap also switches says so. `QuestMarkers` works out the map's own lists of markers,
+  for every quest the player could track, but not the archived ones, while the map shows with the switch on. The
+  rule is `MWGui::QuestTracking::showsWithAllQuests`, with a Google Test. The harness's `expect-marker` takes `on=map`
+  to check the map's markers, and the `map-quest-markers` scenario switches with the Back button, a tap and the
+  button.

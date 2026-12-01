@@ -1045,19 +1045,24 @@ def check_line(connection, words, timeout, log=None):
     if command in ("expect-marker", "expect-no-marker"):
         if len(words) < 2:
             raise HarnessError(f"{command} takes a target and optionally quest=ID, map=local or map=world, "
-                               "optional=yes or optional=no, and newquest=yes or newquest=no")
+                               "optional=yes or optional=no, newquest=yes or newquest=no, and on=map")
         options = {}
         for word in words[2:]:
             key, _, value = word.partition("=")
-            if key not in ("quest", "map", "optional", "newquest") or not value:
+            if key not in ("quest", "map", "optional", "newquest", "on") or not value:
                 raise HarnessError(f"{command} takes quest=ID, map=local or map=world, optional=yes or optional=no, "
-                                   f"and newquest=yes or newquest=no, not {word!r}")
+                                   f"newquest=yes or newquest=no, and on=map, not {word!r}")
             options[key] = value.lower()
         for key in ("optional", "newquest"):
             if options.get(key, "yes") not in ("yes", "no"):
                 raise HarnessError(f"{command}'s {key}= must be yes or no")
+        if options.get("on", "map") != "map":
+            raise HarnessError(f"{command}'s on= can only be map")
         markers = request(cmd="quest-markers")
         lists = [options["map"]] if "map" in options else ["local", "world"]
+        if "on" in options:
+            # The map window's markers, which are every quest's while it shows them all.
+            lists = ["map" + name.capitalize() for name in lists]
         target = words[1].lower()
         found = [marker for name in lists for marker in markers.get(name, [])
                  if target in (marker["target"].lower(), marker["targetCell"].lower())

@@ -14,6 +14,15 @@ namespace
         EXPECT_FALSE(isTrackable(false, true));
     }
 
+    TEST(MWGuiQuestTrackingTest, showingAllQuestsShouldLeaveOutNotesArchivedAndFinishedQuests)
+    {
+        EXPECT_TRUE(showsWithAllQuests(true, false, false, false));
+        EXPECT_FALSE(showsWithAllQuests(false, false, false, false));
+        EXPECT_FALSE(showsWithAllQuests(true, true, false, false));
+        EXPECT_FALSE(showsWithAllQuests(true, false, true, false));
+        EXPECT_FALSE(showsWithAllQuests(true, false, false, true));
+    }
+
     TEST(MWGuiQuestTrackingTest, aBrandNewQuestShouldBeTrackedWhenAutomaticTrackingIsOn)
     {
         EXPECT_TRUE(tracksNewQuest(NewQuest{}, true));

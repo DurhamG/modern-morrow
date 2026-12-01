@@ -797,7 +797,8 @@ namespace MWGui
         mQuestMarkerWidgets.clear();
         if (quests == nullptr)
             return;
-        for (const QuestMarkers::Marker& quest : quests->getLocalMarkers())
+        for (const QuestMarkers::Marker& quest :
+            drawsMapQuestMarkers() ? quests->getMapLocalMarkers() : quests->getLocalMarkers())
         {
             MarkerUserData markerPos(mLocalMapRender);
             // The name lets the harness find the markers.
@@ -901,6 +902,8 @@ namespace MWGui
 
         getWidget(mButton, "WorldButton");
         mButton->eventMouseButtonClick += MyGUI::newDelegate(this, &MapWindow::onWorldButtonClicked);
+        getWidget(mQuestsButton, "QuestsButton");
+        mQuestsButton->eventMouseButtonClick += MyGUI::newDelegate(this, &MapWindow::onQuestsClicked);
 
         getWidget(mControllerGuide, "ControllerGuide");
         MyGUI::ImageBox* guideImage;
@@ -921,6 +924,15 @@ namespace MWGui
         guideImage->setImageTexture(
             MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_CONTROLLER_BUTTON_X));
         mGuideMark->setVisible(false);
+
+        getWidget(mGuideQuests, "GuideQuests");
+        getWidget(mGuideQuestsText, "GuideQuestsText");
+        getWidget(guideImage, "GuideQuestsImage");
+        guideImage->setImageTexture(
+            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_CONTROLLER_BUTTON_BACK));
+        mGuideQuests->eventMouseButtonClick += MyGUI::newDelegate(this, &MapWindow::onQuestsClicked);
+        mGuideQuests->setVisible(false);
+        updateQuestsCaptions();
         if (Settings::gui().mControllerMenus)
         {
             // It sits over the local map, beside it in the window, so it stays put as the map pans.
@@ -964,6 +976,47 @@ namespace MWGui
         mButton->setCaptionWithReplacing(global ? "#{sLocal}" : "#{sWorld}");
         if (mControllerTabs != nullptr && mControllerTabs->getVisible())
             drawControllerTabs();
+        if (mQuestsButton != nullptr)
+            updateQuestsCaptions();
+    }
+
+    void MapWindow::updateQuestsCaptions()
+    {
+        const std::string_view caption
+            = mShowAllQuests ? "#{Interface:MapShowTrackedQuests}" : "#{Interface:MapShowAllQuests}";
+        mQuestsButton->setCaptionWithReplacing(caption);
+        mQuestsButton->setPosition(mButton->getLeft() - 4 - mQuestsButton->getWidth(), mButton->getTop());
+        mGuideQuestsText->setCaptionWithReplacing(caption);
+        mGuideQuests->castType<Gui::HBox>()->notifyChildrenSizeChanged();
+        // A click or a tap switches it only on the hint itself, not on the map beside it.
+        mGuideQuests->setSize(mGuideQuestsText->getRight(), mGuideQuests->getHeight());
+    }
+
+    void MapWindow::onQuestsClicked(MyGUI::Widget* /*sender*/)
+    {
+        toggleAllQuests();
+    }
+
+    void MapWindow::toggleAllQuests()
+    {
+        mShowAllQuests = !mShowAllQuests;
+        updateQuestsCaptions();
+        updateShowAllQuests();
+        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+    }
+
+    void MapWindow::updateShowAllQuests()
+    {
+        QuestMarkers* quests = MWBase::Environment::get().getWindowManager()->getQuestMarkers();
+        if (quests == nullptr)
+            return;
+        const bool showAll = mShowAllQuests && mInMenu;
+        if (showAll == quests->getShowAll())
+            return;
+        quests->setShowAll(showAll);
+        // The markers show at once, rather than on the next update.
+        if (showAll)
+            quests->refresh();
     }
 
     void MapWindow::onNoteEditOk()
@@ -1142,7 +1195,7 @@ namespace MWGui
         // quests, and the marker passes drags and the wheel on to the map, as a town's marker does.
         if (const QuestMarkers* quests = MWBase::Environment::get().getWindowManager()->getQuestMarkers())
         {
-            for (const QuestMarkers::Marker& quest : quests->getWorldMarkers())
+            for (const QuestMarkers::Marker& quest : quests->getMapWorldMarkers())
             {
                 const int size = questMarkerSize(quest);
                 MyGUI::ImageBox* pin = mGlobalMap->createWidget<MyGUI::ImageBox>(
@@ -1277,6 +1330,12 @@ namespace MWGui
 
     bool MapWindow::touchTapped(MyGUI::IntPoint point)
     {
+        // The quests hint sits over the map, and a tap on it switches which quests' markers show.
+        if (mGuideQuests->getVisible() && mGuideQuests->getAbsoluteCoord().inside(point))
+        {
+            toggleAllQuests();
+            return true;
+        }
         if (mMap3DStarted)
         {
             if (!mMap3DImage->getAbsoluteCoord().inside(point))
@@ -1481,6 +1540,12 @@ namespace MWGui
         const bool inMenu = visible && mode != MWGui::GM_None;
         mButton->setVisible(inMenu && !Settings::gui().mControllerMenus);
         mControllerGuide->setVisible(inMenu && Settings::gui().mControllerMenus);
+        mQuestsButton->setVisible(inMenu && !Settings::gui().mControllerMenus && Settings::gui().mQuestMarkers);
+        mGuideQuests->setVisible(inMenu && Settings::gui().mControllerMenus && Settings::gui().mQuestMarkers);
+        if (mQuestsButton->getVisible())
+            updateQuestsCaptions();
+        mInMenu = inMenu;
+        updateShowAllQuests();
         if (!visible && mControllerTabs != nullptr)
             mControllerTabs->setVisible(false);
 
@@ -2050,6 +2115,11 @@ namespace MWGui
                 startMap3D();
             MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
         }
+        else if (arg.button == SDL_CONTROLLER_BUTTON_BACK)
+        {
+            if (Settings::gui().mQuestMarkers)
+                toggleAllQuests();
+        }
         else if (mMap3DStarted)
         {
             if (arg.button == SDL_CONTROLLER_BUTTON_X)
@@ -2168,7 +2238,7 @@ namespace MWGui
             mMap3DImage->eventMouseButtonReleased += MyGUI::newDelegate(this, &MapWindow::onMap3DMouseReleased);
             mMap3DImage->eventMouseMove += MyGUI::newDelegate(this, &MapWindow::onMap3DMouseMove);
             mMap3DImage->eventMouseLostFocus += MyGUI::newDelegate(this, &MapWindow::onMap3DMouseLostFocus);
-            for (MyGUI::Widget* hint : { mControllerGuide, mGuideZoom, mGuideMark, mCrosshair })
+            for (MyGUI::Widget* hint : { mControllerGuide, mGuideZoom, mGuideMark, mGuideQuests, mCrosshair })
                 hint->setDepth(-1);
             // The player's arrow goes in front of the markers, and the pins in front of the doors.
             const int arrowSize = getMap3DMarkerSize(24);
@@ -2312,7 +2382,7 @@ namespace MWGui
         if (quests == nullptr)
             return;
         mMap3DQuestGeneration = quests->getGeneration();
-        for (const QuestMarkers::Marker& quest : quests->getLocalMarkers())
+        for (const QuestMarkers::Marker& quest : quests->getMapLocalMarkers())
         {
             const int size = getMap3DMarkerSize(questMarkerSize(quest) * 3 / 2);
             // The name lets the harness find the markers.
@@ -2831,8 +2901,11 @@ namespace MWGui
                 scaled(400), rowHeight);
             row->castType<Gui::HBox>()->notifyChildrenSizeChanged();
         };
+        // The quests hint shows on both tabs, so it goes below the pin hint, which shows only on the Local tab.
         layoutRow(mGuideZoom, "GuideZoomImage", "GuideZoomText", 1);
-        layoutRow(mGuideMark, "GuideMarkImage", "GuideMarkText", 2);
+        layoutRow(mGuideQuests, "GuideQuestsImage", "GuideQuestsText", 2);
+        mGuideQuests->setSize(mGuideQuestsText->getRight(), mGuideQuests->getHeight());
+        layoutRow(mGuideMark, "GuideMarkImage", "GuideMarkText", 3);
 
         // The crosshair is four short arms around a gap, so a pin in the middle of it still shows.
         if (mCrosshair != nullptr)

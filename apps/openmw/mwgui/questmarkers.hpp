@@ -88,6 +88,17 @@ namespace MWGui
         /// The markers outdoors, for the world map: the targets outdoors, and the doors into the others.
         const std::vector<Marker>& getWorldMarkers() const { return mWorldMarkers; }
 
+        /// The markers the map window draws, in the player's place and outdoors. They are the tracked quests' markers,
+        /// or every quest's while the map shows them all. The compass and the HUD's map always show the tracked ones.
+        const std::vector<Marker>& getMapLocalMarkers() const { return mShowAll ? mAllLocalMarkers : mLocalMarkers; }
+        const std::vector<Marker>& getMapWorldMarkers() const { return mShowAll ? mAllWorldMarkers : mWorldMarkers; }
+
+        /// Whether the map window's markers are every quest's, as if every quest the player could track were tracked.
+        /// It changes nothing about which quests are tracked. The map turns it on only while it shows, since working
+        /// out every quest's markers takes longer.
+        void setShowAll(bool showAll);
+        bool getShowAll() const { return mShowAll; }
+
         /// Whether a person nearby who says a line that starts a quest, or makes the player a member of a faction, is
         /// marked for it, and if not, why not.
         enum class GiverCheck
@@ -203,6 +214,9 @@ namespace MWGui
         ESM::RefId mLastPlayerCell;
         std::vector<Marker> mLocalMarkers;
         std::vector<Marker> mWorldMarkers;
+        bool mShowAll = false;
+        std::vector<Marker> mAllLocalMarkers;
+        std::vector<Marker> mAllWorldMarkers;
         unsigned int mGeneration = 0;
     };
 }

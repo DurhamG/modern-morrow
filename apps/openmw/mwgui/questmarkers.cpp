@@ -106,6 +106,8 @@ namespace MWGui
         mJournalSeen = false;
         mLocalMarkers.clear();
         mWorldMarkers.clear();
+        mAllLocalMarkers.clear();
+        mAllWorldMarkers.clear();
         mLastPlayerCell = ESM::RefId();
         mTimer = 0.f;
         mGivers.clear();
@@ -879,16 +881,46 @@ namespace MWGui
         std::vector<Marker> local;
         std::vector<Marker> outdoors;
         build(mTracked, local, outdoors);
+        std::vector<Marker> allLocal;
+        std::vector<Marker> allOutdoors;
+        if (mShowAll)
+        {
+            // The tracked quests show too, even ones the player archived.
+            std::set<ESM::RefId> all = mTracked;
+            for (const auto& [id, quest] : journal->getQuests())
+                if (QuestTracking::showsWithAllQuests(quest.begin() != quest.end(), quest.isFinished(),
+                        QuestLog::isNote(id, quest.getName()), quest.isArchived()))
+                    all.insert(id);
+            build(all, allLocal, allOutdoors);
+        }
         const auto same = [](const std::vector<Marker>& l, const std::vector<Marker>& r) {
             return std::equal(l.begin(), l.end(), r.begin(), r.end(), [](const Marker& a, const Marker& b) {
                 return a.mQuest == b.mQuest && a.mObjective == b.mObjective && a.mOptional == b.mOptional
                     && a.mNewQuest == b.mNewQuest && a.mLabel == b.mLabel && (a.mPos - b.mPos).length2() < 1.f;
             });
         };
-        if (same(local, mLocalMarkers) && same(outdoors, mWorldMarkers))
+        if (same(local, mLocalMarkers) && same(outdoors, mWorldMarkers) && same(allLocal, mAllLocalMarkers)
+            && same(allOutdoors, mAllWorldMarkers))
             return;
         mLocalMarkers = std::move(local);
         mWorldMarkers = std::move(outdoors);
+        mAllLocalMarkers = std::move(allLocal);
+        mAllWorldMarkers = std::move(allOutdoors);
         ++mGeneration;
+    }
+
+    void QuestMarkers::setShowAll(bool showAll)
+    {
+        if (showAll == mShowAll)
+            return;
+        mShowAll = showAll;
+        if (!showAll)
+        {
+            mAllLocalMarkers.clear();
+            mAllWorldMarkers.clear();
+        }
+        // The map draws its markers again when the generation changes, and the next update works them out.
+        ++mGeneration;
+        mTimer = sUpdateInterval;
     }
 }
