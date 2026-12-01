@@ -110,6 +110,7 @@ namespace MWGui
         mWorldMarkers.clear();
         mAllLocalMarkers.clear();
         mAllWorldMarkers.clear();
+        mAllStale = true;
         mLastPlayerCell = ESM::RefId();
         mTimer = 0.f;
         mGivers.clear();
@@ -132,12 +133,14 @@ namespace MWGui
                 mTracked.erase(quest);
         }
         mTimer = sUpdateInterval;
+        mAllStale = true;
     }
 
     void QuestMarkers::restoreTracked(const std::vector<ESM::RefId>& quests)
     {
         mTracked = std::set<ESM::RefId>(quests.begin(), quests.end());
         mTrackedRestored = true;
+        mAllStale = true;
         mTimer = sUpdateInterval;
     }
 
@@ -154,6 +157,7 @@ namespace MWGui
             mLastPlayerCell = playerCell;
             mTimer = sUpdateInterval;
             mGiverTimer = sGiverInterval;
+            mAllStale = true;
         }
         mTimer += dt;
         mGiverTimer += dt;
@@ -161,11 +165,19 @@ namespace MWGui
             return;
         mTimer = 0.f;
         if (pollJournal())
+        {
             mGiverTimer = sGiverInterval;
+            mAllStale = true;
+        }
         if (mGiverTimer >= sGiverInterval)
         {
             mGiverTimer = 0.f;
+            const std::vector<Target> before = mGivers;
             findGivers();
+            const auto sameGiver
+                = [](const Target& l, const Target& r) { return l.mId == r.mId && (l.mPos - r.mPos).length2() < 1.f; };
+            if (!std::equal(before.begin(), before.end(), mGivers.begin(), mGivers.end(), sameGiver))
+                mAllStale = true;
         }
         computeMarkers();
     }
@@ -178,6 +190,7 @@ namespace MWGui
         mLastPlayerCell = player.getCell()->getCell()->getId();
         mTimer = 0.f;
         mGiverTimer = 0.f;
+        mAllStale = true;
         pollJournal();
         findGivers();
         computeMarkers();
@@ -886,9 +899,10 @@ namespace MWGui
         std::vector<Marker> local;
         std::vector<Marker> outdoors;
         build(mTracked, local, outdoors);
-        std::vector<Marker> allLocal;
-        std::vector<Marker> allOutdoors;
-        if (mShowAll)
+        // Every quest's markers keep what they were worked out as, unless something they depend on has changed.
+        std::vector<Marker> allLocal = mAllLocalMarkers;
+        std::vector<Marker> allOutdoors = mAllWorldMarkers;
+        if (mShowAll && mAllStale)
         {
             // The tracked quests show too, even ones the player archived.
             std::set<ESM::RefId> all = mTracked;
@@ -896,7 +910,10 @@ namespace MWGui
                 if (QuestTracking::showsWithAllQuests(quest.begin() != quest.end(), quest.isFinished(),
                         QuestLog::isNote(id, quest.getName()), quest.isArchived()))
                     all.insert(id);
+            allLocal.clear();
+            allOutdoors.clear();
             build(all, allLocal, allOutdoors);
+            mAllStale = false;
         }
         const auto same = [](const std::vector<Marker>& l, const std::vector<Marker>& r) {
             return std::equal(l.begin(), l.end(), r.begin(), r.end(), [](const Marker& a, const Marker& b) {
@@ -919,6 +936,7 @@ namespace MWGui
         if (showAll == mShowAll)
             return;
         mShowAll = showAll;
+        mAllStale = true;
         if (!showAll)
         {
             mAllLocalMarkers.clear();
