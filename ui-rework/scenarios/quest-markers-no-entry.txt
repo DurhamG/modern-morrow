@@ -1,0 +1,16 @@
+# A script can move a quest to a stage that has no journal entry. Reading the rock in the Maar Gan shrine does that
+# for the Temple's pilgrimage, even before Tuls Valen has given it. The journal doesn't show a quest without entries,
+# so the player couldn't see what its markers were for or stop tracking it. Such a quest isn't tracked, even when
+# asked, which is what a save that tracked it asks for when it loads. Once the quest has an entry, the journal shows
+# it as a new quest, and it is tracked.
+launch --start "Maar Gan, Shrine" --set "GUI.quest markers=true"
+wait frames=60
+console "command=journal tt_maargan 20"
+wait frames=60
+expect-no-marker dremora_ttmg
+quest-track quest=tt_maargan tracked=true
+wait frames=60
+expect-no-marker dremora_ttmg
+console "command=journal tt_maargan 30"
+wait frames=60
+expect-marker "tuls valen" quest=tt_maargan

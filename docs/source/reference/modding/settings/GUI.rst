@@ -255,6 +255,8 @@ GUI Settings
    Tracks a brand new quest when it starts. A quest that moves on keeps whatever the player chose, and a new step of a
    quest the journal already shows, under the same name, is tracked only if that quest is.
    Notes, such as a faction's rules, are never tracked. A finished quest stops being tracked.
+   A quest without journal entries is never tracked, since the journal doesn't show it. A script can move a quest to a
+   stage with no entry. Such a quest counts as brand new when it gets its first entry.
    The tracked quests are saved with the game. A save from before they were saved tracks the quest with the newest
    journal entry when it loads.
 
