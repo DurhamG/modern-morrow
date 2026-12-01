@@ -44,6 +44,9 @@ touch action=tap x=660 y=550
 wait frames=10
 expect-name GlobalMapLabel
 expect-text "Balmora"
+# The tap moves the mouse pointer onto the marker too, but only the map's own label names it, not a mouse tooltip.
+wait frames=30
+expect-no-name TextToolTipOneLine
 shot world-town
 expect-no-name GlobalMapPin
 touch action=down finger=0 x=560 y=420
