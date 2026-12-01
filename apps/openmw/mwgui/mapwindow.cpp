@@ -1205,7 +1205,8 @@ namespace MWGui
                 pin->setNeedMouseFocus(!quest.mLabel.empty());
                 if (!quest.mLabel.empty())
                 {
-                    pin->setUserString("ToolTipType", "Layout");
+                    // With touch controls, a tap names the marker with the map's own label instead, as for a town.
+                    pin->setUserString("ToolTipType", Settings::input().mTouchControls ? "" : "Layout");
                     pin->setUserString("ToolTipLayout", "TextToolTipOneLine");
                     pin->setUserString("Caption_TextOneLine", MyGUI::TextIterator::toTagsString(quest.mLabel));
                     pin->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMouseDrag);
@@ -1419,9 +1420,12 @@ namespace MWGui
                 ControllerUi::sBrightColour, MyGUI::Align::Center);
             mGlobalLabelText->setAlign(MyGUI::Align::Stretch);
         }
+        // The label is the size of the Local tab's, which grows with the screen's height, so it stays readable on a
+        // phone's tall screen.
+        mGlobalLabelText->setFontHeight(getMap3DMarkerSize(17));
         mGlobalLabelText->setCaption(MyGUI::TextIterator::toTagsString(MyGUI::UString(name)));
         const MyGUI::IntSize text = mGlobalLabelText->getTextSize();
-        constexpr int padding = 6;
+        const int padding = getMap3DMarkerSize(6);
         const MyGUI::IntSize label(text.width + 2 * padding, text.height + padding);
         mGlobalLabel->setSize(label);
 
@@ -1429,9 +1433,10 @@ namespace MWGui
         const MyGUI::IntSize canvas = mGlobalMap->getCanvasSize();
         const int left
             = std::clamp(marker.left + marker.width / 2 - label.width / 2, 0, std::max(0, canvas.width - label.width));
-        int top = marker.top + marker.height + 4;
+        const int gap = getMap3DMarkerSize(4);
+        int top = marker.top + marker.height + gap;
         if (top + label.height > canvas.height)
-            top = marker.top - 4 - label.height;
+            top = marker.top - gap - label.height;
         mGlobalLabel->setPosition(left, top);
         mGlobalLabel->setVisible(true);
     }
@@ -1826,6 +1831,10 @@ namespace MWGui
         {
             markerWidget->setUserString("ToolTipType", "Layout");
         }
+        // With touch controls, a tap names the marker with the map's own label. The tap also moves the mouse pointer
+        // onto the marker, which would show a small mouse tooltip under the label too.
+        if (Settings::input().mTouchControls)
+            markerWidget->setUserString("ToolTipType", "");
     }
 
     float MapWindow::getMarkerSize(size_t agregatedWeight) const

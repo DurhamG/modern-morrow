@@ -367,7 +367,8 @@ namespace MWGui
         void centerMap3D();
         /// Makes the 3D view's fog of war again when the view has moved far, or hides it when it is turned off.
         void updateMap3DFog(const MWWorld::CellStore& cell);
-        /// A marker's size in the 3D view, from a size on the canvas 720 units tall that the hints use.
+        /// A size on the screen, from a size on the canvas 720 units tall that the hints use, such as a marker's in
+        /// the 3D view, or the size of either map's label.
         int getMap3DMarkerSize(int canvasSize) const;
         /// The height of the ground at a place outdoors, or the player's height indoors.
         float getMap3DGroundHeight(float x, float y) const;

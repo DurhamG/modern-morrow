@@ -527,3 +527,8 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   markers are worked out when the map's switch turns on, and again only when the journal, the player's place, the
   tracked quests or the people who would start a quest change. While the map shows, the game is paused, so they
   rarely do. With a save 26 days in, each update with every quest shown went from about 180 ms to 0.03 ms.
+- On a phone, the World tab's label for a tapped marker was small, and a tiny mouse tooltip showed under it. The label
+  had a fixed 18-pixel font, while the Local tab's label grows with the screen's height, as the button hints do. A
+  tap also moves the mouse pointer onto the marker, which showed the marker's mouse tooltip. Now the World tab's label
+  is sized as the Local tab's, and with touch controls the World tab's markers have no mouse tooltips. The
+  `touch-map` scenario checks that no tooltip shows after a tap.
