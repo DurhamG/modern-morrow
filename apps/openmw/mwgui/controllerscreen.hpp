@@ -128,6 +128,11 @@ namespace MWGui
         MyGUI::TextBox* addText(MyGUI::Widget* parent, int x, int y, int w, int h, std::string_view caption,
             int fontHeight, const MyGUI::Colour& colour,
             MyGUI::Align align = MyGUI::Align::Left | MyGUI::Align::VCenter);
+        /// Draws plain text, rather than a caption with tags, shortened to end in "..." when it is wider than w. See
+        /// TextFit::shorten.
+        MyGUI::TextBox* addFittedText(MyGUI::Widget* parent, int x, int y, int w, int h, std::string_view text,
+            int fontHeight, const MyGUI::Colour& colour,
+            MyGUI::Align align = MyGUI::Align::Left | MyGUI::Align::VCenter);
 
         /// Shows the controller's icon for a button.
         void addGlyph(MyGUI::Widget* parent, int x, int y, int size, SDL_GameControllerButton button);

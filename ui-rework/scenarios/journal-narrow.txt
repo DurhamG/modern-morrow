@@ -1,0 +1,20 @@
+# The journal's quest list on a narrow screen, such as one shaped 4:3. Run it with -r 1024x768. The Place and Faction
+# columns shrink to give the quest's name more room, and a text too long for its room ends in "...". The tracking
+# marker goes after the name rather than over it. The quests start in Buckmoth Legion Fort, which is their place, and
+# too long for its column. "Rescue Joncis Dalomax" starts tracked.
+launch --start "Buckmoth Legion Fort, Interior" --set "GUI.controller menus=true" --set "GUI.quest markers=true"
+console "command=journal il_rescueknight 10"
+console "command=journal hr_stronghold 10"
+wait frames=30
+pad button=b
+wait frames=10
+pad axis=lefttrigger value=1 hold=5
+wait frames=10
+pad axis=lefttrigger value=1 hold=5
+wait frames=20
+expect-text "Faction"
+wait-text "Rescue Joncis Dalomax"
+expect-text "Rescue Joncis Dalomax"
+expect-text "Buckmoth Legi"
+expect-order "Place" "Faction"
+shot list

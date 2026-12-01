@@ -29,6 +29,7 @@
 #include "../mwworld/ptr.hpp"
 
 #include "itemwidget.hpp"
+#include "textfit.hpp"
 #include "textpacking.hpp"
 
 namespace MWGui
@@ -359,6 +360,18 @@ namespace MWGui
             text->setCaptionWithReplacing(std::string(caption));
             text->setNeedMouseFocus(false);
             return text;
+        }
+
+        MyGUI::TextBox* addFittedText(MyGUI::Widget* parent, int x, int y, int w, int h, std::string_view text,
+            int fontHeight, const MyGUI::Colour& colour, MyGUI::Align align)
+        {
+            MyGUI::TextBox* box = addText(parent, x, y, w, h, escaped(text), fontHeight, colour, align);
+            const auto measure = [box](std::string_view candidate) {
+                box->setCaption(MyGUI::UString(escaped(candidate)));
+                return box->getTextSize().width;
+            };
+            box->setCaption(MyGUI::UString(escaped(TextFit::shorten(text, w, measure))));
+            return box;
         }
 
         namespace
