@@ -39,6 +39,12 @@
             <Property key="NeedKey" value="false"/>
         </Widget>
 
+        <!-- The button that shows every quest's markers, or the tracked quests' only, beside the World button -->
+        <Widget type="AutoSizedButton" skin="MW_Button" position="140 233 61 22" align="Bottom Right" name="QuestsButton">
+            <Property key="ExpandDirection" value="Left"/>
+            <Property key="NeedKey" value="false"/>
+        </Widget>
+
         <!-- Controller button guidance -->
         <Widget type="VBox" position="8 200 200 56" align="Left Bottom" name="ControllerGuide">
             <Property key="Padding" value="0"/>
@@ -76,6 +82,23 @@
             </Widget>
             <Widget type="AutoSizedTextBox" skin="HeaderText" name="GuideZoomText">
                 <Property key="Caption" value="#{Interface:MapZoom}"/>
+                <Property key="TextShadow" value="true"/>
+                <Property key="TextShadowColour" value="0 0 0"/>
+                <Property key="NeedMouse" value="false"/>
+            </Widget>
+        </Widget>
+
+        <!-- The hint for showing every quest's markers, which a click or a tap switches too -->
+        <Widget type="HBox" position="8 190 200 24" align="Left Bottom" name="GuideQuests">
+            <Property key="Padding" value="0"/>
+            <Property key="Spacing" value="4"/>
+            <Property key="NeedMouse" value="true"/>
+            <Widget type="ImageBox" skin="ImageBox" align="Center" position="0 0 24 24" name="GuideQuestsImage">
+                <Property key="Colour" value="#ccb589"/>
+                <Property key="NeedMouse" value="false"/>
+            </Widget>
+            <Widget type="AutoSizedTextBox" skin="HeaderText" name="GuideQuestsText">
+                <Property key="Caption" value="#{Interface:MapShowAllQuests}"/>
                 <Property key="TextShadow" value="true"/>
                 <Property key="TextShadowColour" value="0 0 0"/>
                 <Property key="NeedMouse" value="false"/>

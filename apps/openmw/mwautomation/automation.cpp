@@ -1054,7 +1054,9 @@ namespace MWAutomation
                 return Json::object({ { "tracked", Json(std::move(tracked)) },
                     { "player", position(player.getRefData().getPosition().asVec3()) },
                     { "local", describe(markers.getLocalMarkers()) },
-                    { "world", describe(markers.getWorldMarkers()) } });
+                    { "world", describe(markers.getWorldMarkers()) }, { "showAll", markers.getShowAll() },
+                    { "mapLocal", describe(markers.getMapLocalMarkers()) },
+                    { "mapWorld", describe(markers.getMapWorldMarkers()) } });
             };
         };
     }

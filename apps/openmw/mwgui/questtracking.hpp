@@ -25,6 +25,13 @@ namespace MWGui::QuestTracking
         return hasEntries && !finished;
     }
 
+    /// Whether the map shows a quest's markers when it shows every quest's, rather than only the tracked quests'. It
+    /// shows those the player could track, except the ones the player archived in the journal. Notes have no markers.
+    inline bool showsWithAllQuests(bool hasEntries, bool finished, bool note, bool archived)
+    {
+        return isTrackable(hasEntries, finished) && !note && !archived;
+    }
+
     /// Whether a quest that has just appeared in the journal is tracked. Notes never are. A new step of a quest the
     /// journal already has follows that quest, tracked or not. A brand new quest is tracked when automatic tracking is
     /// on. Quests that move on to a later stage keep whatever the player chose.

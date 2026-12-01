@@ -183,6 +183,9 @@ namespace MWGui
 
         virtual void customMarkerCreated(MyGUI::Widget* marker) {}
         virtual void doorMarkerCreated(MyGUI::Widget* marker) {}
+        /// Whether the quest markers are the map window's, which can be every quest's, rather than the tracked quests'
+        /// that the HUD's map shows.
+        virtual bool drawsMapQuestMarkers() const { return false; }
 
         void updateRequiredMaps();
 
@@ -305,6 +308,7 @@ namespace MWGui
         void onDragStart(MyGUI::Widget* sender, int left, int top, MyGUI::MouseButton id);
         void onMouseDrag(MyGUI::Widget* sender, int left, int top, MyGUI::MouseButton id);
         void onWorldButtonClicked(MyGUI::Widget* sender);
+        void onQuestsClicked(MyGUI::Widget* sender);
         void onMapDoubleClicked(MyGUI::Widget* sender);
         void onMapZoomed(MyGUI::Widget* sender, int rel);
         /// Zooms the map that shows by a factor, within its limits, keeping a point of the view still. The point is
@@ -328,6 +332,15 @@ namespace MWGui
         void resizeGlobalMap();
         void fitGlobalMapToView();
         void updateWorldToggleCaptions();
+        bool drawsMapQuestMarkers() const override { return true; }
+        /// Switches the map between showing the tracked quests' markers and every quest's.
+        void toggleAllQuests();
+        /// Tells the quest markers whether to work out every quest's markers, which they do while the map shows in a
+        /// menu and the player asked for every quest's.
+        void updateShowAllQuests();
+        /// Sets the button's and the hint's text to what switching would show, and keeps the button beside the World
+        /// button.
+        void updateQuestsCaptions();
         void layoutControllerGuide();
         void drawControllerTabs();
         void worldPosToGlobalMapImageSpace(float x, float z, float& imageX, float& imageY) const;
@@ -415,6 +428,15 @@ namespace MWGui
         MyGUI::ImageBox* mPlayerArrowGlobal;
         MyGUI::Button* mButton;
         MyGUI::Widget* mControllerGuide;
+        // Whether the map shows every quest's markers, rather than only the tracked quests'. It stays as the player
+        // left it for as long as the game runs. Without controller menus, a button beside the World button switches
+        // it. With them, the Back button does, and a hint above the others says so, which a click or a tap switches.
+        bool mShowAllQuests = false;
+        // Whether the map shows in a menu, rather than pinned over the game.
+        bool mInMenu = false;
+        MyGUI::Button* mQuestsButton = nullptr;
+        MyGUI::Widget* mGuideQuests = nullptr;
+        MyGUI::TextBox* mGuideQuestsText = nullptr;
         // The Local and World tabs in controller menus mode, below the tab bar
         MyGUI::Widget* mControllerTabs = nullptr;
         // Where the tabs end, on the canvas 720 units tall that the tab bar uses
