@@ -116,6 +116,7 @@ Scenarios can check what the game shows. A check that fails stops the scenario w
 
 - `expect-text TEXT` and `expect-no-text TEXT`: a visible widget shows TEXT, or none does.
 - `expect-name NAME` and `expect-no-name NAME`: a visible widget has the name, as the UI dump shows it.
+- `expect-size NAME [min-width=N] [max-width=N]`: the first visible widget with the name is at least, or at most, N pixels wide, such as the world map's image, which is as wide as the map's zoom makes it. Sizes depend on the resolution, so a scenario that checks them runs at one.
 - `expect-focus NAME`: the widget with the key focus has the name, or the type when it has no name, as the UI dump's first line shows it. Typed text goes to that widget.
 - `expect-order TEXT TEXT ...`: the texts are on the screen in reading order, each lower than the one before, or on the same row and further right.
 - `expect-mode MODE` and `expect-no-mode`: the topmost UI mode, as `state` names it, such as `Inventory` or `MainMenu`, or no menu open.
