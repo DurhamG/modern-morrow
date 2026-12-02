@@ -83,6 +83,17 @@ namespace
         EXPECT_EQ(result.mLines[2].mTotal, 1);
     }
 
+    TEST(MWGuiQuestCompletionTest, eachLineShouldListTheQuestsThatCountAndHaveNotStarted)
+    {
+        const Result result = compute(
+            { quest("HH_A", "Hlaalu A"), quest("HR_A", "Redoran A", true), quest("HR_B", "Redoran B"),
+                quest("hr_b_step", "Redoran B"), quest("HR_C", "Redoran C", false, true), quest("HT_A", "Telvanni A") },
+            houses());
+        ASSERT_EQ(result.mLines.size(), 1);
+        // Both IDs of the quest named "Redoran B" can start it. The other houses' quests don't count.
+        EXPECT_EQ(result.mLines[0].mNotStarted, (std::vector<std::string>{ "HR_B", "hr_b_step" }));
+    }
+
     TEST(MWGuiQuestCompletionTest, thePercentageShouldRoundDownAndOnlyBeAHundredWhenAllAreFinished)
     {
         EXPECT_EQ(percent(66, 442), 14);

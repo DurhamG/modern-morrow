@@ -145,6 +145,8 @@ namespace MWGui::QuestCompletion
             Line& counted = lines[line - data.mLines.begin()];
             ++counted.mTotal;
             ++result.mTotal;
+            if (!group.mStarted)
+                counted.mNotStarted.insert(counted.mNotStarted.end(), group.mIds.begin(), group.mIds.end());
             if (group.mFinished)
             {
                 ++counted.mFinished;

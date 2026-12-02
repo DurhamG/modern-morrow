@@ -690,6 +690,53 @@ namespace MWGui
         return placed.empty() ? MWWorld::Ptr() : placed.front();
     }
 
+    std::optional<QuestMarkers::QuestGiver> QuestMarkers::findQuestGiver(const std::set<ESM::RefId>& quests)
+    {
+        prepareStarts();
+        MWWorld::WorldModel& worldModel = *MWBase::Environment::get().getWorldModel();
+        const MWBase::Journal& journal = *MWBase::Environment::get().getJournal();
+        const auto wanted = [&](const QuestStarts::Start& start) {
+            return !start.mQuest.empty() && quests.contains(start.mQuest) && journal.getJournalIndex(start.mQuest) <= 0;
+        };
+        // The nearest of them outdoors, measured across the ground between the places they are in outdoors: the
+        // places themselves, or the doors outside. Someone with no way outdoors, such as in Mournhold, comes last.
+        const MWWorld::Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();
+        const std::optional<osg::Vec3f> playerOutdoors = player.getCell() == nullptr
+            ? std::nullopt
+            : placeOutdoors(player.getCell()->getCell()->getId(), player.getRefData().getPosition().asVec3());
+        const auto distance = [&](const MWWorld::Ptr& ptr) {
+            const std::optional<osg::Vec3f> outdoors
+                = placeOutdoors(ptr.getCell()->getCell()->getId(), ptr.getRefData().getPosition().asVec3());
+            if (!playerOutdoors || !outdoors)
+                return std::numeric_limits<float>::max();
+            return osg::Vec2f(outdoors->x() - playerOutdoors->x(), outdoors->y() - playerOutdoors->y()).length();
+        };
+        std::optional<QuestGiver> nearest;
+        float nearestDistance = std::numeric_limits<float>::max();
+        for (const Candidate& candidate : mCandidates)
+        {
+            if (std::none_of(candidate.mStarts.begin(), candidate.mStarts.end(),
+                    [&](const QuestStarts::Start* start) { return wanted(*start); }))
+                continue;
+            const MWWorld::Ptr ptr = findPerson(worldModel, candidate);
+            if (ptr.isEmpty() || !isAlive(ptr) || ptr.getCell() == nullptr)
+                continue;
+            const float away = distance(ptr);
+            if (nearest.has_value() && away >= nearestDistance)
+                continue;
+            const MWDialogue::Filter filter(ptr, -1, ptr.getClass().getCreatureStats(ptr).hasTalkedToPlayer());
+            std::optional<const ESM::DialInfo*> greeting;
+            for (const QuestStarts::Start* start : candidate.mStarts)
+                if (wanted(*start) && wouldStart(filter, greeting, *start) == GiverCheck::Marked)
+                {
+                    nearest = QuestGiver{ start->mQuest, ptr };
+                    nearestDistance = away;
+                    break;
+                }
+        }
+        return nearest;
+    }
+
     void QuestMarkers::findGivers(std::vector<GiverReport>* report)
     {
         mGivers.clear();

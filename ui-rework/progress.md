@@ -538,3 +538,7 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   [design/quest-completion.md](design/quest-completion.md). The rule is `MWGui::QuestCompletion::compute`, with Google
   Tests, and the `stats-quests` scenario checks the tile, the breakdown and the Great House choice. A save 26 days in
   shows 14%, 66 of 442 quests.
+- Pointing at a questline in the Stats screen's quest breakdown, or tapping it, shows its next quest: someone who would
+  give one of its quests now, and where they are, the nearest of several. It uses the same check as the new quest
+  markers, anywhere rather than nearby, in `MWGui::QuestMarkers::findQuestGiver`. The `stats-quests` scenario points
+  at the main quest.

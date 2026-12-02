@@ -13,6 +13,7 @@
 #include <components/esm/refid.hpp>
 
 #include "../mwworld/doorroute.hpp"
+#include "../mwworld/ptr.hpp"
 
 #include "questcorrections.hpp"
 #include "queststarts.hpp"
@@ -124,6 +125,18 @@ namespace MWGui
             QuestStarts::Start mStart;
             GiverCheck mCheck;
         };
+
+        /// Someone who would start one of the quests if the player talked to them now, and the quest.
+        struct QuestGiver
+        {
+            ESM::RefId mQuest;
+            MWWorld::Ptr mPerson;
+        };
+
+        /// Someone anywhere who would start one of the quests if the player talked to them now, as a new quest's marker
+        /// checks, or nothing. Of several, it is the nearest to the player. The Stats screen shows it for a questline.
+        /// It looks only at the people who say a line that starts one of the quests.
+        std::optional<QuestGiver> findQuestGiver(const std::set<ESM::RefId>& quests);
 
         /// Looks for the people nearby who would start a quest again, and says for each line of theirs that starts one
         /// whether it marks them, for the harness. It looks whether or not the setting is on.
