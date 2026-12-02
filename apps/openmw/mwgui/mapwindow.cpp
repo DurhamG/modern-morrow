@@ -55,6 +55,10 @@ namespace
     constexpr int sMap3DTapReach = 22;
     constexpr int sGlobalMapTapReach = 18;
 
+    // The size of the player's arrow on the World tab, in pixels of a screen 720 pixels high. It grows with the screen,
+    // as the quest markers there do.
+    constexpr int sGlobalMapArrowSize = 40;
+
     enum LocalMapWidgetDepth
     {
         Local_MarkerAboveFogLayer = 0,
@@ -1294,7 +1298,7 @@ namespace MWGui
         // The zoom keeps the player still when in view, or else the middle of the view.
         MyGUI::IntPoint focus(mGlobalMap->getWidth() / 2, mGlobalMap->getHeight() / 2);
         const MyGUI::IntPoint player
-            = mPlayerArrowGlobal->getPosition() + MyGUI::IntPoint{ 16, 16 } + mGlobalMap->getViewOffset();
+            = mPlayerArrowGlobal->getPosition() + globalMapArrowMiddle() + mGlobalMap->getViewOffset();
         if (player.left >= 0 && player.top >= 0 && player.left <= mGlobalMap->getWidth()
             && player.top <= mGlobalMap->getHeight())
             focus = player;
@@ -1977,7 +1981,7 @@ namespace MWGui
         LocalMapBase::centerView();
         // set the view offset so that player is in the center
         MyGUI::IntSize viewsize = mGlobalMap->getSize();
-        MyGUI::IntPoint pos = mPlayerArrowGlobal->getPosition() + MyGUI::IntPoint{ 16, 16 };
+        MyGUI::IntPoint pos = mPlayerArrowGlobal->getPosition() + globalMapArrowMiddle();
         MyGUI::IntPoint viewoffs(
             static_cast<int>(viewsize.width * 0.5f - pos.left), static_cast<int>(viewsize.height * 0.5f - pos.top));
         mGlobalMap->setViewOffset(viewoffs);
@@ -1987,14 +1991,21 @@ namespace MWGui
     {
         float x, y;
         worldPosToGlobalMapImageSpace(worldX, worldY, x, y);
-        mPlayerArrowGlobal->setPosition(MyGUI::IntPoint(static_cast<int>(x - 16), static_cast<int>(y - 16)));
+        const int size = getMap3DMarkerSize(sGlobalMapArrowSize);
+        mPlayerArrowGlobal->setCoord(static_cast<int>(x) - size / 2, static_cast<int>(y) - size / 2, size, size);
+        mPlayerArrowGlobal->getSubWidgetMain()->castType<MyGUI::RotatingSkin>()->setCenter(globalMapArrowMiddle());
+    }
+
+    MyGUI::IntPoint MapWindow::globalMapArrowMiddle() const
+    {
+        return MyGUI::IntPoint(mPlayerArrowGlobal->getWidth() / 2, mPlayerArrowGlobal->getHeight() / 2);
     }
 
     void MapWindow::setGlobalMapPlayerDir(const float x, const float y)
     {
         MyGUI::ISubWidget* main = mPlayerArrowGlobal->getSubWidgetMain();
         MyGUI::RotatingSkin* rotatingSubskin = main->castType<MyGUI::RotatingSkin>();
-        rotatingSubskin->setCenter(MyGUI::IntPoint(16, 16));
+        rotatingSubskin->setCenter(globalMapArrowMiddle());
         float angle = std::atan2(x, y);
         rotatingSubskin->setAngle(angle);
     }

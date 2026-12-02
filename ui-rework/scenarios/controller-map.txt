@@ -21,6 +21,8 @@ shot map-world
 expect-mode Interface
 # The World tab starts with the whole map in view. The sizes are the Deck's.
 expect-size GlobalMapImage max-width=800
+# The player's arrow grows with the screen, rather than staying 32 pixels.
+expect-size CompassGlobal min-width=40
 # It keeps the player's zoom when the map shows again, after another menu and after the menus close.
 pad button=dpup
 wait frames=5
