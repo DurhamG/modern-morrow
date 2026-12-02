@@ -1,0 +1,69 @@
+# How the Stats screen counts the quests the player has finished. See ui-rework/design/quest-completion.md.
+#
+# Every journal quest with an entry that finishes it counts, so a mod's quests count too. Quests are matched by the
+# start of their IDs, ignoring case, so the matching works in every language.
+#
+# lines: the questlines the breakdown lists, in this order. Each key names the questline in the Interface
+# localisation context. Quests no line matches, such as a mod's, are listed last as other quests.
+#
+# choices: questlines a playthrough can only do one of. Only one branch of each counts: the one with the most quests
+# the player started, or, before the player starts any, the one with the most quests. A quest the player started
+# always counts, such as another Great House's quest that anyone can do.
+
+lines:
+  - key: QuestLineMainQuest
+    ids: [A1_, A2_, B1_, B2_, B3_, B4_, B5_, B6_, B7_, B8_, C3_, CX_]
+  - key: QuestLineTribunal
+    ids: [TR_, TR05_, TR06_, TR07_, TR08_, TR09_, EB_]
+  - key: QuestLineBloodmoon
+    ids: [BM_]
+  - key: QuestLineEastEmpireCompany
+    ids: [CO_, Colony_]
+  - key: QuestLineHlaalu
+    ids: [HH_]
+  - key: QuestLineRedoran
+    ids: [HR_]
+  - key: QuestLineTelvanni
+    ids: [HT_]
+  - key: QuestLineFightersGuild
+    ids: [FG_]
+  - key: QuestLineMagesGuild
+    ids: [MG_]
+  - key: QuestLineThievesGuild
+    ids: [TG_]
+  - key: QuestLineTemple
+    ids: [TT_]
+  - key: QuestLineImperialCult
+    ids: [IC]
+  - key: QuestLineImperialLegion
+    ids: [IL_]
+  - key: QuestLineMoragTong
+    ids: [MT_]
+  - key: QuestLineVampires
+    ids: [VA_]
+  - key: QuestLineDaedric
+    ids: [DA_]
+  - key: QuestLineMiscellaneous
+    ids: [MS_, MV_, Romance_, Town_]
+
+choices:
+  # The player can only join one Great House. The Hortator quests of the main quest are open to all, and their IDs
+  # start with B5_ to B7_, so they aren't part of this.
+  - name: Great Houses
+    branches:
+      - name: Hlaalu
+        ids: [HH_]
+      - name: Redoran
+        ids: [HR_]
+      - name: Telvanni
+        ids: [HT_]
+  # A vampire belongs to one clan, and each clan's leader only gives quests to the clan's own vampires. The other
+  # vampire quests are open to all, such as Dust of the Vampire from the Mages Guild.
+  - name: Vampire clans
+    branches:
+      - name: Aundae
+        ids: [VA_VampChild, VA_VampHunter]
+      - name: Berne
+        ids: [VA_VampCountess]
+      - name: Quarra
+        ids: [VA_VampAmulet, VA_VampCult]

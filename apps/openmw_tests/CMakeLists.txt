@@ -29,6 +29,7 @@ file(GLOB UNITTEST_SRC_FILES
     mwgui/testloothints.cpp
     mwgui/testmainmenubuttons.cpp
     mwgui/testquestcompass.cpp
+    mwgui/testquestcompletion.cpp
     mwgui/testquestcorrections.cpp
     mwgui/testjournallayout.cpp
     mwgui/testquestlog.cpp

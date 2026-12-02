@@ -66,6 +66,9 @@ set(BUILTIN_DATA_FILES
     # Hand-made corrections to the quest markers
     questcorrections.yaml
 
+    # The questlines the Stats screen's quest completion lists, and the ones a playthrough can only do one of
+    questcompletion.yaml
+
     # Month names and date formatting
     l10n/Calendar/de.yaml
     l10n/Calendar/en.yaml
