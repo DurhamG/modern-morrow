@@ -265,6 +265,8 @@ namespace MWGui
         void cellExplored(int x, int y);
 
         void setGlobalMapPlayerPosition(float worldX, float worldY);
+        /// The middle of the player's arrow on the World tab, from its top left corner.
+        MyGUI::IntPoint globalMapArrowMiddle() const;
         void setGlobalMapPlayerDir(const float x, const float y);
 
         void ensureGlobalMapLoaded();

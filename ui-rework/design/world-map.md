@@ -26,6 +26,8 @@ Each explored cell now also keeps its local map picture at full size, 256 by 256
   at 24 pixels. With controller menus, the World tab shows the whole map until the player zooms it. After that, it
   keeps their zoom whenever the map shows again, until the game quits. While the player moves, the map stays centred
   on them, as it always has.
+- **The player's arrow** grows with the screen's height, as the quest markers do. It is 40 pixels on a screen 720
+  pixels high, such as 44 on the Deck, where it was always 32.
 - **Panning.** With controller menus, the right stick pans the World tab, as it does the local map. At full tilt, the
   view crosses most of its width in a second, at any zoom. Before, only a mouse or a finger could move it, so a
   gamepad could only see the area around the player.

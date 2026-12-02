@@ -555,3 +555,6 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   map showed, including after switching to another menu and back. Now it does that only until the player zooms, with
   the d-pad, the mouse wheel or a pinch. The `controller-map` scenario zooms in, switches to the inventory and back,
   and closes and reopens the menus, checking the map's width each time with a new `expect-size` check.
+- The World tab's arrow for the player is larger. It was always 32 pixels, so it looked small on a tall screen, such as
+  a phone's. Now it grows with the screen's height, as the World tab's quest markers do, and is 44 pixels on the Deck.
+  The `controller-map` scenario checks its width.
