@@ -562,6 +562,9 @@ namespace MWGui
         MyGUI::Button* mEventBoxLocal;
 
         float mGlobalMapZoom = 1.0f;
+        // Whether the player has zoomed the world map. Until they have, the controller menus fit the whole map to the
+        // screen each time the map shows. After, it keeps their zoom.
+        bool mGlobalMapZoomed = false;
         std::unique_ptr<MWRender::GlobalMap> mGlobalMapRender;
 
         struct MapMarkerType
