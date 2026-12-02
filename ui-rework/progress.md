@@ -542,3 +542,7 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   give one of its quests now, and where they are, the nearest of several. It uses the same check as the new quest
   markers, anywhere rather than nearby, in `MWGui::QuestMarkers::findQuestGiver`. The `stats-quests` scenario points
   at the main quest.
+- The gamepad can now show a questline's next quest on the Stats screen too. Moving right from the Quests tile, or
+  pressing A on it, moves into the breakdown's questlines. Up and down then move through them, and left goes back to
+  the tiles. A d-pad hint at the right of the breakdown's title says so, as the bottom of the panel has no room for
+  it. The `stats-quests` scenario moves through the questlines with the d-pad, and now passes at 4:3 too.
