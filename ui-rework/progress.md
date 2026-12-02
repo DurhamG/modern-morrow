@@ -532,3 +532,9 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   tap also moves the mouse pointer onto the marker, which showed the marker's mouse tooltip. Now the World tab's label
   is sized as the Local tab's, and with touch controls the World tab's markers have no mouse tooltips. The
   `touch-map` scenario checks that no tooltip shows after a tap.
+- The Stats screen shows how many of the game's quests the player has finished. A Quests tile beside the level shows
+  the percentage, with a bar and the count, and selecting it lists each questline's count. Of the Great Houses and the
+  vampire clans, only one counts, since a playthrough can only do one. See
+  [design/quest-completion.md](design/quest-completion.md). The rule is `MWGui::QuestCompletion::compute`, with Google
+  Tests, and the `stats-quests` scenario checks the tile, the breakdown and the Great House choice. A save 26 days in
+  shows 14%, 66 of 442 quests.

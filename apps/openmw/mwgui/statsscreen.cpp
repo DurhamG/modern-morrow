@@ -2,19 +2,26 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <limits>
 
+#include <components/debug/debuglog.hpp>
 #include <components/esm/attr.hpp>
 #include <components/esm3/loadbsgn.hpp>
 #include <components/esm3/loadclas.hpp>
+#include <components/esm3/loaddial.hpp>
 #include <components/esm3/loadfact.hpp>
 #include <components/esm3/loadgmst.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/esm3/loadrace.hpp>
 #include <components/esm3/loadskil.hpp>
 #include <components/esm3/loadspel.hpp>
+#include <components/resource/resourcesystem.hpp>
+#include <components/vfs/manager.hpp>
+#include <components/vfs/pathutil.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/journal.hpp"
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 
@@ -24,6 +31,8 @@
 #include "../mwworld/class.hpp"
 #include "../mwworld/esmstore.hpp"
 #include "../mwworld/player.hpp"
+
+#include "questcompletion.hpp"
 
 namespace MWGui
 {
@@ -70,6 +79,56 @@ namespace MWGui
         const ESM::Class& playerClass()
         {
             return *store().get<ESM::Class>().find(playerRecord().mClass);
+        }
+
+        // The questlines the quest completion lists, and the choices between them, read once from the data files.
+        const QuestCompletion::Data& questCompletionData()
+        {
+            static const QuestCompletion::Data data = [] {
+                const VFS::Manager& vfs = *MWBase::Environment::get().getResourceSystem()->getVFS();
+                constexpr VFS::Path::NormalizedView path("questcompletion.yaml");
+                if (!vfs.exists(path))
+                    return QuestCompletion::Data{};
+                const std::string text(std::istreambuf_iterator<char>(*vfs.get(path)), {});
+                std::vector<std::string> problems;
+                QuestCompletion::Data result = QuestCompletion::parse(text, problems);
+                for (const std::string& problem : problems)
+                    Log(Debug::Warning) << "Quest completion: " << problem;
+                return result;
+            }();
+            return data;
+        }
+
+        // How many of the quests the player could do are finished. Every journal quest with an entry that finishes it
+        // counts, with its name and the player's progress from the journal.
+        QuestCompletion::Result questCompletion()
+        {
+            const MWBase::Journal& journal = *MWBase::Environment::get().getJournal();
+            std::vector<QuestCompletion::Quest> quests;
+            for (const ESM::Dialogue& dialogue : store().get<ESM::Dialogue>())
+            {
+                if (dialogue.mType != ESM::Dialogue::Journal)
+                    continue;
+                QuestCompletion::Quest quest;
+                bool finishes = false;
+                for (const ESM::DialInfo& info : dialogue.mInfo)
+                {
+                    if (info.mQuestStatus == ESM::DialInfo::QS_Name)
+                        quest.mName = info.mResponse;
+                    else if (info.mQuestStatus == ESM::DialInfo::QS_Finished)
+                        finishes = true;
+                }
+                if (!finishes)
+                    continue;
+                quest.mId = dialogue.mStringId;
+                if (const auto it = journal.getQuests().find(dialogue.mId); it != journal.getQuests().end())
+                {
+                    quest.mStarted = it->second.getIndex() > 0 || it->second.isFinished();
+                    quest.mFinished = it->second.isFinished();
+                }
+                quests.push_back(std::move(quest));
+            }
+            return QuestCompletion::compute(quests, questCompletionData());
         }
 
         std::string attributeName(const ESM::RefId& id)
@@ -337,16 +396,28 @@ namespace MWGui
         addText(mContent, x + 4, top - 4, leftW, 36, escaped(playerRecord().mName), sFontTitle, sBrightColour);
         int y = top + 38;
 
-        const auto row = [&](std::vector<Info> infos, int h) {
+        // A row of tiles, each as wide as its share of the weights, or all as wide as each other.
+        const auto row = [&](std::vector<Info> infos, int h, std::vector<int> weights = {}) {
             const int count = static_cast<int>(infos.size());
-            const int tileW = (leftW - (count - 1) * sTileGap) / count;
+            if (weights.empty())
+                weights.assign(infos.size(), 1);
+            int sum = 0;
+            for (int weight : weights)
+                sum += weight;
+            const int room = leftW - (count - 1) * sTileGap;
+            int tileX = x;
             for (int i = 0; i < count; ++i)
-                mTiles.emplace_back(infos[i], MyGUI::IntCoord(x + i * (tileW + sTileGap), y, tileW, h));
+            {
+                const int tileW = room * weights[i] / sum;
+                mTiles.emplace_back(infos[i], MyGUI::IntCoord(tileX, y, tileW, h));
+                tileX += tileW + sTileGap;
+            }
             y += h + sTileGap;
         };
         using Kind = Info::Kind;
         row({ Info{ Kind::Race, {} }, Info{ Kind::Class, {} }, Info{ Kind::BirthSign, {} } }, 64);
-        row({ Info{ Kind::Level, {} } }, 70);
+        // The level's progress text needs the room, so the quests take a third of the row.
+        row({ Info{ Kind::Level, {} }, Info{ Kind::Quests, {} } }, 70, { 2, 1 });
         row({ Info{ Kind::Health, {} }, Info{ Kind::Magicka, {} }, Info{ Kind::Fatigue, {} } }, 70);
 
         addText(mContent, x + 4, y - 4, leftW, 26, "#{Interface:StatsAttributes}", sFontSmall, sDimColour);
@@ -429,12 +500,32 @@ namespace MWGui
                 const int barX = x + 140;
                 const int barW = w - 140 - 16;
                 const int total = levelUpTotal();
-                addText(mContent, barX, y + 10, barW, 24,
-                    std::to_string(npcStats.getLevelProgress()) + " / " + std::to_string(total) + "  "
-                        + "#{Interface:StatsSkillIncreases}",
-                    sFontSmall, sTextColour);
+                const std::string progress
+                    = std::to_string(npcStats.getLevelProgress()) + " / " + std::to_string(total);
+                MyGUI::TextBox* text = addText(mContent, barX, y + 10, barW, 24,
+                    progress + "  " + "#{Interface:StatsSkillIncreases}", sFontSmall, sTextColour);
+                // On a narrow screen, where the tile is too narrow for the words, only the numbers show.
+                if (text->getTextSize().width > barW)
+                    text->setCaption(progress);
                 drawBar(barX, y + 40, barW, 10,
                     total > 0 ? static_cast<float>(npcStats.getLevelProgress()) / total : 0.f, sAccentColour);
+                break;
+            }
+            case Kind::Quests:
+            {
+                const QuestCompletion::Result completion = questCompletion();
+                addText(mContent, x + 14, y + 6, 100, 22, "#{Interface:StatsQuests}", sFontSmall, sDimColour);
+                addText(mContent, x + 14, y + 26, 100, 36,
+                    std::to_string(QuestCompletion::percent(completion.mFinished, completion.mTotal)) + "%", sFontTitle,
+                    nameColour);
+                const int barX = x + 104;
+                const int barW = w - 104 - 16;
+                addText(mContent, barX, y + 10, barW, 24,
+                    std::to_string(completion.mFinished) + " / " + std::to_string(completion.mTotal), sFontSmall,
+                    sTextColour);
+                drawBar(barX, y + 40, barW, 10,
+                    completion.mTotal > 0 ? static_cast<float>(completion.mFinished) / completion.mTotal : 0.f,
+                    sAccentColour);
                 break;
             }
             case Kind::Health:
@@ -778,6 +869,30 @@ namespace MWGui
                 }
                 ty += 8;
                 ty = drawParagraph(innerX, ty, innerW, "#{Interface:StatsLevelHelp}", sFontSmall, sTextColour);
+                break;
+            }
+            case Kind::Quests:
+            {
+                const QuestCompletion::Result completion = questCompletion();
+                title(std::to_string(QuestCompletion::percent(completion.mFinished, completion.mTotal)) + "% "
+                        + "#{Interface:StatsQuestsComplete}",
+                    std::to_string(completion.mFinished) + " / " + std::to_string(completion.mTotal) + "  "
+                        + "#{Interface:StatsQuestsFinished}",
+                    {});
+                // Each questline's finished quests, in smaller rows than the other details, so all of them fit.
+                for (const QuestCompletion::Line& line : completion.mLines)
+                {
+                    const std::string name
+                        = "#{Interface:" + (line.mKey.empty() ? std::string("QuestLineOther") : line.mKey) + "}";
+                    addText(mContent, innerX, ty, innerW, 24, name, sFontSmall, sTextColour);
+                    addText(mContent, innerX, ty, innerW, 24,
+                        std::to_string(line.mFinished) + " / " + std::to_string(line.mTotal), sFontSmall,
+                        line.mFinished == line.mTotal ? sNewColour : sBrightColour,
+                        MyGUI::Align::Right | MyGUI::Align::VCenter);
+                    ty += 24;
+                }
+                ty += 8;
+                ty = drawParagraph(innerX, ty, innerW, "#{Interface:StatsQuestsHelp}", sFontSmall, sTextColour);
                 break;
             }
             case Kind::Health:
