@@ -1,5 +1,6 @@
 # The map screen in controller menus mode: the local map, panned with the right stick, then the World tab.
-# It ends by switching to the inventory, then closing the menus from the map, to check the map's tabs go away.
+# It ends by switching to the inventory, then closing the menus from the map, to check the map's tabs go away. The
+# World tab keeps its zoom through both.
 launch --start "Balmora, Caius Cosades' House" --set "GUI.controller menus=true" --set "GUI.controller tooltips=true"
 pad button=b
 wait frames=10
@@ -18,6 +19,14 @@ wait frames=10
 wait-mode Interface
 shot map-world
 expect-mode Interface
+# The World tab starts with the whole map in view. The sizes are the Deck's.
+expect-size GlobalMapImage max-width=800
+# It keeps the player's zoom when the map shows again, after another menu and after the menus close.
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+expect-size GlobalMapImage min-width=1100
 pad axis=righttrigger value=1 hold=5
 wait frames=10
 wait-mode Interface
@@ -25,8 +34,14 @@ shot inventory-after-map
 expect-mode Interface
 pad axis=lefttrigger value=1 hold=5
 wait frames=10
+expect-size GlobalMapImage min-width=1100
 pad button=b
 wait frames=10
 wait-no-mode
 shot closed-from-map
 expect-no-mode
+pad button=b
+wait frames=10
+wait-mode Interface
+shot reopened
+expect-size GlobalMapImage min-width=1100

@@ -1263,6 +1263,7 @@ namespace MWGui
                     currentGlobalZoom));
             if (mGlobalMapZoom == currentGlobalZoom)
                 return false;
+            mGlobalMapZoomed = true;
             speedDiff = mGlobalMapZoom / currentGlobalZoom;
         }
         else
@@ -2190,7 +2191,8 @@ namespace MWGui
             window->setCoord(x, active ? y : viewSize.height + 1, width, height);
             if (active)
             {
-                fitGlobalMapToView();
+                if (!mGlobalMapZoomed)
+                    fitGlobalMapToView();
                 layoutControllerGuide();
                 drawControllerTabs();
             }

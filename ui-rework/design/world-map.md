@@ -23,7 +23,9 @@ Each explored cell now also keeps its local map picture at full size, 256 by 256
   screen (`WorldMapTile::textureSize`, from 32 to 256), so zooming out doesn't load more pixels than it shows. Until a
   size loads, a tile keeps the one it had.
 - **Zoom.** The World tab zooms in until a cell is 256 pixels across, the local map's detail. Town markers stop growing
-  at 24 pixels.
+  at 24 pixels. With controller menus, the World tab shows the whole map until the player zooms it. After that, it
+  keeps their zoom whenever the map shows again, until the game quits. While the player moves, the map stays centred
+  on them, as it always has.
 - **Panning.** With controller menus, the right stick pans the World tab, as it does the local map. At full tilt, the
   view crosses most of its width in a second, at any zoom. Before, only a mouse or a finger could move it, so a
   gamepad could only see the area around the player.

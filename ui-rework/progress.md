@@ -551,3 +551,7 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
 - The World tab's quest markers were small, and hard to tap on a phone. They had a fixed size of 16 pixels, while the
   Local tab's grow with the screen's height. Now they are as large as the Local tab's, 27 pixels on the Deck rather
   than 16, and the World tab's tap reach grows with the screen's height too, as the Local tab's does.
+- The World tab keeps the player's zoom. With controller menus, it fitted the whole map to the screen every time the
+  map showed, including after switching to another menu and back. Now it does that only until the player zooms, with
+  the d-pad, the mouse wheel or a pinch. The `controller-map` scenario zooms in, switches to the inventory and back,
+  and closes and reopens the menus, checking the map's width each time with a new `expect-size` check.
