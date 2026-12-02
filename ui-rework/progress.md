@@ -548,3 +548,6 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   it. The `stats-quests` scenario moves through the questlines with the d-pad, and now passes at 4:3 too.
 - The Stats screen's Quests tile no longer shows how many quests the game has, such as "66 / 442", so it doesn't spoil
   the number. It shows the percentage and the bar. Selecting the tile still shows the count in the details.
+- The World tab's quest markers were small, and hard to tap on a phone. They had a fixed size of 16 pixels, while the
+  Local tab's grow with the screen's height. Now they are as large as the Local tab's, 27 pixels on the Deck rather
+  than 16, and the World tab's tap reach grows with the screen's height too, as the Local tab's does.

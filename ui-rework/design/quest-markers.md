@@ -100,6 +100,7 @@ The analysis runs on whatever content files are loaded, when the game starts, so
 - The route goes from the player's cell to the target's cell through the fewest doors. All exterior cells count as one connected place.
 - Outdoors, a marker for an indoor target goes on the door the route uses. Indoors, it goes on the door out.
 - On the world map, an indoor target shows at the exterior door of its route.
+- On the world map, a quest marker is as large as on the Local tab, and grows with the screen's height, so it is easy to see and to tap on a phone.
 - Some places can't be reached by a door, such as Mournhold, which Asciene Rane in Ebonheart's Grand Council Chambers teleports the player to. A target there gets its map marker but no door. Solstheim is part of the same exterior, so it's reachable, though the route ignores boats. Travel services can come later.
 
 ## 3. What the player sees
