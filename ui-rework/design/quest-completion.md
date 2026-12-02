@@ -8,7 +8,9 @@ something new.
 ## The next quest
 
 Pointing at a questline's row, or tapping it, highlights the row and shows its next quest below the rows, in place of
-the note on how the percentage counts. It is someone who would give one of the questline's quests that the player
+the note on how the percentage counts. With a gamepad, moving right from the Quests tile, or pressing A on it, moves
+into the rows. Up and down move through them, and left goes back to the tiles. A d-pad hint at the right of the
+breakdown's title says so, as the bottom of the panel has no room for it. It is someone who would give one of the questline's quests that the player
 hasn't started, if the player talked to them now: the quest's name, "Talk to" the person, and where they are. The check
 is the one a new quest's marker uses, so it allows for the player's rank and the topics they know, but it looks
 anywhere rather than only nearby. Of several, the nearest to the player shows, measured across the ground outdoors.
@@ -16,8 +18,7 @@ Without one, it says that no one would give one now, or that the player has star
 `MWGui::QuestMarkers::findQuestGiver`, and it is found once each time the screen opens.
 
 Some next quests are surprising, as the content allows them. For example, a few quests begin when the player meets
-someone partway through, such as the Flame Atronach's riddle in Mount Kand starting the Temple's pilgrimage there. A
-gamepad can't point at the rows yet.
+someone partway through, such as the Flame Atronach's riddle in Mount Kand starting the Temple's pilgrimage there.
 
 ## What counts
 

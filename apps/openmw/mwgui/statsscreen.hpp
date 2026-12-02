@@ -81,9 +81,14 @@ namespace MWGui
         // The Character tab's tiles, where the last redraw put them, for moving between them with the d-pad.
         std::vector<std::pair<Info, MyGUI::IntCoord>> mTiles;
 
-        // The questline in the quest completion's breakdown that the pointer is on, which shows someone who would give
-        // one of its quests now.
+        // The questline in the quest completion's breakdown that the pointer or the d-pad is on, which shows someone
+        // who would give one of its quests now.
         std::optional<std::size_t> mPointedQuestLine;
+        // Whether the d-pad moves through the breakdown's questlines rather than the tiles. The player moves right from
+        // the Quests tile into them, or presses A on it, and moves left to go back.
+        bool mQuestLinesFocused = false;
+        // How many questlines the breakdown showed when it was last drawn.
+        std::size_t mQuestLineCount = 0;
         // Someone who would give a questline's quest now, by the questline's key, found once each time the screen
         // opens, since looking takes a moment.
         struct NextQuest
@@ -124,6 +129,7 @@ namespace MWGui
         void focusTileWithPointer(int tile);
         void move(int dx, int dy);
         void moveOnTiles(int dx, int dy);
+        void focusQuestLines(bool focused);
         void changeTab(int delta);
         void nextGroup();
     };

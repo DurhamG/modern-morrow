@@ -1,7 +1,7 @@
 # The Stats screen's quest completion. The Quests tile beside the level shows the percentage of the quests finished,
 # and selecting it lists each questline's. Of the Great Houses, only one counts: the largest, Redoran, until the
 # player starts another's quests. Fargoth's ring is finished, and the main quest has begun. Pointing at a
-# questline shows where its next quest is.
+# questline, or moving to it with the d-pad, shows where its next quest is.
 launch --start "Seyda Neen" --set "GUI.controller menus=true"
 console "command=journal ms_fargothring 100"
 console "command=journal a1_1_findspymaster 1"
@@ -24,13 +24,31 @@ expect-text "0 / 26"
 expect-text "1 / 75"
 expect-no-text "House Telvanni"
 shot quests
+# The d-pad moves right from the Quests tile into the questlines, and up and down through them, each showing its next
+# quest. Moving left goes back to the tiles.
+pad button=dpright
+wait frames=10
+expect-text "Next quest:  Main Quest"
+expect-text "Talk to"
+pad button=dpdown
+wait frames=10
+expect-text "Next quest:  Tribunal"
+shot pad-next-quest
+pad button=dpleft
+wait frames=10
+expect-no-text "Next quest:"
+expect-text "0% complete"
 # Pointing at a questline's row shows someone who would give one of its quests now, below the rows. The first move of
 # the mouse after the gamepad only brings the pointer back.
 mouse action=move x=900 y=240
 wait frames=10
-mouse action=move x=900 y=232
+mouse action=move x=900 y=225
 wait frames=10
 expect-text "Next quest:  Main Quest"
+# The d-pad carries on from the row the pointer is on.
+pad button=dpdown
+wait frames=10
+expect-text "Next quest:  Tribunal"
 expect-text "Talk to"
 shot next-quest
 # Starting a Telvanni quest makes Telvanni the house that counts.

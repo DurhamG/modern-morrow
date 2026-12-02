@@ -236,6 +236,8 @@ namespace MWGui
     {
         mTab = Tab::Character;
         mTileFocus = 0;
+        mPointedQuestLine.reset();
+        mQuestLinesFocused = false;
         mSkillList.reset();
         mFactionList.reset();
         mTiles.clear();
@@ -248,6 +250,7 @@ namespace MWGui
         // The quests can have moved on since the screen last showed.
         mNextQuests.clear();
         mPointedQuestLine.reset();
+        mQuestLinesFocused = false;
         mShownState = currentState();
         redraw();
     }
@@ -318,6 +321,14 @@ namespace MWGui
         {
             case SDL_CONTROLLER_BUTTON_B:
                 winMgr->exitCurrentGuiMode();
+                break;
+            case SDL_CONTROLLER_BUTTON_A:
+                if (mTab == Tab::Character && !mQuestLinesFocused && !mTiles.empty()
+                    && mTiles[mTileFocus].first.mKind == Info::Kind::Quests)
+                {
+                    focusQuestLines(true);
+                    redraw();
+                }
                 break;
             case SDL_CONTROLLER_BUTTON_Y:
                 nextGroup();
@@ -413,9 +424,10 @@ namespace MWGui
 
     void StatsScreen::focusTileWithPointer(int tile)
     {
-        if (mTab != Tab::Character || mTileFocus == tile)
+        if (mTab != Tab::Character || (mTileFocus == tile && !mQuestLinesFocused))
             return;
         mTileFocus = tile;
+        focusQuestLines(false);
         redraw();
     }
 
@@ -465,13 +477,14 @@ namespace MWGui
 
         mTileFocus = std::clamp(mTileFocus, 0, static_cast<int>(mTiles.size()) - 1);
         if (mTiles[mTileFocus].first.mKind != Kind::Quests)
-            mPointedQuestLine.reset();
+            focusQuestLines(false);
         for (std::size_t i = 0; i < mTiles.size(); ++i)
         {
             const MyGUI::IntCoord& coord = mTiles[i].second;
             drawTile(
                 coord.left, coord.top, coord.width, coord.height, mTiles[i].first, static_cast<int>(i) == mTileFocus);
-            // Pointing at a tile or clicking it selects it, to show its details. A does nothing more here.
+            // Pointing at a tile or clicking it selects it, to show its details. A does nothing more here, except on
+            // the Quests tile, where it moves into the breakdown's questlines.
             const int tile = static_cast<int>(i);
             const auto select = [this, tile] { focusTileWithPointer(tile); };
             addPointerTarget(mContent, coord.left, coord.top, coord.width, coord.height, select, select);
@@ -910,13 +923,27 @@ namespace MWGui
             case Kind::Quests:
             {
                 const QuestCompletion::Result completion = questCompletion();
+                mQuestLineCount = completion.mLines.size();
+                if (mPointedQuestLine.has_value() && *mPointedQuestLine >= mQuestLineCount)
+                    focusQuestLines(false);
                 title(std::to_string(QuestCompletion::percent(completion.mFinished, completion.mTotal)) + "% "
                         + "#{Interface:StatsQuestsComplete}",
                     std::to_string(completion.mFinished) + " / " + std::to_string(completion.mTotal) + "  "
                         + "#{Interface:StatsQuestsFinished}",
                     {});
-                // Each questline's finished quests, in smaller rows than the other details, so all of them fit. Pointing
-                // at a row, or tapping it, shows someone who would give one of its quests now.
+                // The hint that the d-pad moves right into the questlines goes at the right of the title, as the
+                // bottom of the panel has no room for it below the rows.
+                if (!mQuestLinesFocused)
+                {
+                    const MyGUI::TextBox* hint
+                        = addText(mContent, innerX, y + 14, innerW, 34, "#{Interface:StatsNextQuest}", sFontNormal,
+                            sBrightColour, MyGUI::Align::Right | MyGUI::Align::VCenter);
+                    addGlyph(mContent, innerX + innerW - hint->getTextSize().width - 34, y + 18, 26,
+                        SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+                }
+                // Each questline's finished quests, in smaller rows than the other details, so all of them fit.
+                // Pointing at a row, tapping it, or moving to it with the d-pad shows someone who would give one of its
+                // quests now.
                 int pointedRowY = -1;
                 for (std::size_t i = 0; i < completion.mLines.size(); ++i)
                 {
@@ -934,9 +961,10 @@ namespace MWGui
                         line.mFinished == line.mTotal ? sNewColour : sBrightColour,
                         MyGUI::Align::Right | MyGUI::Align::VCenter);
                     const auto point = [this, i] {
-                        if (mPointedQuestLine == i)
+                        if (mPointedQuestLine == i && mQuestLinesFocused)
                             return;
                         mPointedQuestLine = i;
+                        mQuestLinesFocused = true;
                         redraw();
                     };
                     addPointerTarget(mContent, innerX - 6, ty, innerW + 12, 24, point, point);
@@ -945,7 +973,7 @@ namespace MWGui
                 ty += 8;
                 // Below the rows: someone who would give the pointed questline's next quest, or else how the
                 // percentage counts.
-                if (pointedRowY < 0 || *mPointedQuestLine >= completion.mLines.size())
+                if (pointedRowY < 0)
                 {
                     ty = drawParagraph(innerX, ty, innerW, "#{Interface:StatsQuestsHelp}", sFontSmall, sTextColour);
                     break;
@@ -1143,8 +1171,23 @@ namespace MWGui
 
     void StatsScreen::move(int dx, int dy)
     {
-        if (mTab == Tab::Character)
+        if (mTab == Tab::Character && mQuestLinesFocused)
+        {
+            if (dx < 0)
+                focusQuestLines(false);
+            else if (dy != 0 && mQuestLineCount > 0)
+                mPointedQuestLine = static_cast<std::size_t>(std::clamp(
+                    static_cast<int>(mPointedQuestLine.value_or(0)) + dy, 0, static_cast<int>(mQuestLineCount) - 1));
+        }
+        else if (mTab == Tab::Character)
+        {
+            const int before = mTileFocus;
             moveOnTiles(dx, dy);
+            // The Quests tile is at the right of the tiles, so moving right from it goes into its breakdown.
+            if (dx > 0 && mTileFocus == before && !mTiles.empty()
+                && mTiles[mTileFocus].first.mKind == Info::Kind::Quests)
+                focusQuestLines(true);
+        }
         else if (dy != 0)
         {
             const int count = static_cast<int>(listEntries().size());
@@ -1186,8 +1229,18 @@ namespace MWGui
         }
     }
 
+    void StatsScreen::focusQuestLines(bool focused)
+    {
+        mQuestLinesFocused = focused;
+        if (!focused)
+            mPointedQuestLine.reset();
+        else if (!mPointedQuestLine.has_value())
+            mPointedQuestLine = 0;
+    }
+
     void StatsScreen::changeTab(int delta)
     {
+        focusQuestLines(false);
         mTab = static_cast<Tab>((static_cast<int>(mTab) + delta + sTabCount) % sTabCount);
         redraw();
     }
