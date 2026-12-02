@@ -994,6 +994,24 @@ def check_line(connection, words, timeout, log=None):
         if command == "expect-no-name" and found:
             return f"a visible {found[0]['type']} is named {words[1]!r}"
         return None
+    if command == "expect-size":
+        limits = {}
+        for word in words[2:]:
+            key, _, value = word.partition("=")
+            if key not in ("min-width", "max-width") or not value.isdigit():
+                raise HarnessError(f"expect-size takes min-width=N and max-width=N, got {word!r}")
+            limits[key] = int(value)
+        if len(words) < 3:
+            raise HarnessError("expect-size takes a name, then min-width=N, max-width=N or both")
+        found = widgets_with_name(request(cmd="ui"), words[1])
+        if not found:
+            return f"no visible widget is named {words[1]!r}"
+        width = found[0]["rect"][2]
+        if width < limits.get("min-width", width):
+            return f"{words[1]} is {width} pixels wide, less than {limits['min-width']}"
+        if width > limits.get("max-width", width):
+            return f"{words[1]} is {width} pixels wide, more than {limits['max-width']}"
+        return None
     if command == "expect-focus":
         need(1)
         focus = request(cmd="ui").get("keyFocus")
