@@ -49,8 +49,9 @@ namespace
     constexpr int cellSize = Constants::CellSizeInUnits;
     constexpr float speed = 1.08f; // the zoom speed, it should be greater than 1
 
-    // How far from a marker a tap or a held finger finds it, about a fingertip's half width: on the 3D view, in its
-    // canvas units, and on the global map, in its own.
+    // How far from a marker a tap or a held finger finds it, about a fingertip's half width, in pixels of a screen 720
+    // pixels high, on the 3D view and on the global map. Both grow with the screen, as a fingertip covers more pixels
+    // of a taller one.
     constexpr int sMap3DTapReach = 22;
     constexpr int sGlobalMapTapReach = 18;
 
@@ -1197,7 +1198,8 @@ namespace MWGui
         {
             for (const QuestMarkers::Marker& quest : quests->getMapWorldMarkers())
             {
-                const int size = questMarkerSize(quest);
+                // As large as on the Local tab, growing with the screen, so they are easy to see and to tap.
+                const int size = getMap3DMarkerSize(questMarkerSize(quest) * 3 / 2);
                 MyGUI::ImageBox* pin = mGlobalMap->createWidget<MyGUI::ImageBox>(
                     "ImageBox", MyGUI::IntCoord(0, 0, size, size), MyGUI::Align::Default, "GlobalMapQuestMarker");
                 pin->setImageTexture(questMarkerTexture(quest));
@@ -1354,7 +1356,8 @@ namespace MWGui
             return false;
 
         // The quest marker nearest the tap within reach, or else the town or pin with a note nearest it.
-        int nearest = sGlobalMapTapReach * sGlobalMapTapReach + 1;
+        const int reach = getMap3DMarkerSize(sGlobalMapTapReach);
+        int nearest = reach * reach + 1;
         const MyGUI::Widget* found = nullptr;
         std::string name;
         const auto consider = [&](const MyGUI::Widget* widget, std::string_view text) {
@@ -1453,7 +1456,7 @@ namespace MWGui
         hideGlobalMapLabel();
 
         // A pin under the finger goes, asking first when it has a note, as on the local map.
-        constexpr int reach = sGlobalMapTapReach;
+        const int reach = getMap3DMarkerSize(sGlobalMapTapReach);
         for (const GlobalMapPin& pin : mGlobalMapPins)
         {
             if (!pin.mPin.has_value() || !pin.mWidget->getVisible())
