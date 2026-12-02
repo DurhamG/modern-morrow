@@ -567,11 +567,10 @@ namespace MWGui
                 addText(mContent, x + 14, y + 26, 100, 36,
                     std::to_string(QuestCompletion::percent(completion.mFinished, completion.mTotal)) + "%", sFontTitle,
                     nameColour);
+                // The tile leaves out the count of quests, so it doesn't tell the player how many the game has. The
+                // details show it.
                 const int barX = x + 104;
                 const int barW = w - 104 - 16;
-                addText(mContent, barX, y + 10, barW, 24,
-                    std::to_string(completion.mFinished) + " / " + std::to_string(completion.mTotal), sFontSmall,
-                    sTextColour);
                 drawBar(barX, y + 40, barW, 10,
                     completion.mTotal > 0 ? static_cast<float>(completion.mFinished) / completion.mTotal : 0.f,
                     sAccentColour);

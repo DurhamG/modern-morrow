@@ -1,9 +1,9 @@
 # Quest completion on the Stats screen
 
 The Character tab of the Stats screen has a Quests tile beside the level. It shows the percentage of the game's quests
-the player has finished, with a bar and the count, such as "66 / 442". Selecting the tile lists each questline's count
-in the details panel, such as "House Redoran 6 / 38", with a questline the player has finished in the colour of
-something new.
+the player has finished, with a bar. The tile leaves out the number of quests, so it doesn't tell the player how many
+the game has. Selecting the tile shows the count, such as "66 / 442", and lists each questline's count in the details
+panel, such as "House Redoran 6 / 38", with a questline the player has finished in the colour of something new.
 
 ## The next quest
 

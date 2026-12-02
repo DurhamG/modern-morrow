@@ -13,12 +13,14 @@ wait frames=10
 pad axis=righttrigger value=1 hold=5
 wait frames=20
 expect-text "Quests"
-expect-text "1 / 441"
+# The tile leaves out the count of quests, so it doesn't tell how many the game has. The details show it.
+expect-no-text "441"
 pad button=dpdown
 wait frames=5
 pad button=dpright
 wait frames=10
 expect-text "0% complete"
+expect-text "1 / 441"
 expect-order "Main Quest" "Tribunal" "House Redoran" "Miscellaneous"
 expect-text "0 / 26"
 expect-text "1 / 75"
