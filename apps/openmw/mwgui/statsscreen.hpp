@@ -2,6 +2,8 @@
 #define MWGUI_STATSSCREEN_H
 
 #include <array>
+#include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -78,6 +80,20 @@ namespace MWGui
 
         // The Character tab's tiles, where the last redraw put them, for moving between them with the d-pad.
         std::vector<std::pair<Info, MyGUI::IntCoord>> mTiles;
+
+        // The questline in the quest completion's breakdown that the pointer is on, which shows someone who would give
+        // one of its quests now.
+        std::optional<std::size_t> mPointedQuestLine;
+        // Someone who would give a questline's quest now, by the questline's key, found once each time the screen
+        // opens, since looking takes a moment.
+        struct NextQuest
+        {
+            std::string mQuest;
+            std::string mPerson;
+            std::string mPlace;
+        };
+        std::map<std::string, std::optional<NextQuest>> mNextQuests;
+        const std::optional<NextQuest>& nextQuest(const std::string& line, const std::vector<std::string>& notStarted);
 
         // A summary of what the screen last showed, to tell when it needs to redraw.
         std::string mShownState;

@@ -48,6 +48,9 @@ namespace MWGui::QuestCompletion
         std::string mKey;
         int mFinished = 0;
         int mTotal = 0;
+        /// The IDs of the quests that count and that the player hasn't started, for finding someone who would start
+        /// one.
+        std::vector<std::string> mNotStarted;
     };
 
     struct Result

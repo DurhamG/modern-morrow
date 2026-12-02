@@ -33,6 +33,7 @@
 #include "../mwworld/player.hpp"
 
 #include "questcompletion.hpp"
+#include "questmarkers.hpp"
 
 namespace MWGui
 {
@@ -244,8 +245,41 @@ namespace MWGui
     void StatsScreen::onOpen()
     {
         mHeldDirection.reset();
+        // The quests can have moved on since the screen last showed.
+        mNextQuests.clear();
+        mPointedQuestLine.reset();
         mShownState = currentState();
         redraw();
+    }
+
+    const std::optional<StatsScreen::NextQuest>& StatsScreen::nextQuest(
+        const std::string& line, const std::vector<std::string>& notStarted)
+    {
+        const auto known = mNextQuests.find(line);
+        if (known != mNextQuests.end())
+            return known->second;
+        std::optional<NextQuest> next;
+        QuestMarkers* markers = MWBase::Environment::get().getWindowManager()->getQuestMarkers();
+        if (markers != nullptr && !notStarted.empty())
+        {
+            std::set<ESM::RefId> quests;
+            for (const std::string& id : notStarted)
+                quests.insert(ESM::RefId::stringRefId(id));
+            if (const std::optional<QuestMarkers::QuestGiver> giver = markers->findQuestGiver(quests))
+            {
+                NextQuest found;
+                if (const ESM::Dialogue* dialogue = store().get<ESM::Dialogue>().search(giver->mQuest))
+                    for (const ESM::DialInfo& info : dialogue->mInfo)
+                        if (info.mQuestStatus == ESM::DialInfo::QS_Name)
+                            found.mQuest = info.mResponse;
+                if (found.mQuest.empty())
+                    found.mQuest = giver->mQuest.toDebugString();
+                found.mPerson = giver->mPerson.getClass().getName(giver->mPerson);
+                found.mPlace = MWBase::Environment::get().getWorld()->getCellName(giver->mPerson.getCell());
+                next = std::move(found);
+            }
+        }
+        return mNextQuests.emplace(line, std::move(next)).first->second;
     }
 
     void StatsScreen::onFrame(float duration)
@@ -430,6 +464,8 @@ namespace MWGui
         row(std::vector<Info>(attributes.begin() + half, attributes.end()), 84);
 
         mTileFocus = std::clamp(mTileFocus, 0, static_cast<int>(mTiles.size()) - 1);
+        if (mTiles[mTileFocus].first.mKind != Kind::Quests)
+            mPointedQuestLine.reset();
         for (std::size_t i = 0; i < mTiles.size(); ++i)
         {
             const MyGUI::IntCoord& coord = mTiles[i].second;
@@ -879,9 +915,17 @@ namespace MWGui
                     std::to_string(completion.mFinished) + " / " + std::to_string(completion.mTotal) + "  "
                         + "#{Interface:StatsQuestsFinished}",
                     {});
-                // Each questline's finished quests, in smaller rows than the other details, so all of them fit.
-                for (const QuestCompletion::Line& line : completion.mLines)
+                // Each questline's finished quests, in smaller rows than the other details, so all of them fit. Pointing
+                // at a row, or tapping it, shows someone who would give one of its quests now.
+                int pointedRowY = -1;
+                for (std::size_t i = 0; i < completion.mLines.size(); ++i)
                 {
+                    const QuestCompletion::Line& line = completion.mLines[i];
+                    if (mPointedQuestLine == i)
+                    {
+                        addRect(mContent, innerX - 6, ty, innerW + 12, 24, sAccentColour, 0.16f);
+                        pointedRowY = ty;
+                    }
                     const std::string name
                         = "#{Interface:" + (line.mKey.empty() ? std::string("QuestLineOther") : line.mKey) + "}";
                     addText(mContent, innerX, ty, innerW, 24, name, sFontSmall, sTextColour);
@@ -889,10 +933,45 @@ namespace MWGui
                         std::to_string(line.mFinished) + " / " + std::to_string(line.mTotal), sFontSmall,
                         line.mFinished == line.mTotal ? sNewColour : sBrightColour,
                         MyGUI::Align::Right | MyGUI::Align::VCenter);
+                    const auto point = [this, i] {
+                        if (mPointedQuestLine == i)
+                            return;
+                        mPointedQuestLine = i;
+                        redraw();
+                    };
+                    addPointerTarget(mContent, innerX - 6, ty, innerW + 12, 24, point, point);
                     ty += 24;
                 }
                 ty += 8;
-                ty = drawParagraph(innerX, ty, innerW, "#{Interface:StatsQuestsHelp}", sFontSmall, sTextColour);
+                // Below the rows: someone who would give the pointed questline's next quest, or else how the
+                // percentage counts.
+                if (pointedRowY < 0 || *mPointedQuestLine >= completion.mLines.size())
+                {
+                    ty = drawParagraph(innerX, ty, innerW, "#{Interface:StatsQuestsHelp}", sFontSmall, sTextColour);
+                    break;
+                }
+                const QuestCompletion::Line& line = completion.mLines[*mPointedQuestLine];
+                const std::string lineName
+                    = "#{Interface:" + (line.mKey.empty() ? std::string("QuestLineOther") : line.mKey) + "}";
+                addText(mContent, innerX, ty, innerW, 22, "#{Interface:StatsNextQuest}:  " + lineName, sFontSmall,
+                    sDimColour);
+                ty += 24;
+                const std::optional<NextQuest>& next = nextQuest(line.mKey, line.mNotStarted);
+                if (next.has_value())
+                {
+                    addText(mContent, innerX, ty, innerW, 26, escaped(next->mQuest), sFontNormal, sBrightColour);
+                    ty += 28;
+                    addText(mContent, innerX, ty, innerW, 22, "#{Interface:QuestTalk} " + escaped(next->mPerson),
+                        sFontSmall, sTextColour);
+                    ty += 22;
+                    addText(mContent, innerX, ty, innerW, 22, escaped(next->mPlace), sFontSmall, sDimColour);
+                    ty += 22;
+                }
+                else
+                    ty = drawParagraph(innerX, ty, innerW,
+                        line.mNotStarted.empty() ? "#{Interface:StatsQuestsAllStarted}"
+                                                 : "#{Interface:StatsQuestsNoneNow}",
+                        sFontSmall, sTextColour);
                 break;
             }
             case Kind::Health:
