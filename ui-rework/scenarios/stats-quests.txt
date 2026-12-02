@@ -1,0 +1,43 @@
+# The Stats screen's quest completion. The Quests tile beside the level shows the percentage of the quests finished,
+# and selecting it lists each questline's. Of the Great Houses, only one counts: the largest, Redoran, until the
+# player starts another's quests. Fargoth's ring is finished, and the main quest has begun.
+launch --start "Seyda Neen" --set "GUI.controller menus=true"
+console "command=journal ms_fargothring 100"
+console "command=journal a1_1_findspymaster 1"
+wait frames=30
+pad button=b
+wait frames=10
+pad axis=righttrigger value=1 hold=5
+wait frames=10
+pad axis=righttrigger value=1 hold=5
+wait frames=20
+expect-text "Quests"
+expect-text "1 / 441"
+pad button=dpdown
+wait frames=5
+pad button=dpright
+wait frames=10
+expect-text "0% complete"
+expect-order "Main Quest" "Tribunal" "House Redoran" "Miscellaneous"
+expect-text "0 / 26"
+expect-text "1 / 75"
+expect-no-text "House Telvanni"
+shot quests
+# Starting a Telvanni quest makes Telvanni the house that counts.
+pad button=b
+wait frames=10
+console "command=journal ht_theranaclothes 10"
+wait frames=30
+pad button=b
+wait frames=10
+pad axis=righttrigger value=1 hold=5
+wait frames=10
+pad axis=righttrigger value=1 hold=5
+wait frames=20
+pad button=dpdown
+wait frames=5
+pad button=dpright
+wait frames=10
+expect-text "House Telvanni"
+expect-no-text "House Redoran"
+shot telvanni

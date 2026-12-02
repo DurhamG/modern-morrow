@@ -56,6 +56,7 @@ namespace MWGui
                 Reputation,
                 Bounty,
                 Faction,
+                Quests,
             };
             Kind mKind = Kind::Level;
             // The attribute, skill or faction
