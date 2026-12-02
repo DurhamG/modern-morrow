@@ -546,3 +546,5 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   pressing A on it, moves into the breakdown's questlines. Up and down then move through them, and left goes back to
   the tiles. A d-pad hint at the right of the breakdown's title says so, as the bottom of the panel has no room for
   it. The `stats-quests` scenario moves through the questlines with the d-pad, and now passes at 4:3 too.
+- The Stats screen's Quests tile no longer shows how many quests the game has, such as "66 / 442", so it doesn't spoil
+  the number. It shows the percentage and the bar. Selecting the tile still shows the count in the details.
