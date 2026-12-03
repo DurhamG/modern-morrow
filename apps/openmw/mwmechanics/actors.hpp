@@ -3,9 +3,12 @@
 
 #include <list>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
+
+#include <osg/Vec2f>
 
 #include "actor.hpp"
 
@@ -190,6 +193,14 @@ namespace MWMechanics
         void purgeSpellEffects(ESM::RefNum creature) const;
 
         void predictAndAvoidCollisions(float duration) const;
+
+        /// Lets the player past the actors they walk into: the player's side is walked through, someone standing or
+        /// wandering steps aside, and the player slips past anyone without room to. See MakeWay.
+        void makeWayForPlayer(float duration);
+        /// Where an actor at pos could step aside to, out of the way of the player walking along heading, or nothing
+        /// when there is no room.
+        std::optional<osg::Vec3f> findMakeWaySpot(const MWWorld::Ptr& ptr, const osg::Vec3f& pos, float radius,
+            osg::Vec2f playerPos, osg::Vec2f heading, float playerRadius) const;
 
         /** Start combat between two actors
             @Notes: If againstPlayer = true then actor2 should be the Player.

@@ -479,6 +479,18 @@ Game Settings
    Standing NPCs give way to moving ones. Works only if 'NPCs avoid collisions' is enabled.
 
 .. omw-setting::
+   :title: NPCs make way for player
+   :type: boolean
+   :range: true, false
+   :default: true
+
+   Lets the player past actors who block the way.
+   The player walks through their own followers and summoned creatures.
+   When the player keeps walking into someone who stands in one place or wanders about, they step aside, and someone who stands in one place walks back once the player is a few metres away.
+   When there is no room for them to step aside, or they can't, the player slips past them.
+   Someone fighting or chasing the player stays in the way.
+
+.. omw-setting::
    :title: swim upward correction
    :type: boolean
    :range: true, false

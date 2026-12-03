@@ -7,6 +7,9 @@
 #include <components/esm3/esmwriter.hpp>
 
 #include <components/debug/debuglog.hpp>
+#include <components/detournavigator/agentbounds.hpp>
+#include <components/detournavigator/flags.hpp>
+#include <components/detournavigator/navigatorutils.hpp>
 #include <components/misc/mathutil.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/rng.hpp>
@@ -47,12 +50,14 @@
 #include "aicombataction.hpp"
 #include "aifollow.hpp"
 #include "aipursue.hpp"
+#include "aitravel.hpp"
 #include "aiwander.hpp"
 #include "attacktype.hpp"
 #include "character.hpp"
 #include "combat.hpp"
 #include "creaturestats.hpp"
 #include "greetingstate.hpp"
+#include "makeway.hpp"
 #include "movement.hpp"
 #include "npcstats.hpp"
 #include "steering.hpp"
@@ -1520,6 +1525,146 @@ namespace MWMechanics
         }
     }
 
+    void Actors::makeWayForPlayer(float duration)
+    {
+        MWBase::World& world = *MWBase::Environment::get().getWorld();
+        const MWWorld::Ptr player = getPlayer();
+        const bool enabled = Settings::game().mNPCsMakeWay && !player.isEmpty();
+        const bool aiActive = MWBase::Environment::get().getMechanicsManager()->isAIActive();
+
+        osg::Vec3f playerPos;
+        osg::Vec2f heading;
+        float playerRadius = 0.f;
+        std::set<MWWorld::Ptr> playersSide;
+        if (enabled)
+        {
+            playerPos = player.getRefData().getPosition().asVec3();
+            playerRadius = world.getHalfExtents(player).x();
+            // Where the player is trying to move, from the controls, turned from the player's facing to the world's.
+            const Movement& movement = player.getClass().getMovementSettings(player);
+            const float yaw = player.getRefData().getPosition().rot[2];
+            const osg::Vec2f forward(std::sin(yaw), std::cos(yaw));
+            const osg::Vec2f right(std::cos(yaw), -std::sin(yaw));
+            heading = right * movement.mPosition[0] + forward * movement.mPosition[1];
+            getActorsSidingWith(player, playersSide);
+        }
+
+        for (Actor& actor : mActors)
+        {
+            if (actor.isInvalid())
+                continue;
+            const MWWorld::Ptr& ptr = actor.getPtr();
+            if (ptr == player)
+                continue;
+            MakeWayState& state = actor.getMakeWay();
+            CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
+            bool passes = false;
+            if (!enabled || stats.isDead())
+            {
+                state.mPushedTime = 0.f;
+                state.mSteppingTime = 0.f;
+                state.mPlayerSlipsPast = false;
+            }
+            else if (playersSide.contains(ptr))
+                passes = true;
+            else
+            {
+                const osg::Vec3f pos = ptr.getRefData().getPosition().asVec3();
+                const osg::Vec3f halfExtents = world.getHalfExtents(ptr);
+                const osg::Vec2f playerPos2(playerPos.x(), playerPos.y());
+                const osg::Vec2f pos2(pos.x(), pos.y());
+                const bool level = std::abs(pos.z() - playerPos.z()) < halfExtents.z() * 2;
+                const bool walkingInto
+                    = level && MakeWay::isWalkingInto(playerPos2, heading, playerRadius, pos2, halfExtents.x());
+                state.mPushedTime = walkingInto ? state.mPushedTime + duration : 0.f;
+
+                AiSequence& seq = stats.getAiSequence();
+                const AiPackageTypeId active = seq.isEmpty() ? AiPackageTypeId::None : seq.getTypeId();
+                const bool stepping = active == AiPackageTypeId::InternalTravel;
+                const bool stands = seq.isEmpty()
+                    || (active == AiPackageTypeId::Wander
+                        && static_cast<const AiWander&>(seq.getActivePackage()).isStationary());
+                MakeWay::Actor info;
+                info.mFighting = seq.isInCombat() || active == AiPackageTypeId::Pursue;
+                info.mStandsOrWanders = stands || active == AiPackageTypeId::Wander || stepping;
+                info.mCanWalk = isConscious(ptr) && !stats.isParalyzed() && ptr.getClass().getMaxSpeed(ptr) > 0
+                    && !ptr.getClass().isPureWaterCreature(ptr);
+                const MakeWay::Response response = MakeWay::respond(info);
+
+                if (!walkingInto && MakeWay::areApart(playerPos2, playerRadius, pos2, halfExtents.x()))
+                {
+                    state.mPlayerSlipsPast = false;
+                    state.mStepped = false;
+                }
+
+                state.mSteppingTime = walkingInto && stepping ? state.mSteppingTime + duration : 0.f;
+                if (walkingInto && response == MakeWay::Response::PassThrough
+                    && state.mPushedTime >= MakeWay::sPushTime)
+                    state.mPlayerSlipsPast = true;
+                else if (walkingInto && response == MakeWay::Response::StepAside)
+                {
+                    // Someone still in the way after stepping aside, or taking too long to, is slipped past.
+                    if (state.mSteppingTime > MakeWay::sStepTime
+                        || (!stepping && state.mStepped && state.mPushedTime >= MakeWay::sPushTime))
+                        state.mPlayerSlipsPast = true;
+                    else if (!stepping && state.mPushedTime >= MakeWay::sPushTime && aiActive)
+                    {
+                        const std::optional<osg::Vec3f> spot
+                            = findMakeWaySpot(ptr, pos, halfExtents.x(), playerPos2, heading, playerRadius);
+                        if (spot.has_value())
+                        {
+                            if (stands && !state.mHome.has_value())
+                                state.mHome = pos;
+                            seq.stack(AiInternalTravel(spot->x(), spot->y(), spot->z()), ptr, false);
+                            state.mStepped = true;
+                        }
+                        else
+                            state.mPlayerSlipsPast = true;
+                        state.mPushedTime = 0.f;
+                    }
+                }
+
+                // Someone who stands in one place walks back to it once the player is far enough away.
+                if (state.mHome.has_value() && aiActive && !stepping && !info.mFighting
+                    && MakeWay::shouldReturn(osg::Vec2f(state.mHome->x(), state.mHome->y()), playerPos2))
+                {
+                    seq.stack(AiInternalTravel(state.mHome->x(), state.mHome->y(), state.mHome->z()), ptr, false);
+                    state.mHome.reset();
+                }
+                passes = state.mPlayerSlipsPast;
+            }
+            if (passes != state.mPassesPlayer)
+            {
+                world.setActorPassesPlayer(ptr, passes);
+                state.mPassesPlayer = passes;
+            }
+        }
+    }
+
+    std::optional<osg::Vec3f> Actors::findMakeWaySpot(const MWWorld::Ptr& ptr, const osg::Vec3f& pos, float radius,
+        osg::Vec2f playerPos, osg::Vec2f heading, float playerRadius) const
+    {
+        // The first spot beside them that they can walk straight to, with no one standing in it.
+        const MWBase::World& world = *MWBase::Environment::get().getWorld();
+        const DetourNavigator::Navigator* navigator = world.getNavigator();
+        if (navigator == nullptr)
+            return std::nullopt;
+        const DetourNavigator::AgentBounds bounds = world.getPathfindingAgentBounds(ptr);
+        for (const osg::Vec2f& side :
+            MakeWay::sideSpots(playerPos, heading, playerRadius, osg::Vec2f(pos.x(), pos.y()), radius))
+        {
+            const osg::Vec3f wanted(side.x(), side.y(), pos.z());
+            const std::optional<osg::Vec3f> reached
+                = DetourNavigator::raycast(*navigator, bounds, pos, wanted, DetourNavigator::Flag_walk);
+            if (!reached.has_value() || (osg::Vec2f(reached->x(), reached->y()) - side).length() > 8.f)
+                continue;
+            if (MWBase::Environment::get().getMechanicsManager()->isAnyActorInRange(*reached, radius))
+                continue;
+            return reached;
+        }
+        return std::nullopt;
+    }
+
     void Actors::update(float duration, bool paused)
     {
         if (!paused)
@@ -1676,6 +1821,7 @@ namespace MWMechanics
 
             if (Settings::game().mNPCsAvoidCollisions)
                 predictAndAvoidCollisions(duration);
+            makeWayForPlayer(duration);
 
             mTimerUpdateHeadTrack += duration;
             mTimerUpdateEquippedLight += duration;

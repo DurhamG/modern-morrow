@@ -65,6 +65,7 @@ namespace Settings
             makeMaxSanitizerFloat(0.01f) };
         SettingValue<bool> mNPCsAvoidCollisions{ mIndex, "Game", "NPCs avoid collisions" };
         SettingValue<bool> mNPCsGiveWay{ mIndex, "Game", "NPCs give way" };
+        SettingValue<bool> mNPCsMakeWay{ mIndex, "Game", "NPCs make way for player" };
         SettingValue<bool> mSwimUpwardCorrection{ mIndex, "Game", "swim upward correction" };
         SettingValue<float> mSwimUpwardCoef{ mIndex, "Game", "swim upward coef", makeClampSanitizerFloat(-1, 1) };
         SettingValue<bool> mTrainersTrainingSkillsBasedOnBaseSkill{ mIndex, "Game",
