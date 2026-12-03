@@ -1,0 +1,65 @@
+# With "NPCs make way for player" on, someone the player keeps walking into steps aside, and walks back once the player
+# is far enough away. The player walks through their own followers, and someone fighting them stays in the way. With
+# the setting off, someone standing in the way blocks the player. Each part puts Hrisskar Flat-Foot 100 units in front
+# of the player in Seyda Neen, gives him an AI package, and has the player walk into him for a few seconds.
+launch --start "Seyda Neen" --set "Game.NPCs make way for player=true"
+console "command=placeatpc \"hrisskar flat-foot\" 1 200 0"
+wait frames=10
+lua "code=local util = require('openmw.util'); local types = require('openmw.types'); local p = require('openmw.world').players[1]; for _, c in ipairs(p.cell:getAll(types.NPC)) do if c.recordId == 'hrisskar flat-foot' then _G.npc = c; c:teleport(p.cell, p.position + p.rotation:apply(util.vector3(0, 1, 0)) * 100, c.rotation) end end" context=global
+wait frames=10
+lua "code=_G.npc:sendEvent('StartAIPackage', {type='Wander', distance=0})" context=global
+wait frames=10
+lua "code=_G.npcStart = _G.npc.position; _G.playerStart = require('openmw.world').players[1].position" context=global
+# He stands in one place, so he steps aside, and the player walks on past him.
+key key=W action=down
+wait seconds=3
+key key=W action=up
+expect-lua "local p = require('openmw.world').players[1]; print((p.position - _G.playerStart):length() > 200)" true context=global
+# Once the player is far from where he stood, he walks back to it.
+key key=W action=down
+wait seconds=2
+key key=W action=up
+wait seconds=5
+expect-lua "print((_G.npc.position - _G.npcStart):length() < 50)" true context=global
+
+# A follower doesn't move, and the player walks through him.
+launch --start "Seyda Neen" --set "Game.NPCs make way for player=true"
+console "command=placeatpc \"hrisskar flat-foot\" 1 200 0"
+wait frames=10
+lua "code=local util = require('openmw.util'); local types = require('openmw.types'); local p = require('openmw.world').players[1]; for _, c in ipairs(p.cell:getAll(types.NPC)) do if c.recordId == 'hrisskar flat-foot' then _G.npc = c; c:teleport(p.cell, p.position + p.rotation:apply(util.vector3(0, 1, 0)) * 100, c.rotation) end end" context=global
+wait frames=10
+lua "code=_G.npc:sendEvent('StartAIPackage', {type='Follow', target=require('openmw.world').players[1]})" context=global
+wait frames=10
+lua "code=_G.npcStart = _G.npc.position; _G.playerStart = require('openmw.world').players[1].position" context=global
+key key=W action=down
+wait seconds=1.5
+key key=W action=up
+expect-lua "local p = require('openmw.world').players[1]; print((p.position - _G.playerStart):length() > 180 and (_G.npc.position - _G.npcStart):length() < 30)" true context=global
+
+# Someone fighting the player stays in the way.
+launch --start "Seyda Neen" --set "Game.NPCs make way for player=true"
+console "command=placeatpc \"hrisskar flat-foot\" 1 200 0"
+wait frames=10
+lua "code=local util = require('openmw.util'); local types = require('openmw.types'); local p = require('openmw.world').players[1]; for _, c in ipairs(p.cell:getAll(types.NPC)) do if c.recordId == 'hrisskar flat-foot' then _G.npc = c; c:teleport(p.cell, p.position + p.rotation:apply(util.vector3(0, 1, 0)) * 100, c.rotation) end end" context=global
+wait frames=10
+lua "code=_G.npc:sendEvent('StartAIPackage', {type='Combat', target=require('openmw.world').players[1]})" context=global
+wait frames=10
+lua "code=_G.playerStart = require('openmw.world').players[1].position" context=global
+key key=W action=down
+wait seconds=2
+key key=W action=up
+expect-lua "local p = require('openmw.world').players[1]; print((p.position - _G.playerStart):length() < 150)" true context=global
+
+# With the setting off, someone standing in the way blocks the player.
+launch --start "Seyda Neen" --set "Game.NPCs make way for player=false"
+console "command=placeatpc \"hrisskar flat-foot\" 1 200 0"
+wait frames=10
+lua "code=local util = require('openmw.util'); local types = require('openmw.types'); local p = require('openmw.world').players[1]; for _, c in ipairs(p.cell:getAll(types.NPC)) do if c.recordId == 'hrisskar flat-foot' then _G.npc = c; c:teleport(p.cell, p.position + p.rotation:apply(util.vector3(0, 1, 0)) * 100, c.rotation) end end" context=global
+wait frames=10
+lua "code=_G.npc:sendEvent('StartAIPackage', {type='Wander', distance=0})" context=global
+wait frames=10
+lua "code=_G.npcStart = _G.npc.position; _G.playerStart = require('openmw.world').players[1].position" context=global
+key key=W action=down
+wait seconds=3
+key key=W action=up
+expect-lua "local p = require('openmw.world').players[1]; print((p.position - _G.playerStart):length() < 150 and (_G.npc.position - _G.npcStart):length() < 30)" true context=global
