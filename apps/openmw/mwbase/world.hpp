@@ -428,6 +428,9 @@ namespace MWBase
 
         virtual void enableActorCollision(const MWWorld::Ptr& actor, bool enable) = 0;
 
+        /// Sets whether the actor and the player pass through each other, rather than bumping into each other.
+        virtual void setActorPassesPlayer(const MWWorld::Ptr& actor, bool passes) = 0;
+
         enum RestFlags
         {
             Rest_PlayerIsUnderwater = 1,

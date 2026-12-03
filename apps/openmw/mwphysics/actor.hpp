@@ -1,6 +1,7 @@
 #ifndef OPENMW_MWPHYSICS_ACTOR_H
 #define OPENMW_MWPHYSICS_ACTOR_H
 
+#include <atomic>
 #include <memory>
 #include <mutex>
 
@@ -148,6 +149,15 @@ namespace MWPhysics
 
         DetourNavigator::CollisionShapeType getCollisionShapeType() const { return mCollisionShapeType; }
 
+        /// Whether this actor and the player pass through each other, rather than bumping into each other, such as the
+        /// player's follower. Other actors still bump into it.
+        void setPassesPlayer(bool passes) { mPassesPlayer = passes; }
+        bool passesPlayer() const { return mPassesPlayer; }
+
+        /// Whether this actor is the player's. The simulation sets it each frame.
+        void setIsPlayer(bool isPlayer) { mIsPlayer = isPlayer; }
+        bool isPlayer() const { return mIsPlayer; }
+
     private:
         MWWorld::Ptr mStandingOnPtr;
         /// Removes then re-adds the collision object to the dynamics world
@@ -188,6 +198,9 @@ namespace MWPhysics
         bool mInternalCollisionMode;
         bool mExternalCollisionMode;
         bool mActive;
+        // The physics threads read these while the main thread sets them.
+        std::atomic<bool> mPassesPlayer = false;
+        std::atomic<bool> mIsPlayer = false;
 
         PhysicsTaskScheduler* mTaskScheduler;
 
