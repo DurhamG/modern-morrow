@@ -51,6 +51,7 @@ file(GLOB UNITTEST_SRC_FILES
 
     mwmechanics/testglancingblows.cpp
     mwmechanics/testlevelling.cpp
+    mwmechanics/testmakeway.cpp
     mwmechanics/testrunfatigue.cpp
     mwmechanics/testrunspeed.cpp
 
