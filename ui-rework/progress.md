@@ -558,3 +558,9 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
 - The World tab's arrow for the player is larger. It was always 32 pixels, so it looked small on a tall screen, such as
   a phone's. Now it grows with the screen's height, as the World tab's quest markers do, and is 44 pixels on the Deck.
   The `controller-map` scenario checks its width.
+- People no longer block the player for long. With the new "NPCs make way for player" setting, on by default, the
+  player walks through their own followers and summons. Someone standing or wandering who the player keeps walking into
+  for 0.4 seconds steps aside, and walks back to their spot later. When there is no room for them to step, the player
+  slips through them. Someone fighting the player stays in the way. See [design/make-way.md](design/make-way.md). The
+  rules are in `MWMechanics::MakeWay`, with Google Tests, and the `make-way` scenario checks stepping aside, a
+  follower, someone fighting, and the setting turned off.

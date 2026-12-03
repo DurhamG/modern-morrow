@@ -29,6 +29,7 @@ namespace MWGui
             GlancingBlows,
             MinimumRunSpeed,
             RunFatigue,
+            NPCsMakeWay,
             ExclusiveChoices,
             QuestMarkers,
             QuestCompass,
@@ -42,7 +43,7 @@ namespace MWGui
             const char* mDescription;
         };
 
-        constexpr std::array<OptionText, 9> sOptions = { {
+        constexpr std::array<OptionText, 10> sOptions = { {
             { Option::RetroactiveHealth, "#{OMWEngine:RetroactiveHealth}",
                 "#{Interface:GameOptionsRetroactiveHealthText}" },
             { Option::KeepLevelUpProgress, "#{OMWEngine:KeepLevelUpProgress}",
@@ -50,6 +51,7 @@ namespace MWGui
             { Option::GlancingBlows, "#{OMWEngine:GlancingBlows}", "#{Interface:GameOptionsGlancingBlowsText}" },
             { Option::MinimumRunSpeed, "#{OMWEngine:MinimumRunSpeed}", "#{Interface:GameOptionsMinimumRunSpeedText}" },
             { Option::RunFatigue, "#{OMWEngine:RunFatigue}", "#{Interface:GameOptionsRunFatigueText}" },
+            { Option::NPCsMakeWay, "#{OMWEngine:NPCsMakeWay}", "#{Interface:GameOptionsNPCsMakeWayText}" },
             { Option::ExclusiveChoices, "#{OMWEngine:WarnBeforeExclusiveChoices}",
                 "#{Interface:GameOptionsExclusiveChoicesText}" },
             { Option::QuestMarkers, "#{OMWEngine:QuestMarkers}", "#{Interface:GameOptionsQuestMarkersText}" },
@@ -70,6 +72,8 @@ namespace MWGui
                     return &Settings::game().mGlancingBlows;
                 case Option::MinimumRunSpeed:
                     return &Settings::game().mMinimumRunSpeed;
+                case Option::NPCsMakeWay:
+                    return &Settings::game().mNPCsMakeWay;
                 case Option::ExclusiveChoices:
                     return &Settings::game().mWarnBeforeExclusiveChoices;
                 case Option::QuestMarkers:
