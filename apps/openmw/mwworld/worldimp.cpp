@@ -2572,6 +2572,12 @@ namespace MWWorld
             physicActor->enableCollisionBody(enable);
     }
 
+    void World::setActorPassesPlayer(const MWWorld::Ptr& actor, bool passes)
+    {
+        if (MWPhysics::Actor* physicActor = mPhysics->getActor(actor))
+            physicActor->setPassesPlayer(passes);
+    }
+
     static std::optional<ESM::Position> searchMarkerPosition(const CellStore& cellStore, std::string_view editorId)
     {
         for (const MWWorld::LiveCellRef<ESM4::Static>& stat4 : cellStore.getReadOnlyEsm4Statics().mList)

@@ -5,6 +5,7 @@
 #include <BulletCollision/CollisionDispatch/btCollisionObject.h>
 #include <components/misc/convert.hpp>
 
+#include "actor.hpp"
 #include "projectile.hpp"
 
 namespace MWPhysics
@@ -31,6 +32,16 @@ namespace MWPhysics
     {
         if (convexResult.m_hitCollisionObject == mMe)
             return 1;
+
+        // The player and an actor that passes the player, such as the player's follower, go through each other.
+        if (convexResult.m_hitCollisionObject->getBroadphaseHandle()->m_collisionFilterGroup == CollisionType_Actor
+            && mMe->getBroadphaseHandle()->m_collisionFilterGroup == CollisionType_Actor)
+        {
+            const auto* me = static_cast<const Actor*>(mMe->getUserPointer());
+            const auto* hit = static_cast<const Actor*>(convexResult.m_hitCollisionObject->getUserPointer());
+            if ((me->isPlayer() && hit->passesPlayer()) || (hit->isPlayer() && me->passesPlayer()))
+                return 1;
+        }
 
         // override data for actor-actor collisions
         // vanilla Morrowind seems to make overlapping actors collide as though they are both cylinders with a diameter

@@ -517,6 +517,8 @@ namespace MWWorld
 
         void enableActorCollision(const MWWorld::Ptr& actor, bool enable) override;
 
+        void setActorPassesPlayer(const MWWorld::Ptr& actor, bool passes) override;
+
         int canRest() const override;
         ///< check if the player is allowed to rest
 
