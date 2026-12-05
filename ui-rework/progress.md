@@ -583,3 +583,12 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   so the drum request stayed tracked. Now the markers count a quest as finished when any quest with its name is, through
   `QuestTracking::FinishedNames`, with Google Tests. The new `quest-markers-shared-name` scenario checks Corprus Cure.
   A save that has the drum request tracked drops it when it loads.
+- On the phone, some cells' tiles on the World tab, and their part of the blurry overlay, showed black land with the
+  buildings and water drawn on top. Six cells in the player's save were like this. Far terrain is drawn with a texture
+  per chunk of land, called its composite map, which the draw thread paints a few at a time. The terrain queued a new
+  chunk's map before the chunk held its texture. The draw thread skips a map whose texture nothing else holds, because
+  that means the chunk was thrown away. When it got to the new map in that gap, it marked the map done without painting
+  it, and the land stayed black. The local map builds its own chunks for its view from above, so its pictures, and the
+  tiles copied from them, were hit most. Now the map is queued only once the chunk holds its texture. The gap is too
+  short to hit on a PC. With a 3 ms delay added there, the draw thread skipped 33 maps in the `world-map-tiles`
+  scenario before the change and none after it. A black cell is painted again the next time the player walks into it.

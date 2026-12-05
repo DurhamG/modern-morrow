@@ -283,8 +283,6 @@ namespace Terrain
 
                 createCompositeMapGeometry(chunkSize, chunkCenter, osg::Vec4f(0, 0, 1, 1), *compositeMap);
 
-                mCompositeMapRenderer->addCompositeMap(compositeMap, false);
-
                 geometry->setCompositeMap(compositeMap);
                 geometry->setCompositeMapRenderer(mCompositeMapRenderer);
 
@@ -294,6 +292,11 @@ namespace Terrain
                 layer.mSpecular = false;
                 geometry->setPasses(::Terrain::createPasses(mSceneManager, std::vector<TextureLayer>(1, layer),
                     std::vector<osg::ref_ptr<osg::Texture2D>>(), 1, 1.f, false));
+
+                // The draw thread can pick up a queued map at any moment. It skips a map whose texture nothing else
+                // holds, since that means the chunk was thrown away. So the map is queued only once the passes hold its
+                // texture. Queued any earlier, it could be skipped, and the chunk's land would stay black.
+                mCompositeMapRenderer->addCompositeMap(compositeMap, false);
             }
             else
             {
