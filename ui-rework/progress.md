@@ -576,3 +576,10 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   ID, and that lookup searches every cell the game has loaded, one after another. Now the quest markers look in the
   person's own cell first, and only fall back to the full search for someone a script has moved. The same open now
   takes 2 to 5 ms, and the markers came out the same as before on that save.
+- Corprus Cure stayed tracked after Divayth Fyr gave the player the potion, and its marker kept pointing at Uupse Fyr
+  in the Corprusarium. Four journal IDs share the name Corprus Cure. One of them is Uupse Fyr's request for a drum,
+  which never finishes. The journal shows the quests that share a name as one, finished when any of them is, so it
+  showed Corprus Cure as finished and offered no way to stop tracking it. The quest markers judged each ID on its own,
+  so the drum request stayed tracked. Now the markers count a quest as finished when any quest with its name is, through
+  `QuestTracking::FinishedNames`, with Google Tests. The new `quest-markers-shared-name` scenario checks Corprus Cure.
+  A save that has the drum request tracked drops it when it loads.

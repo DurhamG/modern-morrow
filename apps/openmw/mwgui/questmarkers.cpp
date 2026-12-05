@@ -63,6 +63,14 @@ namespace MWGui
         // An exterior cell, for routes that start outdoors.
         const ESM::RefId sOutdoors = ESM::RefId::esm3ExteriorCell(0, 0);
 
+        QuestTracking::FinishedNames finishedNames(const MWBase::Journal& journal)
+        {
+            QuestTracking::FinishedNames names;
+            for (const auto& [id, quest] : journal.getQuests())
+                names.add(quest.getName(), quest.isFinished());
+            return names;
+        }
+
         bool isPresent(const MWWorld::Ptr& ptr)
         {
             return ptr.getRefData().isEnabled() && ptr.getCellRef().getCount() > 0;
@@ -204,6 +212,7 @@ namespace MWGui
         // A new quest that shares its name with one the journal already has follows that quest's tracking. That quest
         // may finish, and stop being tracked, just as the new one starts.
         const std::set<ESM::RefId> trackedBefore = mTracked;
+        const QuestTracking::FinishedNames finished = finishedNames(*journal);
         for (const auto& [id, quest] : journal->getQuests())
         {
             const int stage = quest.getIndex();
@@ -214,7 +223,7 @@ namespace MWGui
             // appears later, when it gets one.
             const bool hasEntries = quest.begin() != quest.end();
             const bool appeared = hasEntries && mInJournal.insert(id).second;
-            if (!QuestTracking::isTrackable(hasEntries, quest.isFinished()))
+            if (!QuestTracking::isTrackable(hasEntries, finished.isFinished(quest.getName(), quest.isFinished())))
             {
                 mTracked.erase(id);
                 continue;
@@ -231,7 +240,7 @@ namespace MWGui
                     || other.getName() != quest.getName())
                     continue;
                 const bool wasTracked = trackedBefore.contains(otherId) || mTracked.contains(otherId);
-                newQuest.mContinuesQuest |= !other.isFinished() || wasTracked;
+                newQuest.mContinuesQuest |= !finished.isFinished(other.getName(), other.isFinished()) || wasTracked;
                 newQuest.mQuestTracked |= wasTracked;
             }
             if (QuestTracking::tracksNewQuest(newQuest, autoTrack))
@@ -249,11 +258,13 @@ namespace MWGui
         for (auto it = entries.rbegin(); it != entries.rend(); ++it)
         {
             const auto quest = journal->getQuests().find(it->mTopic);
-            if (quest == journal->getQuests().end() || quest->second.isFinished()
+            if (quest == journal->getQuests().end()
+                || finished.isFinished(quest->second.getName(), quest->second.isFinished())
                 || QuestLog::isNote(quest->first, quest->second.getName()))
                 continue;
             for (const auto& [id, other] : journal->getQuests())
-                if (QuestTracking::isTrackable(other.begin() != other.end(), other.isFinished())
+                if (QuestTracking::isTrackable(
+                        other.begin() != other.end(), finished.isFinished(other.getName(), other.isFinished()))
                     && other.getName() == quest->second.getName())
                     mTracked.insert(id);
             break;
@@ -962,9 +973,11 @@ namespace MWGui
         {
             // The tracked quests show too, even ones the player archived.
             std::set<ESM::RefId> all = mTracked;
+            const QuestTracking::FinishedNames finished = finishedNames(*journal);
             for (const auto& [id, quest] : journal->getQuests())
-                if (QuestTracking::showsWithAllQuests(quest.begin() != quest.end(), quest.isFinished(),
-                        QuestLog::isNote(id, quest.getName()), quest.isArchived()))
+                if (QuestTracking::showsWithAllQuests(quest.begin() != quest.end(),
+                        finished.isFinished(quest.getName(), quest.isFinished()), QuestLog::isNote(id, quest.getName()),
+                        quest.isArchived()))
                     all.insert(id);
             allLocal.clear();
             allOutdoors.clear();
