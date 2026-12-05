@@ -269,10 +269,19 @@ namespace MWGui
         if (count == 0 || count > sMaxPlacements)
             return found;
         MWWorld::WorldModel& worldModel = *MWBase::Environment::get().getWorldModel();
-        // A single object can have moved, such as a person a script sent elsewhere, and the world model finds it.
         if (count == 1)
         {
-            const MWWorld::Ptr ptr = worldModel.getPtrByRefId(id);
+            // Looking in the cell the content files place the object in is quick, and finds it unless something
+            // moved it. Looking it up by ID searches every cell the game has loaded, one after another, which is
+            // slow once the player has been to many places.
+            MWWorld::Ptr ptr = worldModel.getCell(store.getRefCells(id).front()->mId).getPtr(id);
+            if (!ptr.isEmpty())
+            {
+                found.push_back(ptr);
+                return found;
+            }
+            // A single object can have moved, such as a person a script sent elsewhere, and the world model finds it.
+            ptr = worldModel.getPtrByRefId(id);
             if (!ptr.isEmpty())
                 found.push_back(ptr);
             return found;
