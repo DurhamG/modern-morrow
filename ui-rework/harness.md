@@ -105,7 +105,7 @@ When the game crashes, OpenMW writes `openmw-crash.dmp` in the profile's config 
 
 ## Scenarios
 
-A scenario file's first line is `launch` followed by launch options. Its other lines are commands, one per line, with the same syntax as on the command line. Lines starting with `#` are comments. Scenarios can also use:
+A scenario file's first line is `launch` followed by launch options. Its other lines are commands, one per line, with the same syntax as on the command line. Lines starting with `#` are comments. A `resolutions NAMES` line before the launch line names the only resolutions the scenario runs at, such as `resolutions fold` for one that touches the screen at fixed points. At any other resolution, `omw.py scenario` skips it and says so. Scenarios can also use:
 
 - `shot NAME` saves a screenshot and a UI dump,
 - `click-text TEXT` clicks a widget by its text,
