@@ -564,3 +564,9 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   slips through them. Someone fighting the player stays in the way. See [design/make-way.md](design/make-way.md). The
   rules are in `MWMechanics::MakeWay`, with Google Tests, and the `make-way` scenario checks stepping aside, a
   follower, someone fighting, and the setting turned off.
+- On the Fold's inner screen, a long drag on a quest's entries in the journal switched to another quest. A drag that
+  starts on a topic link looks for the scrolling page behind the link, and it compared the finger's screen position
+  with the page's position on the menus' layer. That layer is scaled on a 4:3 screen, so the page wasn't found, and
+  the drag pressed the d-pad instead, which moves through the quests. Now the finger's position is converted to the
+  layer's units first. The new `touch-journal-links` scenario drags from a link on the Fold's screen. It runs only at
+  that resolution, through a new `resolutions` line in the harness.
