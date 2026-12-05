@@ -655,11 +655,13 @@ namespace MWGui
             const PointerTarget* target = findPointerTarget(x, y, widget);
             if ((target == nullptr || !target->mOnWheel) && widget != nullptr)
             {
-                // Something the wheel doesn't scroll, such as a link, can be on a page that it does.
+                // Something the wheel doesn't scroll, such as a link, can be on a page that it does. The point is in
+                // screen units, and the layer converts it to the units its widgets are placed in.
                 MyGUI::Widget* root = widget;
                 while (root->getParent() != nullptr)
                     root = root->getParent();
-                target = findWheelTarget(root, MyGUI::IntPoint(x, y));
+                const MyGUI::ILayer* layer = root->getLayer();
+                target = findWheelTarget(root, layer != nullptr ? layer->getPosition(x, y) : MyGUI::IntPoint(x, y));
             }
             if (target == nullptr || !target->mOnWheel)
                 return false;

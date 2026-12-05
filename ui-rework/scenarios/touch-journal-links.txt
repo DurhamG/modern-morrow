@@ -1,0 +1,42 @@
+# Dragging up or down on a quest's entries scrolls them, even when the drag starts on a topic link, and the quest
+# stays selected. It runs on the Fold's inner screen, as it touches the screen at fixed points. That screen's 4:3
+# shape scales the menus' layer, which the Deck's screen doesn't. Asking Caius Cosades about "orders" finishes
+# "Report to Caius Cosades", and its latest entry links the topic. The drag starts on that link and goes down.
+# "Exterminator" is above it in the list, so a drag that moved through the quests instead would select it.
+resolutions fold
+launch --start "Balmora, Caius Cosades' House" --set "Input.touch controls=true" --set "GUI.controller menus=true"
+wait-text "Touch controls"
+touch action=tap x=1224 y=1700
+wait frames=10
+console "command=journal a1_1_findspymaster 1"
+console "command=journal a1_1_findspymaster 2"
+console "command=journal a1_1_findspymaster 5"
+console "command=journal a1_1_findspymaster 10"
+console "command=journal a1_1_findspymaster 11"
+console "command=journal a1_1_findspymaster 12"
+console "command=journal a1_1_findspymaster 14"
+wait frames=600
+console "command=\"caius cosades\"->forcegreeting"
+wait-mode Dialogue
+click-text "Orders"
+wait frames=20
+pad button=b
+wait-no-mode
+console "command=journal fg_rathunt 10"
+key key=J
+wait-text "Menus"
+touch action=tap x=1224 y=1700
+wait frames=10
+click-text "Report to Caius Cosades"
+wait frames=10
+shot selected
+expect-order "Report to Caius Cosades" "Given by"
+touch action=drag path=[[1787,1419],[1787,1439],[1787,1459],[1787,1479],[1787,1499],[1787,1519],[1787,1539],[1787,1559],[1787,1579],[1787,1599],[1787,1619],[1787,1639]] frames=1
+wait frames=10
+shot dragged
+expect-order "Report to Caius Cosades" "Given by"
+# Dragging up from the link scrolls the entries, which shows the older ones further down.
+touch action=drag path=[[1787,1419],[1787,1379],[1787,1339],[1787,1299],[1787,1259],[1787,1219],[1787,1179],[1787,1139],[1787,1099],[1787,1059],[1787,1019],[1787,979],[1787,939],[1787,899],[1787,859],[1787,819],[1787,779],[1787,739],[1787,699],[1787,659]] frames=1
+wait frames=10
+shot scrolled
+expect-order "Report to Caius Cosades" "Given by"
