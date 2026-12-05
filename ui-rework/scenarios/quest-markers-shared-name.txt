@@ -1,0 +1,13 @@
+# A quest that shares its name with a finished quest counts as finished, as the journal shows it. Corprus Cure has a
+# side request that never finishes, from Uupse Fyr, for a drum. Once Divayth Fyr gives the player the potion, the
+# journal shows Corprus Cure as finished, and the request's marker goes away too, rather than staying tracked with no
+# way to stop tracking it.
+launch --start "Balmora" --set "GUI.quest markers=true"
+console "command=journal a2_3_corpruscure 25"
+wait frames=60
+console "command=journal a2_3_corprussafe 10"
+wait frames=60
+expect-marker "uupse fyr" quest=a2_3_corprussafe
+console "command=journal a2_3_corpruscure 50"
+wait frames=60
+expect-no-marker "uupse fyr"
