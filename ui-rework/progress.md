@@ -570,3 +570,9 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   the drag pressed the d-pad instead, which moves through the quests. Now the finger's position is converted to the
   layer's units first. The new `touch-journal-links` scenario drags from a link on the Fold's screen. It runs only at
   that resolution, through a new `resolutions` line in the harness.
+- Opening the menus took a moment when "Show All Quests" was on in the map. Every open worked out the markers for every
+  quest in the journal, before the menus appeared. On a PC with a level 10 save, that took 230 to 510 ms, and a phone
+  is several times slower. Most of the time went into finding the people the quests name. Each one was looked up by
+  ID, and that lookup searches every cell the game has loaded, one after another. Now the quest markers look in the
+  person's own cell first, and only fall back to the full search for someone a script has moved. The same open now
+  takes 2 to 5 ms, and the markers came out the same as before on that save.
