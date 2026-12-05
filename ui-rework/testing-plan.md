@@ -44,6 +44,7 @@ Risk says what breaks for a player. "High" means lost saves, a game that won't s
 | Logic | Where | Risk | Tier |
 | --- | --- | --- | --- |
 | Quests that share a name are one quest. Finished, pinned or archived when any of its IDs is. Notes are IDs with no name and no finishing entry. | `QuestLog::collect` in `mwgui/questlog.cpp` | Medium. | A |
+| Quest markers count a quest as finished when any quest that shares its name is, as the journal does, so they stop tracking it | `QuestTracking::FinishedNames` in `mwgui/questtracking.hpp` | Medium. A finished quest stays tracked, with no way to stop tracking it. | A |
 | Finding the quest giver and place from the conversations' result scripts | `forEachJournalCommand`, `conversationSources`, `describeCell`, `factionFromName`, `untitledName` in `questlog.cpp` | Low. Wrong grouping on the Places and Factions tabs. | A after a small move |
 | Archiving unpins, and pinning unarchives | `QuestLog::setPinned`, `setArchived` | Low. | A |
 | A new journal entry takes the quest, and others with its name, out of the archive | `Journal::addEntry` in `mwdialogue/journalimp.cpp` | Medium. An archived quest that moves on stays hidden at the bottom. | A after a small move, G |

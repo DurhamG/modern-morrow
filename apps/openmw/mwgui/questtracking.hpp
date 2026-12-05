@@ -1,8 +1,38 @@
 #ifndef OPENMW_MWGUI_QUESTTRACKING_H
 #define OPENMW_MWGUI_QUESTTRACKING_H
 
+#include <set>
+#include <string>
+#include <string_view>
+
+#include <components/misc/strings/lower.hpp>
+
 namespace MWGui::QuestTracking
 {
+    /// Which quests count as finished. The journal shows the quests that share a name as one quest, and that quest is
+    /// finished when any of them is, as in the journal book. Some quests share a name with a side request that never
+    /// finishes, such as Corprus Cure and Uupse Fyr's request for a drum, so those count as finished with the rest.
+    /// A quest without a name stands alone.
+    class FinishedNames
+    {
+    public:
+        /// Adds a quest in the journal.
+        void add(std::string_view name, bool finished)
+        {
+            if (finished && !name.empty())
+                mNames.insert(Misc::StringUtils::lowerCase(name));
+        }
+
+        /// Whether a quest with this name counts as finished.
+        bool isFinished(std::string_view name, bool finished) const
+        {
+            return finished || (!name.empty() && mNames.contains(Misc::StringUtils::lowerCase(name)));
+        }
+
+    private:
+        std::set<std::string> mNames;
+    };
+
     /// What decides whether a quest that has just appeared in the journal is tracked.
     struct NewQuest
     {
