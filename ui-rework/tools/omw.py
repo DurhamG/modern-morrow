@@ -1320,13 +1320,29 @@ class CloudService:
                 return
 
 
+def scenario_lines(path):
+    """A scenario's lines that aren't blank or comments, with their line numbers."""
+    return [(n, l) for n, l in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1)
+            if l.strip() and not l.strip().startswith("#")]
+
+
+def scenario_resolutions(lines):
+    """The resolutions a scenario runs at, which a "resolutions" line before its launch line names, or None when it
+    runs at any. A scenario that touches the screen at fixed points only works at the resolution it was written for.
+    """
+    if lines and lines[0][1].split()[0] == "resolutions":
+        return lines[0][1].split()[1:]
+    return None
+
+
 def run_scenario(parser, name, resolution, args):
     """Launches the game as the scenario's first line says, runs the rest of the scenario, and quits. A relaunch line
     quits the game and launches it again with that line's options, in the same profile. Returns the screenshots it
     took."""
     path = scenario_path(name)
-    lines = [(n, l) for n, l in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1)
-             if l.strip() and not l.strip().startswith("#")]
+    lines = scenario_lines(path)
+    if scenario_resolutions(lines) is not None:
+        lines = lines[1:]
     if not lines or not lines[0][1].strip().startswith("launch"):
         raise HarnessError(f"{path}: the first command must be a launch line")
     # Each part of the scenario runs in one launch of the game.
@@ -1395,7 +1411,11 @@ def cmd_scenario(args, parser):
     resolutions = list(RESOLUTIONS) if args.resolution == ["all"] else args.resolution
     failures = []
     for name in names:
+        only = scenario_resolutions(scenario_lines(scenario_path(name)))
         for resolution in resolutions:
+            if only is not None and resolution not in only:
+                print(f"Skipped {name} at {resolution}: it only runs at {', '.join(only)}.")
+                continue
             try:
                 run_scenario(parser, name, resolution, args)
             except HarnessError as error:

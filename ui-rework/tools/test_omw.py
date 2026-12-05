@@ -61,6 +61,22 @@ class ParsingTest(unittest.TestCase):
             omw.parse_resolution("huge")
 
 
+class ScenarioTest(unittest.TestCase):
+    def test_scenario_resolutions_reads_the_line_before_launch(self):
+        lines = [(3, "resolutions fold fold-cover"), (4, "launch --start Balmora")]
+        self.assertEqual(omw.scenario_resolutions(lines), ["fold", "fold-cover"])
+
+    def test_scenario_resolutions_is_none_without_the_line(self):
+        self.assertIsNone(omw.scenario_resolutions([(1, "launch --start Balmora")]))
+        self.assertIsNone(omw.scenario_resolutions([]))
+
+    def test_scenario_lines_leave_out_comments_and_blank_lines(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "a.txt"
+            path.write_text("# A comment\n\nresolutions fold\nlaunch\n", encoding="utf-8")
+            self.assertEqual(omw.scenario_lines(path), [(3, "resolutions fold"), (4, "launch")])
+
+
 class SettingsTest(unittest.TestCase):
     def test_read_settings_cfg_keeps_sections_and_order(self):
         with tempfile.TemporaryDirectory() as folder:
