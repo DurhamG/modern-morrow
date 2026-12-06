@@ -592,3 +592,7 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   tiles copied from them, were hit most. Now the map is queued only once the chunk holds its texture. The gap is too
   short to hit on a PC. With a 3 ms delay added there, the draw thread skipped 33 maps in the `world-map-tiles`
   scenario before the change and none after it. A black cell is painted again the next time the player walks into it.
+- The camera no longer swings out behind the player and circles them after 30 seconds without input. That is
+  Morrowind's idle camera, its vanity mode, set by the fVanityDelay setting in the game's data. On a handheld or a TV,
+  putting the controller down for a moment shouldn't move the view. A script can still choose vanity mode. The new
+  `idle-camera` scenario waits 40 seconds and checks the camera hasn't moved into it.
