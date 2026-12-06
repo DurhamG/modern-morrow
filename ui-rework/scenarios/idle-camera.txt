@@ -1,0 +1,7 @@
+# The camera stays where the player left it when they stop touching the controls. Morrowind swings it out behind the
+# player and slowly circles them after fVanityDelay seconds, 30 in the game's data. On a handheld or a TV, putting the
+# controller down for a moment shouldn't move the view.
+launch --start "Seyda Neen"
+expect-lua "print(require('openmw.camera').getMode() == require('openmw.camera').MODE.Vanity)" false context=player
+wait seconds=40
+expect-lua "print(require('openmw.camera').getMode() == require('openmw.camera').MODE.Vanity)" false context=player

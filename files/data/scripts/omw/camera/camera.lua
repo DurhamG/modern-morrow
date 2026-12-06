@@ -112,13 +112,12 @@ local function updatePOV(dt)
 end
 
 local idleTimer = 0
-local vanityDelay = core.getGMST('fVanityDelay')
 
+-- Morrowind swings the camera out to circle the player after fVanityDelay seconds without input. Here the camera
+-- stays put, since putting a controller down for a moment shouldn't move the view. A script can still choose vanity
+-- mode, and it ends as before.
 local function updateVanity(dt)
     local vanityAllowed = Player.getControlSwitch(self, Player.CONTROL_SWITCH.VanityMode)
-    if vanityAllowed and idleTimer > vanityDelay and camera.getMode() ~= MODE.Vanity then
-        camera.setMode(MODE.Vanity)
-    end
     if camera.getMode() == MODE.Vanity then
         if not vanityAllowed or idleTimer == 0 then
             camera.setMode(primaryMode)
