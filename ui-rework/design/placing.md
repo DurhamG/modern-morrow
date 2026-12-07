@@ -1,6 +1,6 @@
 # Placing items
 
-This is the design for putting an item down at a chosen spot in the world, such as a plate on a table, with a gamepad or by touch. It answers [issue 9](https://github.com/DurhamG/modern-morrow/issues/9), which asks how to decorate a house. The user agreed to the approach. It hasn't been built yet.
+This is the design for putting an item down at a chosen spot in the world, such as a plate on a table, with a gamepad or by touch. It answers [issue 9](https://github.com/DurhamG/modern-morrow/issues/9), which asks how to decorate a house. The user agreed to the approach, and it is built.
 
 ## How placing works in Morrowind
 
@@ -49,18 +49,14 @@ This is the design for putting an item down at a chosen spot in the world, such 
 | Left stick | Turns the camera, which moves the spot the item goes to. |
 | LB, RB | Turn the item 45° to the left or right. |
 
-## How it could be built
+## How it's built
 
-- **A class of its own,** such as `MWGui::PlaceMode`, runs placing. The inventory screen starts it when X is held, and the window manager hides the menus while it runs and brings them back after. The touch manager starts it from a held row.
-- **The rules go in plain functions with Google Tests.** These are whether a spot counts, how far the left stick turns the camera in a frame, and the turn from the shoulder buttons.
-- **The item shown while aiming is a copy for display only.** It is the item's model, added to the scene, with no collision. The game's scripts don't see it. On release, the game places the real item through its normal drop, so ownership, `OnPCDrop` scripts and Lua's `objectPlaced` work as they do now. Moving the real item around while aiming would let scripts see it dropped and moved many times, and a cancel would have to take it back out of the world.
-- **What shows must match where it lands.** A drop moves the item so that the middle of its bounding box is over the spot and its bottom rests on the surface, in `World::initObjectInCell`. The copy is offset the same way. The drop also needs to take the turn from the shoulder buttons, which `World::placeObject` doesn't take today.
-- **Aiming casts a ray** from the camera through the middle of the screen, or through the finger, as `World::canPlaceObject` does.
-- **Turning the camera while paused needs checking.** The Lua camera and controls scripts skip paused frames, so they won't turn the camera. Placing would turn the player directly, as mouse look and touch look do. Whether the camera follows while the world is paused is the first thing to try.
-- **Reach in third person.** The 200 units are counted from the camera. In third person the camera is behind the player, so the reach is shorter. Placing could count from the player's eyes instead, or switch to first person while it runs.
-- **Scenario checks.** A scenario holds X on an item, turns with the left stick, releases, and checks the item is in the world at the spot. A second scenario releases on a wall and checks the item is still in the inventory.
-
-## Not decided yet
-
-- Whether placing switches to first person, or counts its reach from the player's eyes.
-- Whether the red spot should still show the item, tinted, or hide it and show a mark.
+- **`MWGui::PlaceMode`** runs placing. The inventory screen starts it when X has been held on an item for half a second, or when a finger has been held on an item's row. While it runs, the inventory screen draws only the hint bar, with no background, and the window manager hides the tab bar, so the world shows.
+- **The rules are plain functions with Google Tests,** in `MWGui::Placing` in `mwgui/placingrules.cpp`. They say whether a spot counts, how far the left stick turns the camera in a frame, the turn from the shoulder buttons, and where an item rests on a spot.
+- **The item shown while aiming is a copy for display only,** in `MWRender::PlacingPreview`. It is the item's model, added to the scene with no collision. Rays from the camera pass through it, and the game's scripts don't see it. On release, the game places the real item through its normal drop, so ownership, `OnPCDrop` scripts and Lua's `objectPlaced` work as they do for any drop. A cancel leaves the world untouched.
+- **What shows matches where it lands.** A drop moves the item so that the middle of its bounding box is over the spot and its bottom rests on the surface, in `World::initObjectInCell`. The copy measures its box the same way and is offset to match. `World::placeObjectAt` puts the item at the spot with the player's chosen turn.
+- **Aiming casts a ray** from the camera through the middle of the screen, or through the finger. It looks three times further than the reach, so a spot that is too far still shows the copy, in red.
+- **Turning the camera while paused** works by turning the player directly, as a script's rotation does. The camera follows at once. The player's usual turning waits for the game to run.
+- **Reach counts from the player.** In third person, the camera's distance behind the player is added to the 200 units.
+- **A red spot shows the item with a red shimmer,** the same effect as an enchanted item's glow, in red. The hint for X then says letting go cancels.
+- **Scenarios.** `controller-place` holds X on a bottle, looks down with the left stick, turns the bottle, releases, and checks the bottle is in the world and one fewer is in the inventory. It then releases on a wall and checks nothing dropped. `touch-place` does the same with a held finger, on a table, and cancels on the ceiling.
