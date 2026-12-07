@@ -67,6 +67,7 @@ Risk says what breaks for a player. "High" means lost saves, a game that won't s
 | The tutorial's record file, and when the tutorial shows again: a new character, or 14 days away | `readTutorialRecord`, `writeTutorialRecord`, `checkTutorial` | Low. | A after a move |
 | What a tap does in each mode, quick keys by touch, taps in menus | the rest of `touchmanager.cpp`, `mwgui/touchoverlay.cpp` | Medium. | G, with the harness's `touch` command |
 | Drawing the fingers for videos | `mwgui/touchtrace.cpp` | Low. | none |
+| A finger sliding along an item in barter: 5 mm for each of the first five items, then the rest of the stack over 25 mm, between none and the whole stack | `BarterQuantity::afterSlide` in `mwgui/barterquantity.cpp` | Medium. A slide buys far more or fewer than the player meant. | A |
 
 ### Other rules inside UI and input code
 

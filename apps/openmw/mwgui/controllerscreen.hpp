@@ -176,19 +176,23 @@ namespace MWGui
 
         /// A list row's pointer target, which also knows whether its row is selected. Touch has nothing to point with
         /// before it taps, so tapping a row that isn't selected only selects it, and tapping the selected row acts.
+        /// With onSlideStart and onSlide, a finger can also slide sideways along the row. onSlideStart runs when the
+        /// slide starts, and onSlide each time the finger moves, with how far it has moved since it went down, in
+        /// millimetres, positive to the right.
         void addRowPointerTarget(MyGUI::Widget* parent, int x, int y, int w, int h, bool selected,
-            std::function<void()> onPoint, std::function<void()> onClick, std::function<void(int steps)> onWheel);
+            std::function<void()> onPoint, std::function<void()> onClick, std::function<void(int steps)> onWheel,
+            std::function<void()> onSlideStart = nullptr, std::function<void(float mm)> onSlide = nullptr);
 
         /// A slider's bar. Clicking or tapping it sets the slider to that point, and a finger can drag along it. onSet
         /// gets the point along the bar, from 0 at its left end to 1 at its right end.
         void addSliderPointerTarget(MyGUI::Widget* parent, int x, int y, int w, int h, std::function<void()> onPoint,
             std::function<void(float fraction)> onSet);
-        /// Starts a finger's drag on the slider bar under it, and sets the slider to that point. Returns false when
-        /// there is no slider bar there.
+        /// Starts a finger's sideways drag on the slider bar or the row under it. A slider is set to that point.
+        /// Returns false when there is neither there.
         bool pointerSlideStart(int x, int y);
         /// Sets the slider being dragged to where the finger is now. A finger past the bar's end sets the slider to
-        /// that end.
-        void pointerSlide(int x, int y);
+        /// that end. A row gets mm, how far the finger has moved sideways since it went down, in millimetres.
+        void pointerSlide(int x, int y, float mm);
         void pointerSlideEnd();
 
         /// Points at the target under the mouse, when it is a different one than before. The mouse manager calls it
@@ -261,10 +265,13 @@ namespace MWGui
         /// and says whether the row is the focused item. Returns false when there are no items to draw, so the screen
         /// can show a message instead. Pointing at an item calls onChange after focusing it. Clicking one does the
         /// same, then calls onActivate. The mouse wheel scrolls the list and focuses the item under the mouse, then
-        /// calls onChange. Without onChange, the wheel works as the d-pad instead.
+        /// calls onChange. Without onChange, the wheel works as the d-pad instead. With onSlide, a finger sliding
+        /// sideways along an item focuses it, calls onChange, and calls onSlide with started set and mm at 0. Each
+        /// time the finger moves, onSlide gets how far it has moved since it went down, in millimetres, positive to
+        /// the right.
         bool draw(MyGUI::Widget* parent, int x, int y, int w, int h, const std::vector<Row>& rows,
             const std::function<void(std::size_t row, int y, bool focused)>& drawRow, std::function<void()> onChange,
-            std::function<void()> onActivate);
+            std::function<void()> onActivate, std::function<void(float mm, bool started)> onSlide = nullptr);
 
     private:
         int mFocus = 0;

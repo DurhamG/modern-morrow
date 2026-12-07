@@ -1,0 +1,36 @@
+# Changing how many of a stack go into a barter deal with touch controls. The first tap on a row selects it, and the
+# next puts one into the deal. A finger sliding right along the row puts more in, and sliding left takes them out,
+# rather than switching between Buy and Sell. The d-pad's hint says to slide instead.
+resolutions deck
+launch --start "Seyda Neen, Arrille's Tradehouse" --set "Input.touch controls=true"
+console "command=player->additem gold_001 500"
+console "command=player->additem p_restore_health_s 5"
+console "command=\"arrille\"->forcegreeting"
+wait frames=20
+pad button=rightshoulder
+pad button=dpdown
+pad button=a
+wait frames=20
+wait-mode Barter
+pad button=rightshoulder
+wait frames=5
+
+# The potions are the last row of the Sell list, at 390 pixels down.
+touch action=tap x=700 y=390
+wait frames=5
+expect-text "Slide for more or less"
+expect-no-text "Selling"
+touch action=tap x=700 y=390
+wait frames=5
+expect-text "Selling 1"
+
+# A long slide right puts the whole stack in, and one back left takes it all out.
+touch action=drag path=[[640,390],[660,390],[760,391],[900,391],[1200,392]] frames=2
+wait frames=5
+expect-text "Selling 5"
+expect-text "Sell"
+shot slid-right
+touch action=drag path=[[900,390],[880,390],[780,391],[600,391],[300,392]] frames=2
+wait frames=5
+expect-no-text "Selling"
+expect-mode Barter

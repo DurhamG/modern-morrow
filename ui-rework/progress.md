@@ -596,3 +596,11 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   Morrowind's idle camera, its vanity mode, set by the fVanityDelay setting in the game's data. On a handheld or a TV,
   putting the controller down for a moment shouldn't move the view. A script can still choose vanity mode. The new
   `idle-camera` scenario waits 40 seconds and checks the camera hasn't moved into it.
+- In barter, A and a tap on the selected item put the whole stack into the deal. With touch controls there was no
+  other way to change the count, so a player couldn't buy 3 of 20 arrows. Now each press or tap puts one more in, and
+  once the whole stack is in, the next one takes it all back out. With touch controls, a finger sliding sideways along
+  an item also changes the count: right puts more in, and left takes them out. The first five items take 5 mm each, and
+  past that the rest of the stack goes by over the next 25 mm. The d-pad's hint says "Slide for more or less" with
+  touch controls on. A sideways drag on an item no longer switches between Buy and Sell, so those tabs are tapped. The
+  rules are `BarterQuantity::afterPress` and `afterSlide`, with Google Tests, and the new `barter-quantity` and
+  `touch-barter` scenarios check them in the game.
