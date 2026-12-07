@@ -12,6 +12,7 @@
 
 #include "controllerscreen.hpp"
 #include "itemmodel.hpp"
+#include "placemode.hpp"
 #include "quickkeyassigner.hpp"
 
 namespace MyGUI
@@ -110,6 +111,13 @@ namespace MWGui
         QuickKeyAssigner mQuickKeys;
         int mPendingDropItem = -1;
 
+        // Placing an item in the world. X held on an item for long enough starts it, and a shorter press drops the
+        // item.
+        PlaceMode mPlacing;
+        bool mPlacingShownAllowed = false;
+        bool mPlaceHeld = false;
+        float mPlaceHeldTime = 0.f;
+
         // The book shown in the Notes tab, and how far its text is scrolled.
         ESM::RefId mBookItem;
         float mBookScroll = 0.f;
@@ -160,6 +168,13 @@ namespace MWGui
         void equipInSlot(int item, int slot);
         void onDropCountChosen(MyGUI::Widget* sender, std::size_t count);
         void dropItem(int item, int count);
+
+        bool canPlaceFocused();
+        void startPlacing(int item);
+        void updatePlacing(float duration);
+        void finishPlacing();
+        void stopPlacing();
+        void drawPlacing();
     };
 }
 

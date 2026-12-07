@@ -20,6 +20,7 @@
 #include <components/esm3/loadrepa.hpp>
 #include <components/esm3/loadskil.hpp>
 #include <components/esm3/loadweap.hpp>
+#include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/inputmanager.hpp"
@@ -42,6 +43,7 @@
 #include "formatting.hpp"
 #include "inventoryitemmodel.hpp"
 #include "itemdetails.hpp"
+#include "placingrules.hpp"
 #include "quickkeyassigner.hpp"
 #include "worlditemmodel.hpp"
 
@@ -340,6 +342,8 @@ namespace MWGui
         mAreaList.reset();
         mHighlighted = ESM::RefId();
         mQuickKeys.cancel();
+        stopPlacing();
+        mPlaceHeld = false;
         // A new game or a loaded one has another player, so the paper doll is made again for them. The screen's
         // widgets show the doll's texture, so they go first.
         clearContent();
@@ -377,6 +381,8 @@ namespace MWGui
     {
         setHighlighted(ESM::RefId());
         mQuickKeys.cancel();
+        stopPlacing();
+        mPlaceHeld = false;
     }
 
     void InventoryScreen::onInventoryUpdate(const MWWorld::Ptr& ptr)
@@ -433,6 +439,32 @@ namespace MWGui
         if (winMgr->getActiveControllerWindow() != this)
         {
             mHeldDirection.reset();
+            mPlaceHeld = false;
+            return;
+        }
+
+        if (mPlacing.isActive())
+        {
+            updatePlacing(duration);
+            return;
+        }
+
+        // A short press of X drops the item, once X is let go. Holding it longer places the item.
+        if (mPlaceHeld)
+        {
+            mHeldDirection.reset();
+            if (!MWBase::Environment::get().getInputManager()->isControllerButtonPressed(SDL_CONTROLLER_BUTTON_X))
+            {
+                mPlaceHeld = false;
+                dropFocused();
+            }
+            else if ((mPlaceHeldTime += duration) >= Placing::sHoldSeconds)
+            {
+                mPlaceHeld = false;
+                const int item = focusedItem();
+                if (item >= 0)
+                    startPlacing(item);
+            }
             return;
         }
 
@@ -471,6 +503,16 @@ namespace MWGui
     bool InventoryScreen::onControllerButtonEvent(const SDL_ControllerButtonEvent& arg)
     {
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
+        if (mPlacing.isActive())
+        {
+            // While placing, the shoulders turn the item, and the other buttons do nothing. Letting go of X puts the
+            // item down, which onFrame notices.
+            if (arg.button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER)
+                mPlacing.turn(-1);
+            else if (arg.button == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER)
+                mPlacing.turn(1);
+            return true;
+        }
         if (mQuickKeys.hasDpad())
         {
             if (mQuickKeys.onButton(arg.button))
@@ -486,7 +528,13 @@ namespace MWGui
                 back();
                 break;
             case SDL_CONTROLLER_BUTTON_X:
-                dropFocused();
+                if (canPlaceFocused())
+                {
+                    mPlaceHeld = true;
+                    mPlaceHeldTime = 0.f;
+                }
+                else
+                    dropFocused();
                 break;
             case SDL_CONTROLLER_BUTTON_LEFTSTICK:
                 startQuickKey();
@@ -511,6 +559,9 @@ namespace MWGui
 
     bool InventoryScreen::onControllerThumbstickEvent(const SDL_ControllerAxisEvent& arg)
     {
+        // While placing, the left stick turns the camera, and the triggers don't switch to another screen.
+        if (mPlacing.isActive())
+            return true;
         // The left stick moves the selection and the right stick scrolls a book. Both are read every frame in
         // onFrame.
         return arg.axis == SDL_CONTROLLER_AXIS_LEFTX || arg.axis == SDL_CONTROLLER_AXIS_LEFTY
@@ -829,6 +880,11 @@ namespace MWGui
 
     void InventoryScreen::redraw()
     {
+        if (mPlacing.isActive())
+        {
+            drawPlacing();
+            return;
+        }
         clearContent();
         mBookPaper = nullptr;
         mBookScrollThumb = nullptr;
@@ -1275,7 +1331,7 @@ namespace MWGui
         if (!action.empty())
             hints.emplace_back(SDL_CONTROLLER_BUTTON_A, action);
         if (mTab != Tab::Equipment || mFocus == Focus::Items)
-            hints.emplace_back(SDL_CONTROLLER_BUTTON_X, "#{Interface:Drop}");
+            hints.emplace_back(SDL_CONTROLLER_BUTTON_X, "#{Interface:DropOrPlace}");
         if (canQuickKey(item))
             hints.emplace_back(SDL_CONTROLLER_BUTTON_LEFTSTICK, "#{Interface:QuickKey}");
         if (scroll)
@@ -1631,5 +1687,88 @@ namespace MWGui
         MWBase::Environment::get().getWindowManager()->playSound(sound);
         updateItems();
         redraw();
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Placing an item in the world
+
+    bool InventoryScreen::canPlaceFocused()
+    {
+        if (mTab == Tab::Equipment && mFocus != Focus::Items)
+            return false;
+        return focusedItem() >= 0;
+    }
+
+    void InventoryScreen::startPlacing(int item)
+    {
+        mPlacing.start(mItems[item].mBase);
+        mPlacingShownAllowed = false;
+        MWBase::Environment::get().getWindowManager()->setPlacingItem(true);
+        redraw();
+    }
+
+    void InventoryScreen::updatePlacing(float duration)
+    {
+        const MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
+        const auto& settings = Settings::input();
+        mPlacing.look(Placing::stickTurn(input->getControllerAxisValue(SDL_CONTROLLER_AXIS_LEFTX),
+            input->getControllerAxisValue(SDL_CONTROLLER_AXIS_LEFTY), duration, settings.mCameraSensitivity,
+            settings.mCameraYMultiplier, settings.mInvertXAxis, settings.mInvertYAxis));
+        mPlacing.aim(0.5f, 0.5f);
+        if (!input->isControllerButtonPressed(SDL_CONTROLLER_BUTTON_X))
+            finishPlacing();
+        else if (mPlacing.isAllowed() != mPlacingShownAllowed)
+            redraw();
+    }
+
+    void InventoryScreen::finishPlacing()
+    {
+        const std::optional<ESM::Position> place = mPlacing.getPlace();
+        const MWWorld::Ptr ptr = mPlacing.getItem();
+        stopPlacing();
+        // A spot that doesn't count cancels, and the item stays in the inventory.
+        const auto found
+            = std::find_if(mItems.begin(), mItems.end(), [&](const ItemStack& stack) { return stack.mBase == ptr; });
+        if (place && found != mItems.end())
+        {
+            const ItemStack stack = *found;
+            const ESM::RefId sound = ptr.getClass().getDownSoundId(ptr);
+            // One item at a time, so the player can set out a stack of plates one by one.
+            WorldItemModel drop(*place);
+            mModel->moveItem(stack, 1, &drop);
+            MWBase::Environment::get().getWindowManager()->playSound(sound);
+            updateItems();
+        }
+        redraw();
+    }
+
+    void InventoryScreen::stopPlacing()
+    {
+        if (!mPlacing.isActive())
+            return;
+        mPlacing.stop();
+        MWBase::Environment::get().getWindowManager()->setPlacingItem(false);
+    }
+
+    void InventoryScreen::drawPlacing()
+    {
+        // The world shows through while the player places an item, with only a bar of hints along the bottom.
+        clearContent(false);
+        mBookPaper = nullptr;
+        mBookScrollThumb = nullptr;
+        mPlacingShownAllowed = mPlacing.isAllowed();
+        const MyGUI::IntSize size = mMainWidget->getSize();
+        const int barPadding = 12;
+        const std::vector<Hint> hints = {
+            { SDL_CONTROLLER_BUTTON_LEFTSTICK, "#{Interface:PlaceAim}" },
+            { SDL_CONTROLLER_BUTTON_LEFTSHOULDER, "#{Interface:PlaceTurnLeft}" },
+            { SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, "#{Interface:PlaceTurnRight}" },
+            { SDL_CONTROLLER_BUTTON_X,
+                mPlacingShownAllowed ? "#{Interface:PlacePutDown}" : "#{Interface:PlaceCancel}" },
+        };
+        const int hintsW = size.width - 2 * sMargin;
+        const int barH = hintsHeight(mContent, hintsW, hints) + 2 * barPadding;
+        addRect(mContent, 0, size.height - barH, size.width, barH, sPanelColour, 0.85f);
+        drawHints(mContent, sMargin, hintsW, size.height - barPadding, hints);
     }
 }

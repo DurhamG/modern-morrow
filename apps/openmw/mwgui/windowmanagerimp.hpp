@@ -420,6 +420,7 @@ namespace MWGui
         void setControllerTooltipEnabled(bool enabled) override;
         void restoreControllerTooltips() override;
         void updateControllerButtonsOverlay() override;
+        void setPlacingItem(bool placing) override;
 
         // Used in Lua bindings
         const std::vector<GuiMode>& getGuiModeStack() const override { return mGuiModes; }
@@ -545,6 +546,7 @@ namespace MWGui
         bool mControllerTooltipVisible = false;
         // User preference for tooltips (persists across mouse/controller switches)
         bool mControllerTooltipEnabled = false;
+        bool mPlacingItem = false;
 
         void reapplyActiveControllerWindow();
 

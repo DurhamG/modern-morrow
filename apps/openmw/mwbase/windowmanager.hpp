@@ -427,6 +427,9 @@ namespace MWBase
         /// Restore tooltip visibility if user has them enabled but they were hidden by mouse movement
         virtual void restoreControllerTooltips() = 0;
         virtual void updateControllerButtonsOverlay() = 0;
+        /// Hides the controller menus' tab bar while the player places an item in the world, so the world shows, and
+        /// shows it again after.
+        virtual void setPlacingItem(bool placing) = 0;
 
         // Used in Lua bindings
         virtual const std::vector<MWGui::GuiMode>& getGuiModeStack() const = 0;

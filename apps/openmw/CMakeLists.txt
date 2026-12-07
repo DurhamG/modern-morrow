@@ -19,7 +19,7 @@ source_group(apps/openmw FILES main.cpp androidmain.cpp ${OPENMW_SOURCES} ${OPEN
 
 add_openmw_dir (mwrender
     actors objects renderingmanager animation rotatecontroller sky skyutil npcanimation esm4npcanimation vismask
-    creatureanimation effectmanager util renderinginterface pathgrid rendermode weaponanimation screenshotmanager
+    creatureanimation effectmanager placingpreview util renderinginterface pathgrid rendermode weaponanimation screenshotmanager
     bulletdebugdraw globalmap characterpreview camera localmap water terrainstorage ripplesimulation
     renderbin actoranimation landmanager navmesh actorspaths recastmesh fogmanager objectpaging groundcover map3d linemeetsland renderscale worldmaptiles
     postprocessor pingpongcull luminancecalculator pingpongcanvas transparentpass opaqueblit waterawaretransparentbin precipitationocclusion ripples
@@ -45,7 +45,7 @@ add_openmw_dir (mwgui
     recharge mode videowidget backgroundimage itemwidget screenfader debugwindow spellmodel spellview
     draganddrop timeadvancer jailscreen itemchargeview keyboardnavigation textcolours statswatcher
     postprocessorhud settings worlditemmodel itemtransfer inventorytabsoverlay controllerscreen inventoryscreen
-    magicscreen statsscreen dialoguepanel pausemenu itemdetails lootpanel barterpanel barterquantity placingrules questlog questcompletion journallayout textfit questtargets queststarts questcorrections questmarkers questmarkerlabels questcompass breathmeter questreview topiclearning
+    magicscreen statsscreen dialoguepanel pausemenu itemdetails lootpanel barterpanel barterquantity placingrules placemode questlog questcompletion journallayout textfit questtargets queststarts questcorrections questmarkers questmarkerlabels questcompass breathmeter questreview topiclearning
     journalscreen journallinks servicepanel controllerdialog readingpanel companionpanel choicescreen quickkeyslots
     quickkeyassigner alchemypanel effectcraftpanel toolpanel createclasspanel touchoverlay touchtrace listscroll
     textpacking mainmenubuttons

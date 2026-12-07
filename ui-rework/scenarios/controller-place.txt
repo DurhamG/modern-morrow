@@ -1,0 +1,57 @@
+# Placing an item in the world with a gamepad. Holding X on an item hides the menus and shows a copy of the item where
+# the crosshair points. The left stick turns the camera, and the shoulders turn the item. Letting go of X puts one item
+# down on a spot that counts, and cancels on a wall. A short press of X still drops, through the count dialog for a
+# stack.
+launch --start "Balmora, Caius Cosades' House" --set "GUI.controller menus=true"
+console "command=player->additem misc_com_bottle_01 3"
+pad button=b
+wait frames=10
+wait-mode Interface
+# The Recent tab lists the bottles.
+pad button=leftshoulder
+wait frames=5
+expect-text "Bottle (3)"
+expect-text "Drop, hold to place"
+
+pad button=x action=down
+wait seconds=0.8
+# The menus have gone, and a bar of hints says what the buttons do. The crosshair points across the room, too far.
+expect-no-text "Bottle (3)"
+expect-text "Turn left"
+expect-text "Let go to cancel"
+# Looking down at the floor in front of the player finds a spot that counts.
+pad axis=lefty value=0.6
+wait seconds=0.35
+pad axis=lefty value=0
+wait frames=5
+expect-text "Let go to put it down"
+shot place-floor
+# Two turns to the left turn the bottle a quarter turn from the way the player faces.
+pad button=leftshoulder
+pad button=leftshoulder
+pad button=x action=up
+wait frames=5
+expect-text "Bottle (2)"
+expect-lua "local n, yaw = 0, 0 for _, o in ipairs(require('openmw.nearby').items) do if o.recordId == 'misc_com_bottle_01' then n = n + 1 yaw = o.rotation:getYaw() end end print(n .. ' ' .. string.format('%.2f', yaw))" "1 -1.57" context=player
+
+# Looking up at the wall turns the copy red, and letting go there leaves the bottles in the inventory.
+pad button=x action=down
+wait seconds=0.8
+pad axis=lefty value=-0.6
+wait seconds=0.2
+pad axis=lefty value=0
+pad axis=leftx value=0.8
+wait seconds=0.25
+pad axis=leftx value=0
+wait frames=5
+expect-text "Let go to cancel"
+shot place-wall
+pad button=x action=up
+wait frames=5
+expect-text "Bottle (2)"
+expect-lua "local n = 0 for _, o in ipairs(require('openmw.nearby').items) do if o.recordId == 'misc_com_bottle_01' then n = n + 1 end end print(n)" 1 context=player
+
+# A short press drops, and asks how many.
+pad button=x
+wait frames=10
+expect-name CountSlider
