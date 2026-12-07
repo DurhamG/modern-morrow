@@ -64,6 +64,8 @@ namespace MWGui
         // The d-pad moves through the list, and also changes how many of the focused item are in the deal.
         HeldDirection mHeldDirection;
         float mHaggleTimer = 0.f;
+        // How many of the focused item were in the deal when a finger started sliding along it.
+        int mSlideStartInDeal = 0;
 
         TradeItemModel* playerModel() const;
         void readEntries();
@@ -76,6 +78,9 @@ namespace MWGui
 
         /// Moves count of the entry into the deal, or out of it when count is negative.
         void changeDeal(int entry, int count);
+        /// Changes how many of the focused item are in the deal as a finger slides along it. mm is how far the finger
+        /// has moved since it went down.
+        void slide(float mm, bool started);
         void haggle(int direction);
         void nextGroup();
         void switchTab();

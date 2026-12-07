@@ -402,7 +402,8 @@ namespace MWInput
                 if (finger->mSliding)
                 {
                     const MyGUI::IntPoint now = toGui(position);
-                    MWGui::ControllerUi::pointerSlide(now.left, now.top);
+                    MWGui::ControllerUi::pointerSlide(
+                        now.left, now.top, (position.left - finger->mStart.left) / pixelsPerMm());
                 }
                 else if (finger->mDraggingPage)
                     menuDragPage(*finger, MyGUI::FloatPoint(position.left - delta.left, position.top - delta.top));

@@ -54,16 +54,21 @@ namespace MWGui
             bool mTapSelects = false;
             // A slider's bar, which a click sets to the point clicked, from 0 at its left end to 1 at its right end.
             std::function<void(float)> mOnSlide;
+            // A list row that a finger can slide sideways along. The second gets how far the finger has moved since it
+            // went down, in millimetres.
+            std::function<void()> mOnRowSlideStart;
+            std::function<void(float)> mOnRowSlide;
         };
 
-        // A slider bar that a finger is dragging along. The bar's widget is drawn again as the slider changes, so its
-        // place is kept here rather than the widget.
+        // A slider bar or a list row that a finger is dragging along. The bar's widget is drawn again as the slider
+        // changes, so its place is kept here rather than the widget.
         struct Slide
         {
             std::function<void(float)> mOnSlide;
             MyGUI::ILayer* mLayer = nullptr;
             int mLeft = 0;
             int mWidth = 0;
+            std::function<void(float)> mOnRowSlide;
         };
         std::optional<Slide> sSlide;
 
@@ -579,14 +584,16 @@ namespace MWGui
         }
 
         void addRowPointerTarget(MyGUI::Widget* parent, int x, int y, int w, int h, bool selected,
-            std::function<void()> onPoint, std::function<void()> onClick, std::function<void(int steps)> onWheel)
+            std::function<void()> onPoint, std::function<void()> onClick, std::function<void(int steps)> onWheel,
+            std::function<void()> onSlideStart, std::function<void(float mm)> onSlide)
         {
             passPointerThrough(parent);
             blockPointerUnder(parent);
             MyGUI::Widget* area
                 = parent->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(x, y, w, h), MyGUI::Align::Default);
             area->setNeedMouseFocus(true);
-            area->setUserData(PointerTarget{ std::move(onPoint), std::move(onClick), std::move(onWheel), !selected });
+            area->setUserData(PointerTarget{ std::move(onPoint), std::move(onClick), std::move(onWheel), !selected,
+                nullptr, std::move(onSlideStart), std::move(onSlide) });
         }
 
         void addSliderPointerTarget(MyGUI::Widget* parent, int x, int y, int w, int h, std::function<void()> onPoint,
@@ -605,16 +612,28 @@ namespace MWGui
             sSlide.reset();
             MyGUI::Widget* widget = nullptr;
             const PointerTarget* target = findPointerTarget(x, y, widget);
+            if (target != nullptr && target->mOnRowSlide)
+            {
+                if (target->mOnRowSlideStart)
+                    sPointerActions.emplace_back(target->mOnRowSlideStart);
+                sSlide = Slide{};
+                sSlide->mOnRowSlide = target->mOnRowSlide;
+                return true;
+            }
             if (target == nullptr || !target->mOnSlide)
                 return false;
             sSlide = slideFor(*target, widget);
-            pointerSlide(x, y);
+            queueSlide(*sSlide, x, y);
             return true;
         }
 
-        void pointerSlide(int x, int y)
+        void pointerSlide(int x, int y, float mm)
         {
-            if (sSlide)
+            if (!sSlide)
+                return;
+            if (sSlide->mOnRowSlide)
+                sPointerActions.emplace_back([onSlide = sSlide->mOnRowSlide, mm] { onSlide(mm); });
+            else
                 queueSlide(*sSlide, x, y);
         }
 
@@ -769,7 +788,7 @@ namespace MWGui
 
     bool ControllerList::draw(MyGUI::Widget* parent, int x, int y, int w, int h, const std::vector<Row>& rows,
         const std::function<void(std::size_t row, int y, bool focused)>& drawRow, std::function<void()> onChange,
-        std::function<void()> onActivate)
+        std::function<void()> onActivate, std::function<void(float mm, bool started)> onSlide)
     {
         const int itemCount = ListScroll::itemCount(rows);
         if (itemCount == 0)
@@ -824,6 +843,19 @@ namespace MWGui
             if (row.mItem)
             {
                 const int thisItem = item;
+                std::function<void()> onSlideStart;
+                std::function<void(float)> onRowSlide;
+                if (onSlide)
+                {
+                    onSlideStart = [this, thisItem, onChange, onSlide] {
+                        const bool changed = mFocus != thisItem;
+                        mFocus = thisItem;
+                        if (changed && onChange)
+                            onChange();
+                        onSlide(0.f, true);
+                    };
+                    onRowSlide = [onSlide](float mm) { onSlide(mm, false); };
+                }
                 ControllerUi::addRowPointerTarget(
                     parent, x, rowY, w, row.mHeight, item == mFocus,
                     [this, thisItem, onChange] {
@@ -842,7 +874,7 @@ namespace MWGui
                         if (onActivate)
                             onActivate();
                     },
-                    onWheel);
+                    onWheel, onSlideStart, onRowSlide);
                 ++item;
             }
             rowY += row.mHeight;

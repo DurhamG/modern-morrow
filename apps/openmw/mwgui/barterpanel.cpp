@@ -10,6 +10,7 @@
 #include <MyGUI_LayerManager.h>
 
 #include <components/misc/strings/algorithm.hpp>
+#include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/inputmanager.hpp"
@@ -339,10 +340,11 @@ namespace MWGui
                 TextFit::roomBeside(textX, rightEdge, mark->getTextSize().width, sRowTextGap), 20,
                 plainText(summary(ptr)), sFontSmall, sDimColour);
         };
-        // Pointing at an item focuses it. Clicking it does what A does.
+        // Pointing at an item focuses it. Clicking it does what A does. A finger sliding sideways along an item puts
+        // more of it into the deal, or takes some out.
         if (!mList.draw(
                 mRoot, x, y, w, h, listRows, drawRow, [this] { update(); },
-                [] { pressButton(SDL_CONTROLLER_BUTTON_A); }))
+                [] { pressButton(SDL_CONTROLLER_BUTTON_A); }, [this](float mm, bool started) { slide(mm, started); }))
             addText(mRoot, x + 12, y + 4, w - 24, 30,
                 mSelling ? "#{Interface:BarterNothingToSell}" : "#{Interface:BarterNothingForSale}", sFontNormal,
                 sDimColour);
@@ -374,8 +376,11 @@ namespace MWGui
             hints.emplace_back(SDL_CONTROLLER_BUTTON_A,
                 allInDeal ? "#{Interface:BarterRemove}"
                           : (mSelling ? "#{Interface:BarterSellAction}" : "#{Interface:BarterBuyAction}"));
+            // With touch controls, a finger slides along the item instead of pressing the d-pad.
             if (entry.mAvailable + entry.mInDeal > 1)
-                hints.emplace_back(SDL_CONTROLLER_BUTTON_DPAD_LEFT, "#{Interface:BarterOneMoreLess}");
+                hints.emplace_back(SDL_CONTROLLER_BUTTON_DPAD_LEFT,
+                    Settings::input().mTouchControls ? "#{Interface:BarterSlideMoreLess}"
+                                                     : "#{Interface:BarterOneMoreLess}");
         }
         const std::vector<Row> rows = buildRows();
         if (std::count_if(rows.begin(), rows.end(), [](const Row& row) { return row.mEntry < 0; }) > 1)
@@ -634,6 +639,22 @@ namespace MWGui
         ownModel->update();
         mWindow.updateOffer();
         update();
+    }
+
+    void BarterPanel::slide(float mm, bool started)
+    {
+        const int entry = focusedEntry();
+        if (entry < 0)
+            return;
+        const Entry& item = mEntries[entry];
+        // The slide counts from how many were in the deal when it started.
+        if (started)
+        {
+            mSlideStartInDeal = item.mInDeal;
+            return;
+        }
+        const int stack = item.mAvailable + item.mInDeal;
+        changeDeal(entry, BarterQuantity::afterSlide(mSlideStartInDeal, stack, mm) - item.mInDeal);
     }
 
     void BarterPanel::haggle(int direction)
