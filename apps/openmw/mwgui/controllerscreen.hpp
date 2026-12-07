@@ -40,8 +40,9 @@ namespace MWGui
 
         virtual void redraw() = 0;
 
-        /// Destroys the widgets of the last redraw, and returns a new, empty canvas with the screen's background.
-        MyGUI::Widget* clearContent();
+        /// Destroys the widgets of the last redraw, and returns a new, empty canvas. The canvas has the screen's dark
+        /// background, unless background is false, which lets the world show through.
+        MyGUI::Widget* clearContent(bool background = true);
 
         MyGUI::Widget* mContent = nullptr;
     };

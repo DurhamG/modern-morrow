@@ -206,7 +206,7 @@ namespace MWGui
             redraw();
     }
 
-    MyGUI::Widget* ControllerScreen::clearContent()
+    MyGUI::Widget* ControllerScreen::clearContent(bool background)
     {
         if (mContent != nullptr)
             MyGUI::Gui::getInstance().destroyWidget(mContent);
@@ -214,8 +214,9 @@ namespace MWGui
         mContent = mMainWidget->createWidget<MyGUI::Widget>(
             "", MyGUI::IntCoord(0, 0, size.width, size.height), MyGUI::Align::Stretch);
         mContent->setNeedMouseFocus(false);
-        ControllerUi::addRect(mContent, 0, ControllerUi::sTabBarHeight, size.width,
-            size.height - ControllerUi::sTabBarHeight, MyGUI::Colour::Black, 0.97f);
+        if (background)
+            ControllerUi::addRect(mContent, 0, ControllerUi::sTabBarHeight, size.width,
+                size.height - ControllerUi::sTabBarHeight, MyGUI::Colour::Black, 0.97f);
         return mContent;
     }
 

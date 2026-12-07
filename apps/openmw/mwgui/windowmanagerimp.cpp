@@ -2926,7 +2926,7 @@ namespace MWGui
             return;
 
         WindowBase* topWin = getActiveControllerWindow();
-        if (!topWin || !topWin->isVisible())
+        if (!topWin || !topWin->isVisible() || mPlacingItem)
         {
             mInventoryTabsOverlay->setVisible(false);
             return;
@@ -2939,6 +2939,12 @@ namespace MWGui
         }
         else
             mInventoryTabsOverlay->setVisible(false);
+    }
+
+    void WindowManager::setPlacingItem(bool placing)
+    {
+        mPlacingItem = placing;
+        updateControllerButtonsOverlay();
     }
 
     void WindowManager::inventoryUpdated(const MWWorld::Ptr& ptr) const

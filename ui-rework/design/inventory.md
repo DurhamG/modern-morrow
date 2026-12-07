@@ -91,7 +91,7 @@ These were chosen when the first version was built, and can be revisited.
 | D-pad, left stick | Move the selection. Holding repeats. In the equipment overview, left and right switch columns. In an area, left and right move between the slots and the item list. |
 | A | Open an area, use or equip the highlighted item, or unequip it if it's equipped. On a slot, show only the items for that slot. While choosing a ring's hand, put the ring there. |
 | B | Go back: cancel a ring choice, show every slot again, return to the overview, or close the inventory. |
-| X | Drop the highlighted item, asking how many for a stack. On a slot, unequip it. |
+| X | Drop the highlighted item, asking how many for a stack, once X is let go. Holding X for half a second places one of the item in the world instead, as [placing.md](placing.md) describes. On a slot, unequip it. |
 | Y | Cycle the sort order through the list's columns, then the name. |
 | Right stick | In the Notes tab, scroll the highlighted book's text. |
 | L2, R2 | Switch between the map, inventory, magic and stats screens, as before. |
