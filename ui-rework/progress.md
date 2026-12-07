@@ -614,3 +614,14 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   Holding X on an item in the inventory hides the menus and shows the item where the crosshair points, as it would
   land. The left stick aims and the shoulder buttons turn it. Releasing X puts it down, and releasing on a spot that
   doesn't count cancels. By touch, the item follows a held finger. Not built yet.
+- Built placing items in the world, from `design/placing.md`, for issue 9. Before, X in the inventory dropped an item
+  at the spot under the crosshair, which the menus hid, so the player couldn't choose where it went. Now a short press
+  of X still drops, once X is let go. Holding X on an item for half a second hides the menus and shows a copy of the
+  item standing where the crosshair points, as it would land. The left stick turns the camera while the game stays
+  paused, LB and RB turn the item by 45°, and letting go of X puts one item down there. A spot that is out of reach, or
+  a wall or a steep slope, shows the copy with a red shimmer, and letting go there cancels. By touch, a finger held
+  still on an item's row does the same, and the item follows the finger until it lifts. The copy is the item's own
+  model, added to the scene for display only, so scripts don't see it until the real item is dropped through the
+  normal drop. `World::placeObjectAt` puts the item down with the turn the player chose. The rules are in
+  `MWGui::Placing`, with Google Tests, and the new `controller-place` and `touch-place` scenarios place a bottle on the
+  floor and on a table, and cancel on a wall and on the ceiling.
