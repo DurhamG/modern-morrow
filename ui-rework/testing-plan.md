@@ -76,6 +76,7 @@ Risk says what breaks for a player. "High" means lost saves, a game that won't s
 | The tab row's status line going onto more lines on a narrow screen, and button hints wrapping onto a second row | `ControllerUi::drawTabRow`, `drawHints` | Low. | A after a move |
 | The d-pad's quick keys: a press uses slots 1 to 4, a hold of 0.35 seconds uses 5 to 8, and a press that starts in a menu does nothing | `ActionManager::updateDpadQuickKeys` in `mwinput/actionmanager.cpp`, `mwgui/quickkeyslots.hpp` | Medium. | A after a move |
 | Run Fatigue: scales what running costs beyond what comes back | `mwmechanics/character.cpp` | Medium. It changes game balance if wrong. | A after a move, G |
+| A press of A in the barter panel puts one more of a stack into the deal, and takes the whole stack back out once it is all in | `BarterQuantity::afterPress` in `mwgui/barterquantity.cpp` | Medium. A tap buys a whole stack, or buys nothing more. | A |
 | The inventory Weight tab's sort, by a stack's total weight | `mwgui/inventoryscreen.cpp` | Low. | G |
 | Layers sized by a fixed height, and their coordinates on the screen | `components/myguiplatform/scalinglayer.cpp` | Medium. The mouse and touch point at the wrong place if wrong. | A after a move |
 | Keys standing in for controller buttons in the menus | `ControllerManager::keyToMenuButton` in `mwinput/controllermanager.cpp` | Medium. | F, G |

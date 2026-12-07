@@ -27,6 +27,6 @@ The controller menus draw everything in code, with `ControllerUi::addRect`, `add
 
 ## What the mouse can't do yet
 
-- Bartering one item at a time, and haggling, use the d-pad and the right stick. They would need new controls, such as plus and minus buttons.
+- Bartering one item at a time works by clicking the item, which puts one more into the deal, as A does. Taking one back out, and haggling, use the d-pad and the right stick. They would need new controls, such as plus and minus buttons.
 - Turning the race preview's head uses the right stick. It would need dragging.
 - The automation harness's text input reaches the game wrongly through sdl2-compat, so the harness can't test typing. Its wheel always scrolls up, so it can only test scrolling up.

@@ -21,6 +21,7 @@
 #include "../mwworld/containerstore.hpp"
 #include "../mwworld/inventorystore.hpp"
 
+#include "barterquantity.hpp"
 #include "inventorywindow.hpp"
 #include "itemdetails.hpp"
 #include "textfit.hpp"
@@ -338,7 +339,7 @@ namespace MWGui
                 TextFit::roomBeside(textX, rightEdge, mark->getTextSize().width, sRowTextGap), 20,
                 plainText(summary(ptr)), sFontSmall, sDimColour);
         };
-        // Pointing at an item focuses it. Clicking it puts it into the deal, or takes it out, as A does.
+        // Pointing at an item focuses it. Clicking it does what A does.
         if (!mList.draw(
                 mRoot, x, y, w, h, listRows, drawRow, [this] { update(); },
                 [] { pressButton(SDL_CONTROLLER_BUTTON_A); }))
@@ -368,10 +369,11 @@ namespace MWGui
         if (entryIndex >= 0)
         {
             const Entry& entry = mEntries[entryIndex];
-            const bool inDeal = entry.mInDeal > 0;
+            // A puts one more in, until the whole stack is in the deal, and then takes it all back out.
+            const bool allInDeal = entry.mAvailable == 0;
             hints.emplace_back(SDL_CONTROLLER_BUTTON_A,
-                inDeal ? "#{Interface:BarterRemove}"
-                       : (mSelling ? "#{Interface:BarterSellAction}" : "#{Interface:BarterBuyAction}"));
+                allInDeal ? "#{Interface:BarterRemove}"
+                          : (mSelling ? "#{Interface:BarterSellAction}" : "#{Interface:BarterBuyAction}"));
             if (entry.mAvailable + entry.mInDeal > 1)
                 hints.emplace_back(SDL_CONTROLLER_BUTTON_DPAD_LEFT, "#{Interface:BarterOneMoreLess}");
         }
@@ -539,9 +541,9 @@ namespace MWGui
             case SDL_CONTROLLER_BUTTON_A:
                 if (const int entry = focusedEntry(); entry >= 0)
                 {
-                    // A puts the whole stack into the deal, or takes it all back out.
                     const Entry& item = mEntries[entry];
-                    changeDeal(entry, item.mInDeal > 0 ? -item.mInDeal : item.mAvailable);
+                    const int stack = item.mAvailable + item.mInDeal;
+                    changeDeal(entry, BarterQuantity::afterPress(item.mInDeal, stack) - item.mInDeal);
                 }
                 break;
             case SDL_CONTROLLER_BUTTON_X:
