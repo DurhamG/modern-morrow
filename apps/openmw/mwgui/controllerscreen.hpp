@@ -179,10 +179,12 @@ namespace MWGui
         /// before it taps, so tapping a row that isn't selected only selects it, and tapping the selected row acts.
         /// With onSlideStart and onSlide, a finger can also slide sideways along the row. onSlideStart runs when the
         /// slide starts, and onSlide each time the finger moves, with how far it has moved since it went down, in
-        /// millimetres, positive to the right.
+        /// millimetres, positive to the right. With onHold, a finger can also be held still on the row. onHold then
+        /// follows the finger until it lifts, as described at pointerHoldStart.
         void addRowPointerTarget(MyGUI::Widget* parent, int x, int y, int w, int h, bool selected,
             std::function<void()> onPoint, std::function<void()> onClick, std::function<void(int steps)> onWheel,
-            std::function<void()> onSlideStart = nullptr, std::function<void(float mm)> onSlide = nullptr);
+            std::function<void()> onSlideStart = nullptr, std::function<void(float mm)> onSlide = nullptr,
+            std::function<void(float x, float y, bool lifted)> onHold = nullptr);
 
         /// A slider's bar. Clicking or tapping it sets the slider to that point, and a finger can drag along it. onSet
         /// gets the point along the bar, from 0 at its left end to 1 at its right end.
@@ -195,6 +197,14 @@ namespace MWGui
         /// that end. A row gets mm, how far the finger has moved sideways since it went down, in millimetres.
         void pointerSlide(int x, int y, float mm);
         void pointerSlideEnd();
+
+        /// Starts following a finger held still on the row under it, at x and y in the layer's units. Returns false
+        /// when there is no row there that takes a hold. The row's onHold gets where the finger is on the screen,
+        /// from 0 to 1 with (0, 0) the top left corner, now and each time pointerHoldMove reports a move. It gets
+        /// lifted set when pointerHoldEnd reports that the finger lifted.
+        bool pointerHoldStart(int x, int y, float screenX, float screenY);
+        void pointerHoldMove(float screenX, float screenY);
+        void pointerHoldEnd(float screenX, float screenY);
 
         /// Points at the target under the mouse, when it is a different one than before. The mouse manager calls it
         /// when the mouse moves in controller menus mode.
@@ -269,10 +279,13 @@ namespace MWGui
         /// calls onChange. Without onChange, the wheel works as the d-pad instead. With onSlide, a finger sliding
         /// sideways along an item focuses it, calls onChange, and calls onSlide with started set and mm at 0. Each
         /// time the finger moves, onSlide gets how far it has moved since it went down, in millimetres, positive to
-        /// the right.
+        /// the right. With onHold, a finger held still on an item focuses it, calls onChange, and calls onHold with
+        /// where the finger is on the screen, from 0 to 1. onHold is called again each time the finger moves, and
+        /// once more with lifted set when the finger lifts.
         bool draw(MyGUI::Widget* parent, int x, int y, int w, int h, const std::vector<Row>& rows,
             const std::function<void(std::size_t row, int y, bool focused)>& drawRow, std::function<void()> onChange,
-            std::function<void()> onActivate, std::function<void(float mm, bool started)> onSlide = nullptr);
+            std::function<void()> onActivate, std::function<void(float mm, bool started)> onSlide = nullptr,
+            std::function<void(float x, float y, bool lifted)> onHold = nullptr);
 
     private:
         int mFocus = 0;

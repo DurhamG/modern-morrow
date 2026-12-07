@@ -112,8 +112,9 @@ namespace MWGui
         int mPendingDropItem = -1;
 
         // Placing an item in the world. X held on an item for long enough starts it, and a shorter press drops the
-        // item.
+        // item. A finger held on an item starts it too, and then the finger aims.
         PlaceMode mPlacing;
+        bool mPlacingByTouch = false;
         bool mPlacingShownAllowed = false;
         bool mPlaceHeld = false;
         float mPlaceHeldTime = 0.f;
@@ -170,8 +171,9 @@ namespace MWGui
         void dropItem(int item, int count);
 
         bool canPlaceFocused();
-        void startPlacing(int item);
+        void startPlacing(int item, bool byTouch);
         void updatePlacing(float duration);
+        void touchPlace(float x, float y, bool lifted);
         void finishPlacing();
         void stopPlacing();
         void drawPlacing();

@@ -384,6 +384,8 @@ namespace MWInput
                 updatePinch();
                 break;
             case Role::Menu:
+                if (finger->mHeldRow)
+                    MWGui::ControllerUi::pointerHoldMove(arg.x, arg.y);
                 if (finger->mHeld || finger->mFarthest < slop)
                     break;
                 if (!finger->mDecided)
@@ -488,6 +490,8 @@ namespace MWInput
                     nextTutorialPage();
                 break;
             case Role::Menu:
+                if (finger.mHeldRow)
+                    MWGui::ControllerUi::pointerHoldEnd(arg.x, arg.y);
                 if (finger.mHeld)
                     break;
                 if (finger.mSliding)
@@ -942,6 +946,23 @@ namespace MWInput
                     continue;
                 finger.mHoldTried = true;
                 finger.mHeld = map->touchHeld(toGui(finger.mPosition));
+            }
+        }
+        // A finger held still on a row that takes a hold, such as an inventory item, hands the finger to the row.
+        if (winMgr->isGuiMode() && mMouseManager->usesControllerMenus())
+        {
+            const Uint32 now = SDL_GetTicks();
+            const MyGUI::IntSize size = screenSize();
+            for (Finger& finger : mFingers)
+            {
+                if (finger.mRole != Role::Menu || finger.mMouse || finger.mHoldTried || finger.mDecided
+                    || !isHold(finger.mDownTime, now, finger.mFarthest, pixelsPerMm()))
+                    continue;
+                finger.mHoldTried = true;
+                const MyGUI::IntPoint at = toGui(finger.mPosition);
+                finger.mHeldRow = MWGui::ControllerUi::pointerHoldStart(
+                    at.left, at.top, finger.mPosition.left / size.width, finger.mPosition.top / size.height);
+                finger.mHeld = finger.mHeldRow;
             }
         }
         if (mTutorialPage == TutorialPage::Menus)
