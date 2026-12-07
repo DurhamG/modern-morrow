@@ -36,6 +36,7 @@ This is the design for the reworked inventory screen, agreed with the user. It i
 - **Recent** lists everything that has entered the inventory, newest first, up to a fixed limit such as 40 items. It doesn't clear items once they've been seen. Recording when each item arrived goes in the controller menus' own record in the save, which other OpenMW versions skip.
 - **"New until seen"** markers are for other places, such as an equipment area with new items that fit it.
 - **Equipment** shows the body areas, each with its top-most equipped item. That is the armour piece if there is one, otherwise the clothing. Areas with new items that fit have a marker.
+  - A paper doll stands at the right: the player, drawn wearing what they have equipped, as in Morrowind's own inventory. The areas are in two columns to its left, the body's areas first and then the weapons and jewellery, so the d-pad moves through a compact grid. Players asked for it in [issue 10](https://github.com/DurhamG/modern-morrow/issues/10). It took the place of a panel that listed the highlighted area's slots, which the area itself shows once it's opened.
   - Selecting an area shows its slots on the left. Shoulders, for example, has a left pauldron and a right pauldron. Chest has a cuirass, a shirt and a robe. The right side lists the items that fit the area.
   - Choosing an item moves the selection to the slots, to pick which one it replaces.
   - Choosing a slot first narrows the list to the items that fit that slot.

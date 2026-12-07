@@ -16,7 +16,13 @@
 
 namespace MyGUI
 {
+    class ITexture;
     class Widget;
+}
+
+namespace MWRender
+{
+    class InventoryPreview;
 }
 
 namespace MWGui
@@ -91,6 +97,12 @@ namespace MWGui
         int mPendingRing = -1;
         ControllerList mAreaList;
 
+        // The paper doll on the Equipment tab: the player wearing what they have equipped, drawn into a texture.
+        std::unique_ptr<MWRender::InventoryPreview> mPreview;
+        std::unique_ptr<MyGUI::ITexture> mPreviewTexture;
+        // What the player wore when the doll was last drawn.
+        std::vector<MWWorld::Ptr> mDollWorn;
+
         // The item last highlighted, which is marked as seen once the selection moves off it.
         ESM::RefId mHighlighted;
 
@@ -107,6 +119,7 @@ namespace MWGui
         MyGUI::IntCoord mBookTrack;
 
         void updateItems();
+        void updatePreview();
         void redraw() override;
         void setHighlighted(const ESM::RefId& item);
 

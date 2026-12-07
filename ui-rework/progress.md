@@ -604,3 +604,9 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   touch controls on. A sideways drag on an item no longer switches between Buy and Sell, so those tabs are tapped. The
   rules are `BarterQuantity::afterPress` and `afterSlide`, with Google Tests, and the new `barter-quantity` and
   `touch-barter` scenarios check them in the game.
+- The Equipment tab's overview shows a paper doll again, as players asked in issue 10. The player stands at the right,
+  drawn wearing what they have equipped, beside the two columns of areas. It replaces the panel on the right that
+  listed the highlighted area's slots. Opening an area still shows
+  its slots and the details panel. The screen draws the doll into a texture of its own, as the classic inventory
+  window does, and draws it again when what the player wears changes. Making the doll ready takes under 2 ms when the
+  menus open on a PC. The `controller-inventory` scenario checks the doll shows on the overview and not in an area.
