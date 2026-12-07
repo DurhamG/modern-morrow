@@ -11,6 +11,7 @@
 #include <MyGUI_InputManager.h>
 #include <MyGUI_RenderManager.h>
 
+#include <optional>
 #include <stdexcept>
 
 namespace MWGui
@@ -26,9 +27,13 @@ namespace MWGui
 
             world.breakInvisibility(player);
 
-            const MWWorld::Ptr dropped = world.canPlaceObject(mCursorX, mCursorY)
-                ? world.placeObject(item.mBase, mCursorX, mCursorY, count, copy)
-                : world.dropObjectOnGround(player, item.mBase, count, copy);
+            MWWorld::Ptr dropped;
+            if (mPlace)
+                dropped = world.placeObjectAt(item.mBase, *mPlace, count, copy);
+            else if (world.canPlaceObject(mCursorX, mCursorY))
+                dropped = world.placeObject(item.mBase, mCursorX, mCursorY, count, copy);
+            else
+                dropped = world.dropObjectOnGround(player, item.mBase, count, copy);
 
             dropped.getCellRef().setOwner(ESM::RefId());
 
@@ -39,6 +44,12 @@ namespace MWGui
         explicit WorldItemModel(float cursorX, float cursorY)
             : mCursorX(cursorX)
             , mCursorY(cursorY)
+        {
+        }
+
+        /// Puts items down at a spot the caller chose, with a turn, such as where the player placed an item.
+        explicit WorldItemModel(const ESM::Position& place)
+            : mPlace(place)
         {
         }
 
@@ -80,8 +91,9 @@ namespace MWGui
         }
 
     private:
-        float mCursorX;
-        float mCursorY;
+        float mCursorX = 0.5f;
+        float mCursorY = 0.5f;
+        std::optional<ESM::Position> mPlace;
     };
 }
 

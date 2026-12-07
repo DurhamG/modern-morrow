@@ -1916,8 +1916,6 @@ namespace MWWorld
         MWRender::RenderingManager::RayResult result
             = mRendering->castCameraToViewportRay(cursorX, cursorY, maxDist, true, true, false);
 
-        CellStore* cell = getPlayerPtr().getCell();
-
         ESM::Position pos = getPlayerPtr().getRefData().getPosition();
         if (result.mHit)
         {
@@ -1928,6 +1926,13 @@ namespace MWWorld
         // We want only the Z part of the player's rotation
         pos.rot[0] = 0;
         pos.rot[1] = 0;
+
+        return placeObjectAt(object, pos, amount, copy);
+    }
+
+    MWWorld::Ptr World::placeObjectAt(const MWWorld::Ptr& object, const ESM::Position& pos, int amount, bool copy)
+    {
+        CellStore* cell = getPlayerPtr().getCell();
 
         // copy the object and set its count
         Ptr dropped
