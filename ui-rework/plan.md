@@ -56,6 +56,7 @@ Done so far:
 - **Enchanting.** A full screen with the item, soul gem, cast type, effects and costs on the right, and a list on the left to pick each from. Effects are edited on the left while the costs follow along. See [design/crafting.md](design/crafting.md).
 - **Spellmaking.** The enchanting screen without the item, soul gem and cast type. A new spell is named after its first effect. See [design/crafting.md](design/crafting.md).
 - **Repairing and recharging.** One full screen with the items that need it and the tool in use. Y switches tools, and the next tool takes over when one runs out. See [design/crafting.md](design/crafting.md).
+- **Placing items.** Holding X on an item in the inventory hides the menus and shows the item in the world where the crosshair points. The left stick aims, the shoulder buttons turn it, and releasing X puts it down. By touch, the item follows a held finger. Not built yet. See [design/placing.md](design/placing.md).
 - **Everything else.** The merchant services, questions and confirmations, rest and level up, books, saving and loading, the count dialog, companion sharing, loading and jail, character creation and the options all have controller panels in the same style. See [design/other-screens.md](design/other-screens.md). Not reviewed yet.
 
 ### Phase 3: make the changes clean enough to upstream

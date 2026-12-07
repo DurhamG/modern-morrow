@@ -610,3 +610,7 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   its slots and the details panel. The screen draws the doll into a texture of its own, as the classic inventory
   window does, and draws it again when what the player wears changes. Making the doll ready takes under 2 ms when the
   menus open on a PC. The `controller-inventory` scenario checks the doll shows on the overview and not in an area.
+- Wrote the design for placing items in the world with a gamepad or by touch, in `design/placing.md`, for issue 9.
+  Holding X on an item in the inventory hides the menus and shows the item where the crosshair points, as it would
+  land. The left stick aims and the shoulder buttons turn it. Releasing X puts it down, and releasing on a spot that
+  doesn't count cancels. By touch, the item follows a held finger. Not built yet.
