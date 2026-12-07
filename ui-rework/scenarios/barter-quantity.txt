@@ -1,0 +1,37 @@
+# How many of a stack go into a barter deal. Each press of A puts one more of the stack in. Once the whole stack is in,
+# A takes it all back out, and the A hint says so.
+launch --start "Seyda Neen, Arrille's Tradehouse" --set "GUI.controller menus=true"
+console "command=player->additem gold_001 500"
+console "command=player->additem p_restore_health_s 5"
+console "command=\"arrille\"->forcegreeting"
+wait frames=20
+pad button=rightshoulder
+pad button=dpdown
+pad button=a
+wait frames=20
+wait-mode Barter
+pad button=rightshoulder
+wait frames=5
+
+# Y jumps to the potions, the only consumables.
+pad button=y
+wait frames=5
+pad button=a
+wait frames=5
+expect-text "Selling 1"
+pad button=a
+wait frames=5
+expect-text "Selling 2"
+expect-no-text "Remove"
+pad button=a
+wait frames=3
+pad button=a
+wait frames=3
+pad button=a
+wait frames=5
+expect-text "Selling 5"
+expect-text "Remove"
+shot whole-stack
+pad button=a
+wait frames=5
+expect-no-text "Selling"
