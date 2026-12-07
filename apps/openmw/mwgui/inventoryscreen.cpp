@@ -4,6 +4,7 @@
 #include <cmath>
 #include <optional>
 
+#include <MyGUI_ITexture.h>
 #include <MyGUI_ImageBox.h>
 #include <MyGUI_TextBox.h>
 
@@ -27,6 +28,9 @@
 #include "../mwbase/world.hpp"
 
 #include "../mwmechanics/actorutil.hpp"
+
+#include "../mwrender/characterpreview.hpp"
+#include "../mwrender/renderingmanager.hpp"
 
 #include "../mwworld/class.hpp"
 #include "../mwworld/esmstore.hpp"
@@ -115,6 +119,19 @@ namespace MWGui
         {
             const MWWorld::Ptr actor = player();
             return actor.getClass().getInventoryStore(actor);
+        }
+
+        // What the player wears in each equipment slot, or an empty Ptr for an empty slot.
+        std::vector<MWWorld::Ptr> wornItems()
+        {
+            MWWorld::InventoryStore& inventory = playerInventory();
+            std::vector<MWWorld::Ptr> worn;
+            for (int slot = 0; slot < Inventory::Slots; ++slot)
+            {
+                const auto it = inventory.getSlot(slot);
+                worn.push_back(it == inventory.end() ? MWWorld::Ptr() : *it);
+            }
+            return worn;
         }
 
         const MWWorld::ESMStore& store()
@@ -323,6 +340,11 @@ namespace MWGui
         mAreaList.reset();
         mHighlighted = ESM::RefId();
         mQuickKeys.cancel();
+        // A new game or a loaded one has another player, so the paper doll is made again for them. The screen's
+        // widgets show the doll's texture, so they go first.
+        clearContent();
+        mPreviewTexture.reset();
+        mPreview.reset();
     }
 
     void InventoryScreen::onOpen()
@@ -332,7 +354,23 @@ namespace MWGui
         mHeldDirection.reset();
         mQuickKeys.cancel();
         updateItems();
+        updatePreview();
         redraw();
+    }
+
+    void InventoryScreen::updatePreview()
+    {
+        if (!mPreview)
+        {
+            mPreview = MWBase::Environment::get().getWorld()->getRenderingManager()->createInventoryPreview(player());
+            mPreviewTexture = mPreview->makeGuiTexture();
+            // The doll fills its whole texture, and the screen scales the picture to fit.
+            mPreview->setViewport(mPreview->getTextureWidth(), mPreview->getTextureHeight());
+        }
+        // The player's race, head or hair can change between openings, such as in character creation.
+        mPreview->rebuild();
+        mPreview->update();
+        mDollWorn = wornItems();
     }
 
     void InventoryScreen::onClose()
@@ -847,11 +885,17 @@ namespace MWGui
 
     void InventoryScreen::drawEquipmentOverview(int width)
     {
+        // The areas are in two columns, the body on the left and the weapons and jewellery on the right, with the
+        // paper doll at the right of the screen. The doll's picture is twice as tall as it is wide, and the hint to
+        // change an area goes below it.
+        constexpr int hintH = 44;
+        constexpr int gap = 16;
         const int top = sContentTop;
         const int bottom = mMainWidget->getHeight() - sContentBottomMargin;
-        const int panelW = std::max(320, static_cast<int>(width * 0.3f));
-        const int columnsW = width - 2 * sMargin - panelW - 24;
-        const int columnW = (columnsW - 16) / 2;
+        const int dollH = bottom - top - hintH;
+        const int dollW = dollH / 2;
+        const int dollX = width - sMargin - dollW;
+        const int columnW = (dollX - 24 - sMargin - gap) / 2;
         const int cardH = (bottom - top - 5 * 6) / sAreasPerColumn;
         MWWorld::InventoryStore& inventory = playerInventory();
 
@@ -859,7 +903,7 @@ namespace MWGui
         {
             const int column = area / sAreasPerColumn;
             const int row = area % sAreasPerColumn;
-            const int x = sMargin + column * (columnW + 16);
+            const int x = sMargin + column * (columnW + gap);
             const int y = top + row * (cardH + 6);
             const bool focused = area == mArea;
             addRect(mContent, x, y, columnW, cardH, sPanelColour, 0.9f);
@@ -923,42 +967,33 @@ namespace MWGui
             addText(mContent, x + 84, y + 56, columnW - 96, 24, second, sFontSmall, sDimColour);
         }
 
-        // The highlighted area's details: what each slot holds, and what's new for it.
-        const int px = width - sMargin - panelW;
-        addRect(mContent, px, top, panelW, bottom - top, sPanelColour, 0.9f);
-        addText(mContent, px + 16, top + 10, panelW - 32, 32, areaKey(mArea), sFontTitle, sBrightColour);
-        int y = top + 52;
-        for (int slot : sAreas[mArea].mSlots)
+        addRect(mContent, dollX, top, dollW, dollH, sPanelColour, 0.9f);
+        if (mPreview != nullptr && mPreviewTexture != nullptr)
         {
-            addText(mContent, px + 16, y, panelW - 32, 22, slotKey(slot), sFontSmall, sDimColour);
-            y += 24;
-            const auto it = inventory.getSlot(slot);
-            if (it != inventory.end())
+            // The doll is drawn again when what the player wears has changed since it was last drawn. Equipping
+            // goes through Lua, so the change can land a frame after the screen asked for it.
+            std::vector<MWWorld::Ptr> worn = wornItems();
+            if (worn != mDollWorn)
             {
-                addIcon(mContent, px + 16, y, 40, *it, false);
-                addText(mContent, px + 66, y, panelW - 82, 22, escaped(it->getClass().getName(*it)), sFontNormal,
-                    sBrightColour);
-                addText(mContent, px + 66, y + 20, panelW - 82, 22, describe(*it), sFontSmall, sDimColour);
+                mDollWorn = std::move(worn);
+                mPreview->update();
             }
-            else
-                addText(mContent, px + 16, y, panelW - 32, 40, "#{Interface:InventoryNothingEquipped}", sFontNormal,
-                    sDimColour);
-            y += 54;
+            MyGUI::ImageBox* doll = mContent->createWidget<MyGUI::ImageBox>(
+                "ImageBox", MyGUI::IntCoord(dollX, top, dollW, dollH), MyGUI::Align::Default, "PaperDoll");
+            doll->setRenderItemTexture(mPreviewTexture.get());
+            // The widget is Y-down, and the texture the doll is drawn into is Y-up, so the picture is turned over.
+            doll->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 1.f, 1.f, 0.f));
+            doll->setNeedMouseFocus(false);
         }
-        const MWWorld::Player& worldPlayer = MWBase::Environment::get().getWorld()->getPlayer();
-        std::string news;
-        for (int item : areaItems(mArea))
-            if (mItems[item].mType != ItemStack::Type_Equipped
-                && worldPlayer.isRecentItemNew(mItems[item].mBase.getCellRef().getRefId()))
-                news += (news.empty() ? "" : ", ") + escaped(mItems[item].mBase.getClass().getName(mItems[item].mBase));
-        if (!news.empty())
-            addText(mContent, px + 16, y + 6, panelW - 32, 24, "#{Interface:InventoryNew}: " + news, sFontSmall,
-                sNewColour);
-        addGlyph(mContent, px + 16, bottom - 44, 26, SDL_CONTROLLER_BUTTON_A);
-        MyGUI::TextBox* change = addText(mContent, px + 50, bottom - 48, panelW - 66, 34,
-            "#{Interface:InventoryActionChange}", sFontNormal, sBrightColour);
+
+        MyGUI::TextBox* change = addText(mContent, 0, 0, dollW, 34, "#{Interface:InventoryActionChange}",
+            sFontNormal, sBrightColour);
+        const int changeW = 34 + change->getTextSize().width;
+        const int hintX = dollX + (dollW - changeW) / 2;
+        addGlyph(mContent, hintX, bottom - 32, 26, SDL_CONTROLLER_BUTTON_A);
+        change->setCoord(hintX + 34, bottom - 36, dollW - 34, 34);
         // Clicking the hint presses its button.
-        addPointerTarget(mContent, px + 16, bottom - 48, 34 + change->getTextSize().width, 34, nullptr,
+        addPointerTarget(mContent, hintX, bottom - 36, changeW, 34, nullptr,
             [] { pressButton(SDL_CONTROLLER_BUTTON_A); });
     }
 

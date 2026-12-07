@@ -8,8 +8,23 @@ wait frames=10
 wait-mode Interface
 shot inventory
 expect-mode Interface
+# The Equipment tab's overview shows the paper doll between the two columns of areas, with no details panel, which
+# would name the highlighted area's slots.
+expect-name PaperDoll
+expect-text "Change gear"
+expect-no-text "Helmet"
 pad button=dpdown
 wait frames=5
 wait-mode Interface
 shot inventory-moved
 expect-mode Interface
+expect-no-text "Left Pauldron"
+# Opening an area shows its slots and the details panel instead of the doll.
+pad button=a
+wait frames=5
+expect-no-name PaperDoll
+expect-text "Left Pauldron"
+shot inventory-area
+pad button=b
+wait frames=5
+expect-name PaperDoll
