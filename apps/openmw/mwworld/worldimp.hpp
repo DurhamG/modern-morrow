@@ -434,6 +434,9 @@ namespace MWWorld
         /// @param cursor Y (relative 0-1)
         /// @param number of objects to place
 
+        MWWorld::Ptr placeObjectAt(
+            const MWWorld::Ptr& object, const ESM::Position& pos, int amount, bool copy = true) override;
+
         MWWorld::Ptr dropObjectOnGround(
             const MWWorld::Ptr& actor, const MWWorld::Ptr& object, int amount, bool copy = true) override;
         ///< copy and place an object into the gameworld at the given actor's position

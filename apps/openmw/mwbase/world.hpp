@@ -348,6 +348,14 @@ namespace MWBase
         /// @param cursor Y (relative 0-1)
         /// @param number of objects to place
 
+        virtual MWWorld::Ptr placeObjectAt(
+            const MWWorld::Ptr& object, const ESM::Position& pos, int amount, bool copy = true)
+            = 0;
+        ///< copy and place an object into the gameworld, as placing at the cursor does, at a spot the caller chose
+        /// @param object
+        /// @param pos the spot, which the object rests on with the middle of its bounding box over it, and its turn
+        /// @param number of objects to place
+
         virtual MWWorld::Ptr dropObjectOnGround(
             const MWWorld::Ptr& actor, const MWWorld::Ptr& object, int amount, bool copy = true)
             = 0;
