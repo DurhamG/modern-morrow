@@ -123,6 +123,9 @@ namespace MWInput
             /// which drops a pin, so the finger does nothing more.
             bool mHoldTried = false;
             bool mHeld = false;
+            /// Whether a menu finger was held still on a row of the controller menus that follows a held finger, such
+            /// as an inventory item, which the player places in the world.
+            bool mHeldRow = false;
             /// Whether a menu finger has moved far enough to be a scroll, a drag or a tab swipe, and which.
             bool mDecided = false;
             bool mTabSwipe = false;

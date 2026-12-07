@@ -463,7 +463,7 @@ namespace MWGui
                 mPlaceHeld = false;
                 const int item = focusedItem();
                 if (item >= 0)
-                    startPlacing(item);
+                    startPlacing(item, false);
             }
             return;
         }
@@ -1285,6 +1285,11 @@ namespace MWGui
                     selectItems();
                     redraw();
                     pressButton(SDL_CONTROLLER_BUTTON_A);
+                },
+                nullptr,
+                [this, selectItems](float screenX, float screenY, bool lifted) {
+                    selectItems();
+                    touchPlace(screenX, screenY, lifted);
                 }))
         {
             addText(mContent, x + 16, y + 40, w - 32, 30, "#{Interface:InventoryNoItems}", sFontNormal, sDimColour);
@@ -1699,9 +1704,10 @@ namespace MWGui
         return focusedItem() >= 0;
     }
 
-    void InventoryScreen::startPlacing(int item)
+    void InventoryScreen::startPlacing(int item, bool byTouch)
     {
         mPlacing.start(mItems[item].mBase);
+        mPlacingByTouch = byTouch;
         mPlacingShownAllowed = false;
         MWBase::Environment::get().getWindowManager()->setPlacingItem(true);
         redraw();
@@ -1709,6 +1715,9 @@ namespace MWGui
 
     void InventoryScreen::updatePlacing(float duration)
     {
+        // A finger aims through touchPlace instead.
+        if (mPlacingByTouch)
+            return;
         const MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
         const auto& settings = Settings::input();
         mPlacing.look(Placing::stickTurn(input->getControllerAxisValue(SDL_CONTROLLER_AXIS_LEFTX),
@@ -1716,6 +1725,24 @@ namespace MWGui
             settings.mCameraYMultiplier, settings.mInvertXAxis, settings.mInvertYAxis));
         mPlacing.aim(0.5f, 0.5f);
         if (!input->isControllerButtonPressed(SDL_CONTROLLER_BUTTON_X))
+            finishPlacing();
+        else if (mPlacing.isAllowed() != mPlacingShownAllowed)
+            redraw();
+    }
+
+    void InventoryScreen::touchPlace(float x, float y, bool lifted)
+    {
+        if (!mPlacing.isActive())
+        {
+            const int item = focusedItem();
+            if (lifted || item < 0)
+                return;
+            startPlacing(item, true);
+        }
+        if (!mPlacingByTouch)
+            return;
+        mPlacing.aim(x, y);
+        if (lifted)
             finishPlacing();
         else if (mPlacing.isAllowed() != mPlacingShownAllowed)
             redraw();
@@ -1759,6 +1786,15 @@ namespace MWGui
         mPlacingShownAllowed = mPlacing.isAllowed();
         const MyGUI::IntSize size = mMainWidget->getSize();
         const int barPadding = 12;
+        if (mPlacingByTouch)
+        {
+            const int barH = 34 + 2 * barPadding;
+            addRect(mContent, 0, size.height - barH, size.width, barH, sPanelColour, 0.85f);
+            addText(mContent, sMargin, size.height - barH, size.width - 2 * sMargin, barH,
+                mPlacingShownAllowed ? "#{Interface:PlaceLiftToPutDown}" : "#{Interface:PlaceLiftToCancel}",
+                sFontNormal, sBrightColour, MyGUI::Align::Center);
+            return;
+        }
         const std::vector<Hint> hints = {
             { SDL_CONTROLLER_BUTTON_LEFTSTICK, "#{Interface:PlaceAim}" },
             { SDL_CONTROLLER_BUTTON_LEFTSHOULDER, "#{Interface:PlaceTurnLeft}" },

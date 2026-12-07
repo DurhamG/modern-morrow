@@ -1,0 +1,48 @@
+# Placing an item in the world by touch. A finger held on an item's row hides the menus and shows a copy of the item
+# under the finger, which follows the finger. Lifting the finger puts one item down on a spot that counts, and cancels
+# on a spot that doesn't.
+resolutions deck
+launch --start "Balmora, Caius Cosades' House" --set "GUI.controller menus=true" --set "Input.touch controls=true"
+# The first page of the touch tutorial shows at the start, and the next one when the menus first open. A tap closes
+# each.
+wait-text "Touch controls"
+touch action=tap x=640 y=750
+wait frames=10
+console "command=player->additem misc_com_bottle_01 3"
+pad button=b
+wait-text "Menus"
+touch action=tap x=640 y=750
+wait frames=10
+expect-text "Change gear"
+# The Recent tab lists the bottles, in its first row.
+touch action=tap x=117 y=77
+wait frames=5
+expect-text "Bottle (3)"
+
+touch action=down x=300 y=172
+wait seconds=0.8
+# The menus have gone. The finger is over the ceiling, which doesn't count.
+expect-no-text "Bottle (3)"
+expect-text "Lift your finger to cancel"
+# The far side of the table is out of reach.
+touch action=move x=430 y=660
+wait frames=5
+expect-text "Lift your finger to cancel"
+# The near side of the table counts.
+touch action=move x=560 y=715
+wait frames=5
+expect-text "Lift your finger to put it down"
+shot touch-place-table
+touch action=up x=560 y=715
+wait frames=5
+expect-text "Bottle (2)"
+expect-lua "local n = 0 for _, o in ipairs(require('openmw.nearby').items) do if o.recordId == 'misc_com_bottle_01' and o.position.z > 120 then n = n + 1 end end print(n)" 1 context=player
+
+# Lifting the finger over the ceiling cancels, and the bottles stay in the inventory.
+touch action=down x=300 y=172
+wait seconds=0.8
+expect-text "Lift your finger to cancel"
+touch action=up x=300 y=172
+wait frames=5
+expect-text "Bottle (2)"
+expect-lua "local n = 0 for _, o in ipairs(require('openmw.nearby').items) do if o.recordId == 'misc_com_bottle_01' then n = n + 1 end end print(n)" 1 context=player
