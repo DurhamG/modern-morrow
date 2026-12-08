@@ -3,7 +3,7 @@ import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { saveKey } from "../../src/phrase";
 import { MAX_SAVE_BYTES, START_READ_BYTES } from "../../src/savecheck";
-import { save, withLargerScreenshot } from "../saves";
+import { save, withLargerScreenshot, withUiState } from "../saves";
 
 // Each test uses its own IP address, so the rate limits of one test don't reach another.
 let nextIp = 1;
@@ -130,6 +130,15 @@ describe("the Worker", () => {
     expect(put.status).toBe(200);
     expect((await put.json<{ size: number }>()).size).toBe(bytes.byteLength);
     expect(new Uint8Array(await (await download("long header")).arrayBuffer())).toEqual(bytes);
+  });
+
+  it("accepts a long game's save, whose UIST record holds hundreds of journal entries' sources", async () => {
+    // Each journal entry adds about 112 bytes to the UIST record. A save from a game at level 10 had 471 of them, in
+    // 60 KB, and a few more pushed it past the 64 KB the Worker used to read from the end.
+    const bytes = withUiState(save("modern-morrow"), 400 * 1024);
+    const put = await upload("long game", bytes);
+    expect(put.status).toBe(200);
+    expect(new Uint8Array(await (await download("long game")).arrayBuffer())).toEqual(bytes);
   });
 
   it("refuses a request without a phrase", async () => {
