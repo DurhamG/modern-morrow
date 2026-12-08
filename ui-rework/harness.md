@@ -92,7 +92,7 @@ The client adds these commands of its own:
 - `omw.py ui [--root NAME] [--depth N] [--hidden] [--json]` prints the widget tree, one widget per line. Without `--hidden`, it leaves out hidden widgets, and widgets on no layer, which are never drawn. The options window builds its Lua settings pages that way, before it shows them.
 - `omw.py click-text TEXT` clicks the visible widget that shows TEXT. `--name` matches the widget name instead.
 - `omw.py run FILE` runs a file of commands against a running game.
-- `omw.py scenario NAMES -r RESOLUTIONS` launches, runs and quits scenarios. Use `all` for every scenario or every resolution.
+- `omw.py scenario NAMES -r RESOLUTIONS` launches, runs and quits scenarios. Use `all` for every scenario or every resolution. `--jobs N` runs up to N games at once, each running one scenario in an `omw.py` process of its own. Each run's output prints in one piece when the run ends. The scenarios that use the cloud saves Worker still take turns, because the Worker always listens on port 8788. With `--jobs 8`, every scenario runs in about 3 minutes instead of 15.
 - `omw.py status`, `omw.py log [--errors]`, `omw.py stack` and `omw.py clean` report on, or remove, profiles.
 
 ### Reading the UI dump

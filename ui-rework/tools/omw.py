@@ -20,6 +20,7 @@ import socket
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import savefile
@@ -1357,6 +1358,24 @@ def scenario_lines(path):
             if l.strip() and not l.strip().startswith("#")]
 
 
+def scenario_uses_cloud(lines):
+    """Whether any of a scenario's launch lines says --cloud. Those scenarios run the cloud saves Worker at a fixed
+    port, so two of them can't run at once."""
+    for _, line in lines:
+        words = shlex.split(line, comments=True)
+        if words and words[0] in ("launch", "relaunch") and "--cloud" in words:
+            return True
+    return False
+
+
+def side_by_side_jobs(runs):
+    """Groups scenario runs into jobs that can run side by side. Each job is a list of runs to make one after another.
+    The runs that use the cloud saves Worker go in one job, first, since they take turns with its port and so take
+    longest together. Each other run is a job of its own. A run is (name, resolution, uses_cloud)."""
+    cloud = [run for run in runs if run[2]]
+    return ([cloud] if cloud else []) + [[run] for run in runs if not run[2]]
+
+
 def scenario_resolutions(lines):
     """The resolutions a scenario runs at, which a "resolutions" line before its launch line names, or None when it
     runs at any. A scenario that touches the screen at fixed points only works at the resolution it was written for.
@@ -1440,13 +1459,22 @@ def cmd_scenario(args, parser):
     if names == ["all"]:
         names = sorted(p.stem for p in SCENARIOS_DIR.glob("*.txt"))
     resolutions = list(RESOLUTIONS) if args.resolution == ["all"] else args.resolution
-    failures = []
+    runs = []
     for name in names:
-        only = scenario_resolutions(scenario_lines(scenario_path(name)))
+        lines = scenario_lines(scenario_path(name))
+        only = scenario_resolutions(lines)
         for resolution in resolutions:
             if only is not None and resolution not in only:
                 print(f"Skipped {name} at {resolution}: it only runs at {', '.join(only)}.")
                 continue
+            runs.append((name, resolution, scenario_uses_cloud(lines)))
+    if args.jobs > 1:
+        if args.keep:
+            raise HarnessError("--keep needs the scenarios to run one at a time, without --jobs.")
+        failures = run_side_by_side(runs, args)
+    else:
+        failures = []
+        for name, resolution, _ in runs:
             try:
                 run_scenario(parser, name, resolution, args)
             except HarnessError as error:
@@ -1454,10 +1482,45 @@ def cmd_scenario(args, parser):
                 print(f"FAILED {name} at {resolution}: {error}", file=sys.stderr)
                 if args.keep:
                     raise
-    write_gallery()
-    print(f"Gallery: {OUTPUT_DIR / 'index.html'}")
+    # A run that is one of several side by side leaves the gallery to the omw.py that started it, since another run
+    # may be deleting its own shots meanwhile.
+    if not args.no_gallery:
+        write_gallery()
+        print(f"Gallery: {OUTPUT_DIR / 'index.html'}")
     if failures:
+        for failure in failures if args.jobs > 1 else ():
+            print(f"FAILED {failure}", file=sys.stderr)
         raise HarnessError(f"{len(failures)} scenario run(s) failed.")
+
+
+def run_side_by_side(runs, args):
+    """Runs scenarios in up to args.jobs games at once, each run in an omw.py process of its own. Prints each run's
+    output in one piece when it ends, and returns a line for each run that failed."""
+    # Each run's output is printed whole, so runs that end together don't mix their lines.
+    sys.stdout.reconfigure(errors="replace")
+    options = ["--scale", str(args.scale), "--timeout", str(args.timeout), "--no-gallery"]
+    options += ["--fresh"] * args.fresh + ["--update-golden"] * args.update_golden + ["--verbose"] * args.verbose
+    environment = dict(os.environ, PYTHONIOENCODING="utf-8")
+
+    def run_job(job):
+        results = []
+        for name, resolution, _ in job:
+            result = subprocess.run([sys.executable, str(Path(__file__).resolve()), "scenario", name, "-r", resolution,
+                                     *options], cwd=REPO_ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    env=environment, encoding="utf-8", errors="replace")
+            results.append((name, resolution, result.returncode, result.stdout))
+        return results
+
+    failures = []
+    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        for future in as_completed([pool.submit(run_job, job) for job in side_by_side_jobs(runs)]):
+            for name, resolution, returncode, output in future.result():
+                print(output, end="", flush=True)
+                if returncode != 0:
+                    reason = next((line for line in reversed(output.splitlines()) if line.startswith("FAILED ")),
+                                  f"FAILED {name} at {resolution}: it stopped with exit code {returncode}")
+                    failures.append(reason[len("FAILED "):])
+    return failures
 
 
 def write_gallery():
@@ -1652,6 +1715,10 @@ def build_parser():
                    help="store the UI for each golden line, instead of comparing it with the stored copy")
     p.add_argument("--timeout", type=float, default=60, help="seconds to wait for each reply")
     p.add_argument("--verbose", "-v", action="store_true", help="print each command's result")
+    p.add_argument("--jobs", "-j", type=int, default=1,
+                   help="how many games to run at once, each running one scenario (default 1). Scenarios that use "
+                        "the cloud saves Worker still run one at a time.")
+    p.add_argument("--no-gallery", action="store_true", help=argparse.SUPPRESS)
     p.set_defaults(func=cmd_scenario)
 
     p = sub.add_parser("status", help="show which profiles have a running game")

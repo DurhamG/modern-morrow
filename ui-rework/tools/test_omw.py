@@ -88,6 +88,26 @@ class PingTest(unittest.TestCase):
         self.assertFalse(omw.answered_by_another_game({"frame": 3}, 100))
 
 
+class SideBySideTest(unittest.TestCase):
+    def test_a_launch_line_with_cloud_uses_the_worker(self):
+        self.assertTrue(omw.scenario_uses_cloud([(1, "launch --cloud --new"), (2, "wait frames=5")]))
+        self.assertTrue(omw.scenario_uses_cloud([(1, "launch"), (5, "relaunch --cloud")]))
+
+    def test_cloud_elsewhere_than_a_launch_line_does_not_count(self):
+        self.assertFalse(omw.scenario_uses_cloud([(1, "launch --new"), (2, 'expect-text "--cloud"')]))
+
+    def test_cloud_runs_share_one_job_that_comes_first(self):
+        runs = [("a", "deck", False), ("cloud-1", "deck", True), ("b", "deck", False), ("cloud-2", "deck", True)]
+        self.assertEqual(omw.side_by_side_jobs(runs), [
+            [("cloud-1", "deck", True), ("cloud-2", "deck", True)],
+            [("a", "deck", False)],
+            [("b", "deck", False)],
+        ])
+
+    def test_without_cloud_runs_each_run_is_a_job(self):
+        self.assertEqual(omw.side_by_side_jobs([("a", "deck", False)]), [[("a", "deck", False)]])
+
+
 class SettingsTest(unittest.TestCase):
     def test_read_settings_cfg_keeps_sections_and_order(self):
         with tempfile.TemporaryDirectory() as folder:
