@@ -77,6 +77,17 @@ class ScenarioTest(unittest.TestCase):
             self.assertEqual(omw.scenario_lines(path), [(3, "resolutions fold"), (4, "launch")])
 
 
+class PingTest(unittest.TestCase):
+    def test_a_reply_from_the_same_game_is_its_own(self):
+        self.assertFalse(omw.answered_by_another_game({"frame": 3, "pid": 100}, 100))
+
+    def test_a_reply_from_another_process_is_another_game(self):
+        self.assertTrue(omw.answered_by_another_game({"frame": 3, "pid": 200}, 100))
+
+    def test_a_reply_without_a_pid_is_taken_as_the_right_game(self):
+        self.assertFalse(omw.answered_by_another_game({"frame": 3}, 100))
+
+
 class SettingsTest(unittest.TestCase):
     def test_read_settings_cfg_keeps_sections_and_order(self):
         with tempfile.TemporaryDirectory() as folder:
