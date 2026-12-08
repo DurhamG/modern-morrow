@@ -522,3 +522,168 @@ code {
         scroll-behavior: smooth;
     }
 }
+
+/* Screenshots open larger when clicked, in viewer.js. */
+.zoomable {
+    cursor: zoom-in;
+}
+
+.zoomable:focus-visible {
+    outline: 2px solid var(--gold-light);
+    outline-offset: -2px;
+}
+
+html:has(.viewer[open]) {
+    overflow: hidden;
+}
+
+.viewer {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: max(12px, env(safe-area-inset-top, 0px)) var(--gutter-right) max(12px, env(safe-area-inset-bottom, 0px))
+        var(--gutter-left);
+    border: 0;
+    background: rgb(10, 8, 5);
+    color: var(--title);
+}
+
+.viewer figure {
+    height: 100%;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.viewer-frame {
+    position: relative;
+    max-width: 100%;
+    line-height: 0;
+    /* A finger can still pinch to zoom, but a sideways swipe comes to viewer.js to change pictures. */
+    touch-action: pinch-zoom;
+}
+
+.viewer-frame img {
+    display: block;
+    max-width: 100%;
+    border: 1px solid var(--gold);
+    box-shadow: 0 8px 40px rgba(0, 0, 0, .6);
+}
+
+.viewer-prev,
+.viewer-next {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    border: 0;
+    background: none;
+    color: var(--title);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.viewer-prev {
+    left: 0;
+    justify-content: flex-start;
+}
+
+.viewer-next {
+    right: 0;
+    justify-content: flex-end;
+}
+
+/* An arrow at each side says the halves move between screenshots. */
+.viewer-prev span,
+.viewer-next span {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(13, 11, 8, .6);
+    font: 36px/1 var(--body);
+    padding-bottom: 6px;
+    opacity: .6;
+    transition: opacity .15s;
+}
+
+.viewer-prev:hover span,
+.viewer-next:hover span,
+.viewer-prev:focus-visible span,
+.viewer-next:focus-visible span {
+    opacity: 1;
+}
+
+.viewer-prev:focus-visible,
+.viewer-next:focus-visible {
+    outline: none;
+}
+
+.viewer-prev:focus-visible span,
+.viewer-next:focus-visible span {
+    outline: 2px solid var(--gold-light);
+}
+
+.viewer figcaption {
+    max-width: 100%;
+    padding-top: 12px;
+}
+
+/* On a short, wide screen, such as a phone held sideways, the caption goes beside the picture. */
+@media (orientation: landscape) and (max-height: 540px) {
+    .viewer figure {
+        flex-direction: row;
+    }
+
+    .viewer figcaption {
+        flex: 0 0 min(30%, 280px);
+        max-height: 100%;
+        overflow-y: auto;
+        padding: 0 0 0 16px;
+    }
+}
+
+.viewer figcaption h3 {
+    margin: 0;
+    font: 24px/1.2 var(--display);
+    color: var(--title);
+}
+
+.viewer figcaption p {
+    margin: 4px 0 0;
+    color: #d6c8a8;
+    font-size: 17px;
+}
+
+.viewer .viewer-count {
+    margin: 0 0 2px;
+    color: var(--tab);
+    font-size: 15px;
+}
+
+.viewer-close {
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top, 0px));
+    right: var(--gutter-right);
+    z-index: 1;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(13, 11, 8, .6);
+    color: var(--title);
+    font: 32px/1 var(--body);
+    cursor: pointer;
+}
+
+.viewer-close:focus-visible {
+    outline: 2px solid var(--gold-light);
+}
