@@ -5,6 +5,9 @@
 #include <components/settings/settings.hpp>
 #include <osg/Vec2f>
 
+#include <cstdint>
+#include <optional>
+
 #include "../mwbase/inputmanager.hpp"
 
 namespace SDLUtil
@@ -52,8 +55,28 @@ namespace MWInput
         int getMouseMoveY() const { return mMouseMoveY; }
 
     private:
+        // A left press in controller menus on a target that takes a hold, such as an item in the inventory. It waits
+        // to see whether it becomes a hold before it clicks, since a click acts at once, such as equipping the
+        // selected item, and the hold could no longer start. Positions are in window points.
+        struct HeldPress
+        {
+            std::uint32_t mDownTime = 0;
+            osg::Vec2f mStart;
+            float mFarthest = 0.f;
+            bool mHolding = false;
+        };
+
+        /// The pointer in window points.
+        osg::Vec2f cursorInWindow() const;
+        /// The pointer on the screen, from 0 to 1 with (0, 0) the top left corner.
+        osg::Vec2f cursorOnScreen() const;
+        float pointsPerMm() const;
+        void updateHeldPress();
+
         BindingsManager* mBindingsManager;
         SDLUtil::InputWrapper* mInputWrapper;
+        SDL_Window* mWindow;
+        std::optional<HeldPress> mHeldPress;
 
         float mGuiCursorX;
         float mGuiCursorY;

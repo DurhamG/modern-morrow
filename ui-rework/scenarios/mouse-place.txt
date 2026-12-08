@@ -1,0 +1,62 @@
+# Placing an item in the world with the mouse, in controller menus. Holding the left button on an item's row hides the
+# menus and shows a copy of the item under the pointer, which follows the pointer. The wheel turns it, and letting go
+# puts one item down on a spot that counts, and cancels on a spot that doesn't. Holding the button on the Drop hint
+# places the highlighted item the same way, and a click on the hint drops it at the player's feet.
+resolutions deck
+launch --start "Balmora, Caius Cosades' House" --set "GUI.controller menus=true"
+console "command=player->additem misc_com_bottle_01 3"
+pad button=b
+wait frames=10
+wait-mode Interface
+# The Recent tab lists the bottles, in its first row.
+mouse action=click x=117 y=77
+wait frames=5
+expect-text "Bottle (3)"
+
+mouse action=move x=300 y=172
+wait frames=5
+mouse action=down x=300 y=172
+wait seconds=0.8
+# The menus have gone. The pointer is over the ceiling, which doesn't count.
+expect-no-text "Bottle (3)"
+expect-text "Let go to cancel"
+expect-text "Scroll to turn it"
+# The near side of the table counts.
+mouse action=move x=560 y=715
+wait frames=5
+expect-text "Let go to put it down"
+# Scrolling up turns the bottle 45° to the left of the way the player faces.
+mouse action=wheel x=560 y=715
+wait frames=5
+shot mouse-place-table
+mouse action=up x=560 y=715
+wait frames=5
+expect-text "Bottle (2)"
+expect-lua "local n, yaw = 0, 0 for _, o in ipairs(require('openmw.nearby').items) do if o.recordId == 'misc_com_bottle_01' and o.position.z > 120 then n = n + 1 yaw = o.rotation:getYaw() end end print(n .. ' ' .. string.format('%.2f', yaw))" "1 -0.79" context=player
+
+# A click on the Drop hint drops at the player's feet, even when the floor is in front of the player.
+console "command=player->setangle x 70"
+console "command=player->additem misc_com_tankard_01 1"
+wait frames=10
+expect-text "Tankard"
+mouse action=click x=300 y=172
+wait frames=5
+mouse action=click x=1000 y=743
+wait frames=10
+expect-no-text "Tankard"
+expect-lua "local p, n = require('openmw.self').position, 0 for _, o in ipairs(require('openmw.nearby').items) do if o.recordId == 'misc_com_tankard_01' and math.abs(o.position.x - p.x) < 1 and math.abs(o.position.y - p.y) < 1 then n = n + 1 end end print(n)" 1 context=player
+
+# Holding the button on the Drop hint places the highlighted item, and letting go over the floor in front of the
+# player puts one bottle down there.
+expect-text "Bottle (2)"
+mouse action=move x=1000 y=743
+wait frames=5
+mouse action=down x=1000 y=743
+wait seconds=0.8
+expect-no-text "Bottle (2)"
+mouse action=move x=640 y=600
+wait frames=5
+expect-text "Let go to put it down"
+mouse action=up x=640 y=600
+wait frames=5
+expect-lua "local n = 0 for _, o in ipairs(require('openmw.nearby').items) do if o.recordId == 'misc_com_bottle_01' then n = n + 1 end end print(n)" 2 context=player

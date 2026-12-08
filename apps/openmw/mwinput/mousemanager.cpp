@@ -1,8 +1,11 @@
 #include "mousemanager.hpp"
 
+#include <algorithm>
+
 #include <MyGUI_Button.h>
 #include <MyGUI_InputManager.h>
 #include <MyGUI_RenderManager.h>
+#include <SDL_timer.h>
 
 #include <components/lua_ui/input.hpp>
 #include <components/sdlutil/sdlinputwrapper.hpp>
@@ -23,6 +26,7 @@
 
 #include "actions.hpp"
 #include "bindingsmanager.hpp"
+#include "touchgestures.hpp"
 
 namespace MWInput
 {
@@ -30,6 +34,7 @@ namespace MWInput
         BindingsManager* bindingsManager, SDLUtil::InputWrapper* inputWrapper, SDL_Window* window)
         : mBindingsManager(bindingsManager)
         , mInputWrapper(inputWrapper)
+        , mWindow(window)
         , mGuiCursorX(0)
         , mGuiCursorY(0)
         , mMouseWheel(0)
@@ -103,6 +108,18 @@ namespace MWInput
             if (!isFromWarp && (arg.xrel != 0 || arg.yrel != 0) && usesControllerMenus())
                 MWGui::ControllerUi::pointerMoved(static_cast<int>(mGuiCursorX), static_cast<int>(mGuiCursorY));
 
+            // A held press follows the pointer once it has become a hold.
+            if (mHeldPress)
+            {
+                mHeldPress->mFarthest
+                    = std::max(mHeldPress->mFarthest, (cursorInWindow() - mHeldPress->mStart).length());
+                if (mHeldPress->mHolding)
+                {
+                    const osg::Vec2f onScreen = cursorOnScreen();
+                    MWGui::ControllerUi::pointerHoldMove(onScreen.x(), onScreen.y());
+                }
+            }
+
             // Clear warp tracking after processing
             mLastWarpX = -1;
             mLastWarpY = -1;
@@ -137,6 +154,24 @@ namespace MWInput
     void MouseManager::mouseReleased(const SDL_MouseButtonEvent& arg, Uint8 id)
     {
         MWBase::Environment::get().getInputManager()->setJoystickLastUsed(false);
+
+        // Letting go of a held press ends the hold, or clicks the target it was on when it never became one.
+        if (id == SDL_BUTTON_LEFT && mHeldPress)
+        {
+            const HeldPress press = *mHeldPress;
+            mHeldPress.reset();
+            if (press.mHolding)
+            {
+                const osg::Vec2f onScreen = cursorOnScreen();
+                MWGui::ControllerUi::pointerHoldEnd(onScreen.x(), onScreen.y());
+            }
+            else if (press.mFarthest < TouchGestures::sSlopMm * pointsPerMm() && usesControllerMenus())
+            {
+                const float uiScale = MWBase::Environment::get().getWindowManager()->getScalingFactor();
+                MWGui::ControllerUi::pointerClicked(
+                    static_cast<int>(press.mStart.x() / uiScale), static_cast<int>(press.mStart.y() / uiScale));
+            }
+        }
 
         if (mBindingsManager->isDetectingBindingState())
         {
@@ -205,9 +240,18 @@ namespace MWInput
             input->pressControllerMenuButton(SDL_CONTROLLER_BUTTON_B);
             return;
         }
-        if (id == SDL_BUTTON_LEFT && usesControllerMenus()
-            && MWGui::ControllerUi::pointerClicked(static_cast<int>(mGuiCursorX), static_cast<int>(mGuiCursorY)))
-            return;
+        if (id == SDL_BUTTON_LEFT && usesControllerMenus())
+        {
+            const int x = static_cast<int>(mGuiCursorX);
+            const int y = static_cast<int>(mGuiCursorY);
+            if (MWGui::ControllerUi::pointerTakesHold(x, y))
+            {
+                mHeldPress = HeldPress{ SDL_GetTicks(), cursorInWindow() };
+                return;
+            }
+            if (MWGui::ControllerUi::pointerClicked(x, y))
+                return;
+        }
 
         if (id == SDL_BUTTON_LEFT || id == SDL_BUTTON_RIGHT) // MyGUI only uses these mouse events
         {
@@ -259,9 +303,57 @@ namespace MWInput
         }
     }
 
+    osg::Vec2f MouseManager::cursorInWindow() const
+    {
+        const float uiScale = MWBase::Environment::get().getWindowManager()->getScalingFactor();
+        return { mGuiCursorX * uiScale, mGuiCursorY * uiScale };
+    }
+
+    osg::Vec2f MouseManager::cursorOnScreen() const
+    {
+        int width = 0;
+        int height = 0;
+        SDL_GetWindowSize(mWindow, &width, &height);
+        const osg::Vec2f at = cursorInWindow();
+        return { at.x() / std::max(1, width), at.y() / std::max(1, height) };
+    }
+
+    float MouseManager::pointsPerMm() const
+    {
+        float dpi = 0;
+        const int display = SDL_GetWindowDisplayIndex(mWindow);
+        if (display < 0 || SDL_GetDisplayDPI(display, &dpi, nullptr, nullptr) != 0)
+            dpi = 0;
+        // The pointer's position is in window points, so no points to pixels conversion is needed.
+        return TouchGestures::pixelsPerMm(dpi, 1, 1);
+    }
+
+    void MouseManager::updateHeldPress()
+    {
+        if (!mHeldPress || mHeldPress->mHolding)
+            return;
+        // The menus can close under a press, such as when a gamepad closes them.
+        if (!usesControllerMenus())
+        {
+            mHeldPress.reset();
+            return;
+        }
+        // The same hold as a finger's starts placing an item, half a second without moving more than a little.
+        if (!TouchGestures::isHold(mHeldPress->mDownTime, SDL_GetTicks(), mHeldPress->mFarthest, pointsPerMm()))
+            return;
+        const float uiScale = MWBase::Environment::get().getWindowManager()->getScalingFactor();
+        const osg::Vec2f onScreen = cursorOnScreen();
+        mHeldPress->mHolding = MWGui::ControllerUi::pointerHoldStart(static_cast<int>(mHeldPress->mStart.x() / uiScale),
+            static_cast<int>(mHeldPress->mStart.y() / uiScale), onScreen.x(), onScreen.y(), true);
+        // The target went away, such as when the list changed under the pointer.
+        if (!mHeldPress->mHolding)
+            mHeldPress.reset();
+    }
+
     void MouseManager::update(float dt)
     {
         SDL_GetRelativeMouseState(&mMouseMoveX, &mMouseMoveY);
+        updateHeldPress();
 
         if (!mMouseLookEnabled)
             return;

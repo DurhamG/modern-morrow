@@ -53,6 +53,8 @@ namespace MWGui
     void PlaceMode::turn(int steps)
     {
         mYaw = Placing::turned(mYaw, steps);
+        // The mouse can turn the item without moving, so the copy turns now rather than at the next aim.
+        updatePose();
     }
 
     void PlaceMode::aim(float x, float y)
@@ -74,11 +76,15 @@ namespace MWGui
 
         mPreview->setVisible(mHit);
         mPreview->setAllowed(mAllowed);
-        if (mHit)
-        {
-            const osg::Vec3f offset = Placing::restingOffset(mPreview->getBounds(mYaw, mScale));
-            mPreview->setPose(mSpot + offset, mYaw, mScale);
-        }
+        updatePose();
+    }
+
+    void PlaceMode::updatePose()
+    {
+        if (!mPreview || !mHit)
+            return;
+        const osg::Vec3f offset = Placing::restingOffset(mPreview->getBounds(mYaw, mScale));
+        mPreview->setPose(mSpot + offset, mYaw, mScale);
     }
 
     std::optional<ESM::Position> PlaceMode::getPlace() const

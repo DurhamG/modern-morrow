@@ -112,9 +112,15 @@ namespace MWGui
         int mPendingDropItem = -1;
 
         // Placing an item in the world. X held on an item for long enough starts it, and a shorter press drops the
-        // item. A finger held on an item starts it too, and then the finger aims.
+        // item. A finger or the mouse button held on an item starts it too, and then the finger or the pointer aims.
+        enum class Placer
+        {
+            Gamepad,
+            Finger,
+            Mouse,
+        };
         PlaceMode mPlacing;
-        bool mPlacingByTouch = false;
+        Placer mPlacer = Placer::Gamepad;
         bool mPlacingShownAllowed = false;
         bool mPlaceHeld = false;
         float mPlaceHeldTime = 0.f;
@@ -171,9 +177,9 @@ namespace MWGui
         void dropItem(int item, int count);
 
         bool canPlaceFocused();
-        void startPlacing(int item, bool byTouch);
+        void startPlacing(int item, Placer placer);
         void updatePlacing(float duration);
-        void touchPlace(float x, float y, bool lifted);
+        void pointerPlace(float x, float y, bool lifted);
         void finishPlacing();
         void stopPlacing();
         void drawPlacing();
