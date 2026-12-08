@@ -50,6 +50,9 @@ namespace MWGui
         std::optional<ESM::Position> getPlace() const;
 
     private:
+        /// Stands the copy on the spot last aimed at, turned as the item is now.
+        void updatePose();
+
         MWWorld::Ptr mItem;
         std::unique_ptr<MWRender::PlacingPreview> mPreview;
         float mYaw = 0.f;

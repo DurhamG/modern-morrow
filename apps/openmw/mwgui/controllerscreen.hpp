@@ -207,9 +207,15 @@ namespace MWGui
         /// when there is no row there that takes a hold. The row's onHold gets where the finger is on the screen,
         /// from 0 to 1 with (0, 0) the top left corner, now and each time pointerHoldMove reports a move. It gets
         /// lifted set when pointerHoldEnd reports that the finger lifted.
-        bool pointerHoldStart(int x, int y, float screenX, float screenY);
+        /// byMouse says that the mouse button is held rather than a finger.
+        bool pointerHoldStart(int x, int y, float screenX, float screenY, bool byMouse = false);
         void pointerHoldMove(float screenX, float screenY);
         void pointerHoldEnd(float screenX, float screenY);
+        /// Whether the hold that pointerHoldStart last started is the mouse's.
+        bool pointerHoldByMouse();
+        /// Whether the target under x and y, in the layer's units, takes a hold. A mouse press there waits to see
+        /// whether it becomes a hold before it clicks.
+        bool pointerTakesHold(int x, int y);
 
         /// Points at the target under the mouse, when it is a different one than before. The mouse manager calls it
         /// when the mouse moves in controller menus mode.

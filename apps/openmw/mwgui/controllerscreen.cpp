@@ -74,8 +74,9 @@ namespace MWGui
         };
         std::optional<Slide> sSlide;
 
-        // The row a finger is held on, which follows the finger.
+        // The row a finger or the mouse button is held on, which follows the finger or the pointer.
         std::function<void(float, float, bool)> sHold;
+        bool sHoldByMouse = false;
 
         // Where a point in screen pixels is along a slider's bar, from 0 at its left end to 1 at its right end. The
         // bar's layer can be scaled, so the layer converts the point to the units the bar is drawn in first.
@@ -655,7 +656,7 @@ namespace MWGui
             sSlide.reset();
         }
 
-        bool pointerHoldStart(int x, int y, float screenX, float screenY)
+        bool pointerHoldStart(int x, int y, float screenX, float screenY, bool byMouse)
         {
             sHold = nullptr;
             MyGUI::Widget* widget = nullptr;
@@ -663,8 +664,21 @@ namespace MWGui
             if (target == nullptr || !target->mOnRowHold)
                 return false;
             sHold = target->mOnRowHold;
+            sHoldByMouse = byMouse;
             pointerHoldMove(screenX, screenY);
             return true;
+        }
+
+        bool pointerHoldByMouse()
+        {
+            return sHoldByMouse;
+        }
+
+        bool pointerTakesHold(int x, int y)
+        {
+            MyGUI::Widget* widget = nullptr;
+            const PointerTarget* target = findPointerTarget(x, y, widget);
+            return target != nullptr && target->mOnRowHold;
         }
 
         void pointerHoldMove(float screenX, float screenY)

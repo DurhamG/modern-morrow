@@ -636,3 +636,10 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   player's feet every time, and holding X places it at a chosen spot. A finger held on the hint did nothing, because a
   tapped hint presses its button for one frame only. A finger held on the Drop hint now places the highlighted item, as
   a finger held on its row does. The `controller-place` and `touch-place` scenarios check both.
+- Let the mouse place items in the controller menus. Before, only a gamepad's X or a held finger could place an item
+  at a chosen spot, and a mouse could only drop it. Now holding the left button for half a second on an item's row, or
+  on the Drop hint, places the item the way a held finger does. The item follows the pointer, the wheel turns it by
+  45°, and letting go puts it down, or cancels on a red spot. A bar along the bottom says so. A click on a row or hint
+  that takes a hold now acts when the button comes up, rather than as it goes down, so that a hold can start first.
+  `MouseManager` decides when a press has become a hold with the same rule touch uses, `TouchGestures::isHold`. The
+  new `mouse-place` scenario puts a bottle on a table, turned with the wheel, clicks the Drop hint, and holds it.

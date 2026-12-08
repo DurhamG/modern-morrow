@@ -463,7 +463,7 @@ namespace MWGui
                 mPlaceHeld = false;
                 const int item = focusedItem();
                 if (item >= 0)
-                    startPlacing(item, false);
+                    startPlacing(item, Placer::Gamepad);
             }
             return;
         }
@@ -1289,7 +1289,7 @@ namespace MWGui
                 nullptr,
                 [this, selectItems](float screenX, float screenY, bool lifted) {
                     selectItems();
-                    touchPlace(screenX, screenY, lifted);
+                    pointerPlace(screenX, screenY, lifted);
                 }))
         {
             addText(mContent, x + 16, y + 40, w - 32, 30, "#{Interface:InventoryNoItems}", sFontNormal, sDimColour);
@@ -1341,9 +1341,9 @@ namespace MWGui
             hints.emplace_back(SDL_CONTROLLER_BUTTON_LEFTSTICK, "#{Interface:QuickKey}");
         if (scroll)
             hints.emplace_back(SDL_CONTROLLER_BUTTON_RIGHTSTICK, "#{Interface:InventoryScroll}");
-        // A finger held on X's hint places the item, as a finger held on its row does.
+        // A finger or the mouse button held on X's hint places the item, as one held on its row does.
         return drawHints(mContent, x + 16, w - 32, y + h, hints, SDL_CONTROLLER_BUTTON_X,
-            [this](float screenX, float screenY, bool lifted) { touchPlace(screenX, screenY, lifted); });
+            [this](float screenX, float screenY, bool lifted) { pointerPlace(screenX, screenY, lifted); });
     }
 
     void InventoryScreen::drawDetails(int x, int y, int w, int h, int item, const std::string& action)
@@ -1707,10 +1707,10 @@ namespace MWGui
         return focusedItem() >= 0;
     }
 
-    void InventoryScreen::startPlacing(int item, bool byTouch)
+    void InventoryScreen::startPlacing(int item, Placer placer)
     {
         mPlacing.start(mItems[item].mBase);
-        mPlacingByTouch = byTouch;
+        mPlacer = placer;
         mPlacingShownAllowed = false;
         MWBase::Environment::get().getWindowManager()->setPlacingItem(true);
         redraw();
@@ -1718,8 +1718,8 @@ namespace MWGui
 
     void InventoryScreen::updatePlacing(float duration)
     {
-        // A finger aims through touchPlace instead.
-        if (mPlacingByTouch)
+        // A finger or the mouse aims through pointerPlace instead.
+        if (mPlacer != Placer::Gamepad)
             return;
         const MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
         const auto& settings = Settings::input();
@@ -1733,16 +1733,16 @@ namespace MWGui
             redraw();
     }
 
-    void InventoryScreen::touchPlace(float x, float y, bool lifted)
+    void InventoryScreen::pointerPlace(float x, float y, bool lifted)
     {
         if (!mPlacing.isActive())
         {
             const int item = focusedItem();
             if (lifted || item < 0)
                 return;
-            startPlacing(item, true);
+            startPlacing(item, ControllerUi::pointerHoldByMouse() ? Placer::Mouse : Placer::Finger);
         }
-        if (!mPlacingByTouch)
+        if (mPlacer == Placer::Gamepad)
             return;
         mPlacing.aim(x, y);
         if (lifted)
@@ -1789,12 +1789,27 @@ namespace MWGui
         mPlacingShownAllowed = mPlacing.isAllowed();
         const MyGUI::IntSize size = mMainWidget->getSize();
         const int barPadding = 12;
-        if (mPlacingByTouch)
+        if (mPlacer == Placer::Finger)
         {
             const int barH = 34 + 2 * barPadding;
             addRect(mContent, 0, size.height - barH, size.width, barH, sPanelColour, 0.85f);
             addText(mContent, sMargin, size.height - barH, size.width - 2 * sMargin, barH,
                 mPlacingShownAllowed ? "#{Interface:PlaceLiftToPutDown}" : "#{Interface:PlaceLiftToCancel}",
+                sFontNormal, sBrightColour, MyGUI::Align::Center);
+            return;
+        }
+        if (mPlacer == Placer::Mouse)
+        {
+            // The wheel turns the item anywhere on the screen, scrolling up to the left.
+            addWheelTarget(
+                mContent, 0, 0, size.width, size.height, [this](int steps) { mPlacing.turn(steps > 0 ? -1 : 1); });
+            const int barH = 34 + 2 * barPadding;
+            const int halfW = size.width / 2 - sMargin;
+            addRect(mContent, 0, size.height - barH, size.width, barH, sPanelColour, 0.85f);
+            addText(mContent, sMargin, size.height - barH, halfW, barH,
+                mPlacingShownAllowed ? "#{Interface:PlacePutDown}" : "#{Interface:PlaceCancel}", sFontNormal,
+                sBrightColour, MyGUI::Align::Center);
+            addText(mContent, size.width / 2, size.height - barH, halfW, barH, "#{Interface:PlaceScrollToTurn}",
                 sFontNormal, sBrightColour, MyGUI::Align::Center);
             return;
         }
