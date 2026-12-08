@@ -844,7 +844,7 @@ These run only on a machine with Morrowind's data, before a release. The commits
 #### C56. Add one command for the checks before a release
 
 - **Adds** `ui-rework/tools/prerelease.py`, standard library only, and a section in `ui-rework/releasing.md`.
-- It runs, in order, and stops at the first failure: `CI/check_ui_data.py`, the Python tests, `components-tests` and `openmw-tests` from the build folder, upstream's Morrowind Lua tests (`python scripts/integration_tests.py --omw <build>/openmw.exe --data "<Morrowind>/Data Files" --ini "<Morrowind>/Morrowind.ini" scripts/data/morrowind_tests`, with the Morrowind folder taken from the user's `openmw.cfg`), then `omw.py scenario all`. It prints a one-line result for each.
+- It runs, in order, and stops at the first failure: `CI/check_ui_data.py`, the Python tests, `components-tests` and `openmw-tests` from the build folder, upstream's Morrowind Lua tests (`python scripts/integration_tests.py --omw <build>/openmw.exe --data "<Morrowind>/Data Files" --ini "<Morrowind>/Morrowind.ini" scripts/data/morrowind_tests`, with the Morrowind folder taken from the user's `openmw.cfg`), then `omw.py scenario all`. It prints a one-line result for each. The scenarios start first, with `--jobs 8`, and run while the other checks do.
 - The Morrowind Lua tests have never run against the fork. As in C05, a failure caused by a changed default is fixed with a setting, and a failure caused by the fork is a finding.
 
 **Stopping point.** There is one command to run before a release, and it fails when a screen is broken.
