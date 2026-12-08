@@ -1341,7 +1341,9 @@ namespace MWGui
             hints.emplace_back(SDL_CONTROLLER_BUTTON_LEFTSTICK, "#{Interface:QuickKey}");
         if (scroll)
             hints.emplace_back(SDL_CONTROLLER_BUTTON_RIGHTSTICK, "#{Interface:InventoryScroll}");
-        return drawHints(mContent, x + 16, w - 32, y + h, hints);
+        // A finger held on X's hint places the item, as a finger held on its row does.
+        return drawHints(mContent, x + 16, w - 32, y + h, hints, SDL_CONTROLLER_BUTTON_X,
+            [this](float screenX, float screenY, bool lifted) { touchPlace(screenX, screenY, lifted); });
     }
 
     void InventoryScreen::drawDetails(int x, int y, int w, int h, int item, const std::string& action)
