@@ -492,7 +492,8 @@ namespace MWGui
             return sHintRowHeight * static_cast<int>(layoutHints(parent, width, hints).size());
         }
 
-        int drawHints(MyGUI::Widget* parent, int x, int width, int bottom, const std::vector<Hint>& hints)
+        int drawHints(MyGUI::Widget* parent, int x, int width, int bottom, const std::vector<Hint>& hints,
+            SDL_GameControllerButton holdButton, std::function<void(float x, float y, bool lifted)> onHold)
         {
             if (hints.empty())
                 return bottom;
@@ -513,8 +514,13 @@ namespace MWGui
                         && button != SDL_CONTROLLER_BUTTON_DPAD_LEFT && button != SDL_CONTROLLER_BUTTON_DPAD_RIGHT)
                     {
                         const SDL_GameControllerButton pressed = button;
-                        addPointerTarget(
-                            parent, hx, y - 4, hintWidth, 34, nullptr, [pressed] { pressButton(pressed); });
+                        if (button == holdButton && onHold)
+                            addRowPointerTarget(
+                                parent, hx, y - 4, hintWidth, 34, true, nullptr, [pressed] { pressButton(pressed); },
+                                nullptr, nullptr, nullptr, onHold);
+                        else
+                            addPointerTarget(
+                                parent, hx, y - 4, hintWidth, 34, nullptr, [pressed] { pressButton(pressed); });
                     }
                     hx += hintWidth + sHintGap;
                 }

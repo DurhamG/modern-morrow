@@ -630,3 +630,9 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   entry came from, about 112 bytes an entry, and the game's earlier cloud save already had a 60 KB UIST. The Worker now
   reads the last 1 MiB, and a new test uploads a save with a 400 KB UIST. The Worker also logs why it refuses an
   upload, which nothing logged before. The fixed Worker needs deploying with `wrangler deploy`.
+- Fixed two problems with the Drop hint on Android. A tap on it put the item on the surface in front of the player,
+  because a short press of X dropped at the spot under the middle of the screen, which the menus hide, and fell back to
+  the player's feet only when there was no surface there. A short press of X, or a tap on its hint, now drops at the
+  player's feet every time, and holding X places it at a chosen spot. A finger held on the hint did nothing, because a
+  tapped hint presses its button for one frame only. A finger held on the Drop hint now places the highlighted item, as
+  a finger held on its row does. The `controller-place` and `touch-place` scenarios check both.

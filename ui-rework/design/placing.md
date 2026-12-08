@@ -31,7 +31,7 @@ This is the design for putting an item down at a chosen spot in the world, such 
 
 ### Touch
 
-- **Holding an item's row for half a second starts placing it.** It's the same hold that places a pin on the map.
+- **Holding an item's row for half a second starts placing it.** It's the same hold that places a pin on the map. Holding the Drop hint does the same for the highlighted item, since the hint says "hold to place". A tap on the hint drops at the player's feet, as a tap of X does.
 - **The item follows the finger.** The menus hide, and the item stands at the spot under the finger, as under the mouse cursor on PC. So the finger aims, and touch needs no stick.
 - **Lifting the finger puts the item down.** Lifting it on a red spot cancels, as on a gamepad.
 - **The item can't be turned by touch.** It stays turned the way the player faces. The user chose to leave turning out of touch for now.
@@ -59,4 +59,4 @@ This is the design for putting an item down at a chosen spot in the world, such 
 - **Turning the camera while paused** works by turning the player directly, as a script's rotation does. The camera follows at once. The player's usual turning waits for the game to run.
 - **Reach counts from the player.** In third person, the camera's distance behind the player is added to the 200 units.
 - **A red spot shows the item with a red shimmer,** the same effect as an enchanted item's glow, in red. The hint for X then says letting go cancels.
-- **Scenarios.** `controller-place` holds X on a bottle, looks down with the left stick, turns the bottle, releases, and checks the bottle is in the world and one fewer is in the inventory. It then releases on a wall and checks nothing dropped. `touch-place` does the same with a held finger, on a table, and cancels on the ceiling.
+- **Scenarios.** `controller-place` holds X on a bottle, looks down with the left stick, turns the bottle, releases, and checks the bottle is in the world and one fewer is in the inventory. It then releases on a wall and checks nothing dropped. `touch-place` does the same with a held finger, on a table, and cancels on the ceiling. It then taps the Drop hint and checks the item lands at the player's feet, and holds the hint and puts a bottle down on the floor. Both scenarios check that a short press drops at the feet while the player looks at the floor in front.

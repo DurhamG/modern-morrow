@@ -159,8 +159,13 @@ namespace MWGui
         using Hint = std::pair<SDL_GameControllerButton, std::string>;
 
         /// Draws button hints in rows along the bottom of an area, starting another row above when one is full.
-        /// Returns the top of the highest row, or the bottom when there are no hints.
-        int drawHints(MyGUI::Widget* parent, int x, int width, int bottom, const std::vector<Hint>& hints);
+        /// Returns the top of the highest row, or the bottom when there are no hints. Clicking or tapping a hint
+        /// presses its button. A finger can also be held on holdButton's hint, such as X's in the inventory, which
+        /// places an item when held. onHold then follows the finger until it lifts, as a row's does, described at
+        /// pointerHoldStart.
+        int drawHints(MyGUI::Widget* parent, int x, int width, int bottom, const std::vector<Hint>& hints,
+            SDL_GameControllerButton holdButton = SDL_CONTROLLER_BUTTON_INVALID,
+            std::function<void(float x, float y, bool lifted)> onHold = nullptr);
         /// How tall drawHints would draw the hints in the width.
         int hintsHeight(MyGUI::Widget* parent, int width, const std::vector<Hint>& hints);
 
