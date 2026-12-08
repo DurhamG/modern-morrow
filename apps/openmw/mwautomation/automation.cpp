@@ -12,6 +12,12 @@
 #include <SDL_events.h>
 #include <SDL_video.h>
 
+#ifdef _WIN32
+#include <process.h>
+#else
+#include <unistd.h>
+#endif
+
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loaddial.hpp>
@@ -292,8 +298,17 @@ namespace MWAutomation
 
     void Automation::registerHandlers()
     {
-        mHandlers["ping"]
-            = [this](const Json&) -> Poll { return [this] { return Json::object({ { "frame", mFrame } }); }; };
+        // The process id lets the harness tell this game from another that holds the port this one was given.
+        mHandlers["ping"] = [this](const Json&) -> Poll {
+            return [this] {
+#ifdef _WIN32
+                const int pid = _getpid();
+#else
+                const int pid = static_cast<int>(getpid());
+#endif
+                return Json::object({ { "frame", mFrame }, { "pid", pid } });
+            };
+        };
 
         // Waits for a number of frames ("frames"), or of real seconds ("seconds"). With neither, waits one frame.
         mHandlers["wait"] = [this](const Json& request) -> Poll {

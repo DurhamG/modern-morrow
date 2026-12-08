@@ -62,7 +62,7 @@ The `pad` command connects a virtual gamepad, which stays connected. OpenMW read
 
 | Command | Parameters | What it does |
 | --- | --- | --- |
-| `ping` | | Replies straight away. |
+| `ping` | | Replies straight away, with the frame number and the game's process id. `launch` checks the process id, because when a game can't open its port, the game that holds the port answers instead. It then stops the new game, which is showing an error box, and launches it again on another port. |
 | `state` | | The game state (`menu`, `running` or `ended`, which means the player died), the open UI modes, the window size, the UI scale and the current cell. |
 | `wait` | `frames` or `seconds` | Waits, then replies. |
 | `screenshot` | `path`, `scale`, `crop=[x,y,w,h]` | Captures the next frame, including the UI. The format comes from the extension. |

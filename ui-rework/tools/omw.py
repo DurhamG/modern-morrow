@@ -71,6 +71,10 @@ class HarnessError(Exception):
     pass
 
 
+class PortTaken(HarnessError):
+    """Another game answered on the port a game was launched with, so the new game couldn't open it."""
+
+
 def default_build_dir():
     env = os.environ.get("OMW_BUILD_DIR")
     if env:
@@ -447,8 +451,15 @@ def find_steam_process(timeout):
     raise HarnessError(f"Steam didn't start the game within {timeout} s.")
 
 
+def answered_by_another_game(reply, pid):
+    """Whether a ping's reply came from a game other than the one with this process id. A game shows an error box
+    and waits when its port is taken, so the game holding the port is the one that answers. Games built before the
+    ping reply carried the process id are taken to be the right one."""
+    return reply.get("pid") is not None and reply["pid"] != pid
+
+
 def wait_until_ready(profile, pid, port, timeout):
-    """Waits until the automation server answers a ping."""
+    """Waits until the automation server answers a ping. Raises PortTaken when another game answers."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if not process_alive(pid):
@@ -464,6 +475,8 @@ def wait_until_ready(profile, pid, port, timeout):
         try:
             reply = connection.request({"cmd": "ping"}, timeout=max(1, deadline - time.monotonic()))
             if reply.get("ok"):
+                if answered_by_another_game(reply.get("result", {}), pid):
+                    raise PortTaken(f"Another game (pid {reply['result']['pid']}) answered on port {port}.")
                 return
         finally:
             connection.close()
@@ -522,6 +535,47 @@ def start_arguments(args):
     return []
 
 
+def start_game(profile, binary, build_dir, command, args):
+    """Starts the game with this command line, directly or through Steam, records it in the profile's run file, and
+    returns its process id."""
+    if args.steam:
+        if args.extra:
+            raise HarnessError("--steam can't pass extra arguments to openmw.")
+        if find_steam_process_now():
+            raise HarnessError("A game that Steam started is still running. Quit it first.")
+        app_id = find_steam_shortcut(binary)
+        # Everything after the binary and its config options goes into openmw.cfg instead.
+        append_cfg_options(profile, command[4:])
+        point_steam_config_link(profile)
+        os.startfile(f"steam://rungameid/{(app_id << 32) | 0x02000000}")
+        pid = find_steam_process(args.timeout)
+    else:
+        with open(profile.stdout_file, "w", encoding="utf-8") as stdout:
+            creation_flags = 0
+            if sys.platform == "win32":
+                creation_flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
+            process = subprocess.Popen(
+                command,
+                cwd=build_dir,
+                stdout=stdout,
+                stderr=subprocess.STDOUT,
+                stdin=subprocess.DEVNULL,
+                creationflags=creation_flags,
+            )
+        pid = process.pid
+
+    profile.write_run(
+        {
+            "pid": pid,
+            "port": int(command[command.index("--automation-port") + 1]),
+            "command": command,
+            "resolution": args.resolution,
+            "started": time.strftime("%Y-%m-%d %H:%M:%S"),
+        }
+    )
+    return pid
+
+
 def cmd_launch(args):
     profile = Profile(args.profile)
     run = profile.read_run()
@@ -555,55 +609,32 @@ def cmd_launch(args):
         str(profile.data_dir / "data"),
         "--no-grab",
     ]
-    port = free_port()
-    command += ["--automation-port", str(port)]
     if not args.sound:
         command.append("--no-sound")
     command += start_arguments(args)
     command += args.extra
 
-    if args.steam:
-        if args.extra:
-            raise HarnessError("--steam can't pass extra arguments to openmw.")
-        if find_steam_process_now():
-            raise HarnessError("A game that Steam started is still running. Quit it first.")
-        app_id = find_steam_shortcut(binary)
-        # Everything after the binary and its config options goes into openmw.cfg instead.
-        append_cfg_options(profile, command[4:])
-        point_steam_config_link(profile)
-        os.startfile(f"steam://rungameid/{(app_id << 32) | 0x02000000}")
-        pid = find_steam_process(args.timeout)
-    else:
-        with open(profile.stdout_file, "w", encoding="utf-8") as stdout:
-            creation_flags = 0
-            if sys.platform == "win32":
-                creation_flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
-            process = subprocess.Popen(
-                command,
-                cwd=build_dir,
-                stdout=stdout,
-                stderr=subprocess.STDOUT,
-                stdin=subprocess.DEVNULL,
-                creationflags=creation_flags,
-            )
-        pid = process.pid
-
-    profile.write_run(
-        {
-            "pid": pid,
-            "port": port,
-            "command": command,
-            "resolution": args.resolution,
-            "started": time.strftime("%Y-%m-%d %H:%M:%S"),
-        }
-    )
-    print(f"Launched {binary.name} (pid {pid}, port {port}) with profile {profile.name} at {args.resolution}.")
-    print(f"Log: {profile.log_file}")
-
-    if not args.no_wait:
+    # A port that free_port finds can be taken by another game before this one opens it, as when scenarios run side
+    # by side. The game then shows an error box, so it is stopped and launched again on another port.
+    tries = 3
+    for attempt in range(1, tries + 1):
+        port = free_port()
+        pid = start_game(profile, binary, build_dir, command + ["--automation-port", str(port)], args)
+        print(f"Launched {binary.name} (pid {pid}, port {port}) with profile {profile.name} at {args.resolution}.")
+        print(f"Log: {profile.log_file}")
+        if args.no_wait:
+            break
         start = time.monotonic()
-        wait_until_ready(profile, pid, port, args.timeout)
+        try:
+            wait_until_ready(profile, pid, port, args.timeout)
+        except PortTaken as error:
+            kill_process(pid)
+            if args.steam or attempt == tries:
+                raise
+            print(f"{error} Launching again on another port.")
+            continue
         print(f"The automation server answered after {time.monotonic() - start:.1f} s.")
+        break
     if args.wait_for:
         wait_for_log(profile, pid, args.wait_for, args.timeout)
         print(f"Saw {args.wait_for!r} in the log.")
