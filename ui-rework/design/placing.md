@@ -19,7 +19,7 @@ This is the design for putting an item down at a chosen spot in the world, such 
 
 ## Decisions
 
-- **Holding X places, and tapping X still drops.** A tap of X on an item in the inventory drops it as before. Holding X for half a second starts placing it.
+- **Holding X places, and tapping X drops at the player's feet.** A tap of X on an item in the inventory drops it. Holding X for half a second starts placing it. Before placing, a tap put the item at the spot under the crosshair, which the menus hide. Now that holding puts it at a spot the player can see, a tap puts it at the feet, the one spot the player can predict. A tap on X's hint by touch does the same.
 - **The item shows in the world while X is held.** The menus hide at once. The item itself, with its own model, stands where it would land, at the spot the crosshair points at. It follows the aim every frame and sits on the surface under it. It isn't a marker or an outline.
 - **The left stick aims.** The right thumb is on X, so the right stick can't be used. While placing, the left stick turns the camera, left and right and up and down, instead of walking.
 - **The shoulder buttons turn the item.** Each press turns it 45°, LB to the left and RB to the right. It starts turned the way the player faces, as a Morrowind drop is.

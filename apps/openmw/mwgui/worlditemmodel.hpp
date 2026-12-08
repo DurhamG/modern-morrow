@@ -30,7 +30,7 @@ namespace MWGui
             MWWorld::Ptr dropped;
             if (mPlace)
                 dropped = world.placeObjectAt(item.mBase, *mPlace, count, copy);
-            else if (world.canPlaceObject(mCursorX, mCursorY))
+            else if (!mAtFeet && world.canPlaceObject(mCursorX, mCursorY))
                 dropped = world.placeObject(item.mBase, mCursorX, mCursorY, count, copy);
             else
                 dropped = world.dropObjectOnGround(player, item.mBase, count, copy);
@@ -41,6 +41,14 @@ namespace MWGui
         }
 
     public:
+        /// Puts items down at the player's feet.
+        WorldItemModel()
+            : mAtFeet(true)
+        {
+        }
+
+        /// Puts items down at the spot under a point on the screen, given from 0 to 1 with (0, 0) the top left
+        /// corner, such as the mouse pointer. Where there is no spot an item can go, they go at the player's feet.
         explicit WorldItemModel(float cursorX, float cursorY)
             : mCursorX(cursorX)
             , mCursorY(cursorY)
@@ -94,6 +102,7 @@ namespace MWGui
         float mCursorX = 0.5f;
         float mCursorY = 0.5f;
         std::optional<ESM::Position> mPlace;
+        bool mAtFeet = false;
     };
 }
 
