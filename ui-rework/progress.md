@@ -643,3 +643,9 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   that takes a hold now acts when the button comes up, rather than as it goes down, so that a hold can start first.
   `MouseManager` decides when a press has become a hold with the same rule touch uses, `TouchGestures::isHold`. The
   new `mouse-place` scenario puts a bottle on a table, turned with the wheel, clicks the Drop hint, and holds it.
+- Made the checks before a release take under 3 minutes instead of about 15. `omw.py scenario --jobs N` runs up to N
+  games at once, and `prerelease.py` runs 8, with the other checks running while the scenarios do. The scenarios that
+  use the cloud saves Worker take turns, since the Worker has one fixed port. Games side by side showed a problem with
+  ports: the harness picks a free port for each game, and when another game took it first, the new game showed an error
+  box while the harness drove the other game. A ping now replies with the game's process id, and the harness launches
+  the game again on another port when the wrong game answers.

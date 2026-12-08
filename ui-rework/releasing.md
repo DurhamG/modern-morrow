@@ -16,7 +16,7 @@ Both builds run the game on SDL3 through sdl2-compat, SDL's library for running 
 
 ## Making a release
 
-1. Run the checks that CI can't, on a machine with Morrowind's data and a build of the commit: `python ui-rework/tools/prerelease.py`. It runs the UI data check, the harness client's tests, `components-tests` and `openmw-tests`, upstream's Lua tests against Morrowind's data, and every harness scenario, and stops at the first failure. It takes about 20 minutes, most of it the scenarios.
+1. Run the checks that CI can't, on a machine with Morrowind's data and a build of the commit: `python ui-rework/tools/prerelease.py`. It runs the UI data check, the harness client's tests, `components-tests` and `openmw-tests`, upstream's Lua tests against Morrowind's data, and every harness scenario. The scenarios start first, 8 games at once, and the other checks run in order while they do. The other checks stop at the first failure. It takes about 3 minutes, most of it the scenarios. Their output goes to `.automation/prerelease-scenarios.log`.
 2. Push a tag that starts with `v`, such as `git tag v0.1.0` and `git push origin v0.1.0`.
 3. Wait for the Release workflow on the Actions tab. It takes about an hour.
 4. It leaves a draft pre-release for the tag with the files. Write the release notes on GitHub and publish it, still as a pre-release. Players can download it from the releases page, but the update script doesn't get it yet.
