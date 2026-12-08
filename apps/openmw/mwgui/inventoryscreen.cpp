@@ -1686,8 +1686,9 @@ namespace MWGui
         const ItemStack stack = mItems[item];
         const MWWorld::Ptr ptr = stack.mBase;
         const ESM::RefId sound = ptr.getClass().getDownSoundId(ptr);
-        // Drops the item in front of the player, where a drop from the normal inventory lands with a gamepad.
-        WorldItemModel drop(0.5f, 0.5f);
+        // The menus hide the spot in front of the player, so a drop goes at the player's feet. Placing puts the item
+        // at a spot the player can see.
+        WorldItemModel drop;
         mModel->moveItem(stack, count, &drop);
         MWBase::Environment::get().getWindowManager()->playSound(sound);
         updateItems();

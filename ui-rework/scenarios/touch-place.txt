@@ -1,6 +1,6 @@
 # Placing an item in the world by touch. A finger held on an item's row hides the menus and shows a copy of the item
 # under the finger, which follows the finger. Lifting the finger puts one item down on a spot that counts, and cancels
-# on a spot that doesn't.
+# on a spot that doesn't. A tap on the Drop hint drops the focused item at the player's feet.
 resolutions deck
 launch --start "Balmora, Caius Cosades' House" --set "GUI.controller menus=true" --set "Input.touch controls=true"
 # The first page of the touch tutorial shows at the start, and the next one when the menus first open. A tap closes
@@ -46,3 +46,16 @@ touch action=up x=300 y=172
 wait frames=5
 expect-text "Bottle (2)"
 expect-lua "local n = 0 for _, o in ipairs(require('openmw.nearby').items) do if o.recordId == 'misc_com_bottle_01' then n = n + 1 end end print(n)" 1 context=player
+
+# A tap on the Drop hint drops at the player's feet, even when the floor is in front of the player.
+console "command=player->setangle x 70"
+console "command=player->additem misc_com_tankard_01 1"
+wait frames=10
+expect-text "Tankard"
+touch action=tap x=300 y=172
+wait frames=5
+touch action=tap x=1000 y=743
+wait frames=10
+expect-no-text "Tankard"
+expect-lua "local p, n = require('openmw.self').position, 0 for _, o in ipairs(require('openmw.nearby').items) do if o.recordId == 'misc_com_tankard_01' and math.abs(o.position.x - p.x) < 1 and math.abs(o.position.y - p.y) < 1 then n = n + 1 end end print(n)" 1 context=player
+

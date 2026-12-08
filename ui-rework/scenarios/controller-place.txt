@@ -1,7 +1,7 @@
 # Placing an item in the world with a gamepad. Holding X on an item hides the menus and shows a copy of the item where
 # the crosshair points. The left stick turns the camera, and the shoulders turn the item. Letting go of X puts one item
-# down on a spot that counts, and cancels on a wall. A short press of X still drops, through the count dialog for a
-# stack.
+# down on a spot that counts, and cancels on a wall. A short press of X still drops, at the player's feet, through the
+# count dialog for a stack.
 launch --start "Balmora, Caius Cosades' House" --set "GUI.controller menus=true"
 console "command=player->additem misc_com_bottle_01 3"
 pad button=b
@@ -51,7 +51,13 @@ wait frames=5
 expect-text "Bottle (2)"
 expect-lua "local n = 0 for _, o in ipairs(require('openmw.nearby').items) do if o.recordId == 'misc_com_bottle_01' then n = n + 1 end end print(n)" 1 context=player
 
-# A short press drops, and asks how many.
+# A short press drops at the player's feet, even when the crosshair is on the floor in front of the player, and asks
+# how many first.
+console "command=player->setangle x 70"
+wait frames=5
 pad button=x
 wait frames=10
 expect-name CountSlider
+pad button=a
+wait frames=10
+expect-lua "local p, n = require('openmw.self').position, 0 for _, o in ipairs(require('openmw.nearby').items) do if o.recordId == 'misc_com_bottle_01' and math.abs(o.position.x - p.x) < 1 and math.abs(o.position.y - p.y) < 1 then n = n + o.count end end print(n)" 2 context=player
