@@ -618,7 +618,7 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   at the spot under the crosshair, which the menus hid, so the player couldn't choose where it went. Now a short press
   of X still drops, once X is let go. Holding X on an item for half a second hides the menus and shows a copy of the
   item standing where the crosshair points, as it would land. The left stick turns the camera while the game stays
-  paused, LB and RB turn the item by 45°, and letting go of X puts one item down there. A spot that is out of reach, or
+  paused, LB and RB turn the item by 45Â°, and letting go of X puts one item down there. A spot that is out of reach, or
   a wall or a steep slope, shows the copy with a red shimmer, and letting go there cancels. By touch, a finger held
   still on an item's row does the same, and the item follows the finger until it lifts. The copy is the item's own
   model, added to the scene for display only, so scripts don't see it until the real item is dropped through the
