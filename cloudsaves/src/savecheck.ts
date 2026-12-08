@@ -36,8 +36,9 @@ export const MIN_SAVE_BYTES = 64;
 // make them longer, up to MAX_START_BYTES.
 export const START_READ_BYTES = 256 * 1024;
 export const MAX_START_BYTES = 2 * 1024 * 1024;
-// A UIST record holds the pinned and archived quests' names, so it is far smaller than this.
-export const END_READ_BYTES = 64 * 1024;
+// A UIST record grows by about 112 bytes for each journal entry, since it keeps where each entry came from. A game at
+// level 10 had 471 entries in 60 KB. A mebibyte holds about 9,000, more than a whole game with its expansions has.
+export const END_READ_BYTES = 1024 * 1024;
 
 // 37 is the format of OpenMW 0.51.0, the newest release when cloud saves were added. Modern Morrow writes OpenMW's
 // current format, which was 41 then. The upper limit leaves room for later formats.

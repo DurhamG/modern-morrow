@@ -625,3 +625,8 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   normal drop. `World::placeObjectAt` puts the item down with the turn the player chose. The rules are in
   `MWGui::Placing`, with Google Tests, and the new `controller-place` and `touch-place` scenarios place a bottle on the
   floor and on a table, and cancel on a wall and on the ceiling.
+- The cloud refused the save of a level 10 game from Android, with "The cloud refused this save". The Worker checks
+  that a save ends with the UIST record, and looked for it only in the file's last 64 KB. UIST keeps where each journal
+  entry came from, about 112 bytes an entry, and the game's earlier cloud save already had a 60 KB UIST. The Worker now
+  reads the last 1 MiB, and a new test uploads a save with a 400 KB UIST. The Worker also logs why it refuses an
+  upload, which nothing logged before. The fixed Worker needs deploying with `wrangler deploy`.
