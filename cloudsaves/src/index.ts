@@ -61,13 +61,20 @@ async function checkStored(env: Env, file: string, size: number) {
   return info;
 }
 
+// Refuses an upload, and logs why, so Workers Logs show the reason that only the game would otherwise see. The log
+// names neither the phrase nor its hash.
+function refuse(status: number, message: string, size: string | null): Response {
+  console.warn(`refused an upload of ${size ?? "unknown"} bytes with ${status}: ${message}`);
+  return error(status, message);
+}
+
 async function upload(request: Request, env: Env, key: string): Promise<Response> {
   // Refuses a wrong size before storing anything. A request without a length could be of any size.
   const length = request.headers.get("Content-Length");
-  if (length === null) return error(411, "the upload has no Content-Length");
+  if (length === null) return refuse(411, "the upload has no Content-Length", length);
   const size = Number(length);
-  if (size > MAX_SAVE_BYTES) return error(413, "the save is too large");
-  if (!(size >= MIN_SAVE_BYTES) || request.body === null) return error(400, "the file is too small");
+  if (size > MAX_SAVE_BYTES) return refuse(413, "the save is too large", length);
+  if (!(size >= MIN_SAVE_BYTES) || request.body === null) return refuse(400, "the file is too small", length);
 
   // R2 takes the body straight from the request, so none of its bytes pass through this code. Reading 15 MB here
   // would use more CPU time than the free plan allows.
@@ -78,7 +85,7 @@ async function upload(request: Request, env: Env, key: string): Promise<Response
     details = saveDetails(await checkStored(env, file, stored.size), stored.size, new Date());
   } catch (e) {
     await env.SAVES.delete(file);
-    if (e instanceof InvalidSave) return error(400, e.message);
+    if (e instanceof InvalidSave) return refuse(400, e.message, length);
     throw e;
   }
 
