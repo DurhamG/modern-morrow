@@ -7,6 +7,9 @@ static assets, separate from the cloud saves Worker in `cloudsaves/`.
 - `public/` is what gets published:
   - `index.html` is the home page: what Modern Morrow is, its features and the Android version.
   - `getting-started.html` explains how to install the game on each device.
+  - `viewer.js` opens a screenshot on the home page larger when it is clicked, with its card's text beneath it. A
+    click or tap on the right half of the picture moves to the next screenshot, and on the left half to the
+    previous one.
   - `img/` holds the screenshots. `img/banner.jpg` is the picture behind the title on the home page, a silt strider at
     a dock near Vivec at sunset.
   - `fonts/MysticCards.ttf` is the Morrowind-style font that OpenMW ships, under the SIL Open Font License in
