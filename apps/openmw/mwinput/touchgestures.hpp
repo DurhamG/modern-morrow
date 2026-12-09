@@ -50,6 +50,8 @@ namespace MWInput::TouchGestures
     // A drag in a menu that is more sideways than up or down switches tabs, one for each time it goes this far, and
     // back again if it comes back.
     constexpr float sTabSwipeMm = 12.f;
+    // Two fingers dragged up or down together on the indoor map move it a floor each time they go this far.
+    constexpr float sFloorDragMm = 10.f;
 
     /// How many of the screen's pixels make a millimetre. The DPI is for window coordinates, which can be smaller
     /// than the drawable's pixels. An unknown DPI, of 0 or less, counts as 160.
@@ -123,6 +125,26 @@ namespace MWInput::TouchGestures
 
     /// How many rows a drag in a menu has scrolled. Dragging up is positive, which shows the rows below.
     int scrollSteps(float startY, float currentY, float pixelsPerMm);
+
+    /// What two fingers on the map are doing.
+    enum class TwoFingers
+    {
+        Undecided,
+        Pinch,
+        Drag,
+    };
+
+    /// What two fingers on the map are doing, from where each went down and where each is now. They are undecided
+    /// until one has moved past the slop, and while the other hasn't moved half the slop, until the first has moved
+    /// twice the slop. They drag when both have moved the same way up or down, each by at least
+    /// half the slop, more up or down than sideways, while the gap between them has changed by less than half as
+    /// much as they moved. Anything else is a pinch.
+    TwoFingers twoFingers(const MyGUI::FloatPoint& startA, const MyGUI::FloatPoint& a, const MyGUI::FloatPoint& startB,
+        const MyGUI::FloatPoint& b, float pixelsPerMm);
+
+    /// How many floors a two-finger drag has moved, from where the fingers' middle started. Dragging up is positive,
+    /// which moves the view up.
+    int floorDragSteps(float startY, float currentY, float pixelsPerMm);
 
     /// The mode picker's item nearest to how far the thumb has moved since the picker opened, so that the first
     /// item, Use, is under the thumb then.

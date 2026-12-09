@@ -344,6 +344,8 @@ namespace MWInput
             finger.mRole = Role::Pinch;
             other.mRole = Role::Pinch;
             mPinchZoomedAt = distance(finger.mStart, other.mStart);
+            mTwoFingers = TwoFingers::Undecided;
+            mFloorsDragged = 0;
             return true;
         }
         return false;
@@ -518,11 +520,37 @@ namespace MWInput
         if (pinch.size() != 2)
             return;
 
-        // A pinch zooms the map for as long as the fingers stay down, as on a phone's own maps.
-        const float now = distance(pinch[0]->mPosition, pinch[1]->mPosition);
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
         auto* map
             = winMgr->isGuiMode() ? dynamic_cast<MWGui::MapWindow*>(winMgr->getActiveControllerWindow()) : nullptr;
+
+        // On an indoor map with floors to see, the fingers can drag up or down together instead, which moves the map
+        // a floor at a time. Until the fingers show which they do, the map waits. Elsewhere they only pinch.
+        if (mTwoFingers == TwoFingers::Undecided)
+        {
+            mTwoFingers = map != nullptr && map->hasMap3DFloors()
+                ? twoFingers(
+                      pinch[0]->mStart, pinch[0]->mPosition, pinch[1]->mStart, pinch[1]->mPosition, pixelsPerMm())
+                : TwoFingers::Pinch;
+            if (mTwoFingers == TwoFingers::Undecided)
+                return;
+        }
+        if (mTwoFingers == TwoFingers::Drag)
+        {
+            const float startY = (pinch[0]->mStart.top + pinch[1]->mStart.top) / 2;
+            const float nowY = (pinch[0]->mPosition.top + pinch[1]->mPosition.top) / 2;
+            const int floors = floorDragSteps(startY, nowY, pixelsPerMm());
+            while (map != nullptr && mFloorsDragged != floors)
+            {
+                const int step = floors > mFloorsDragged ? 1 : -1;
+                map->stepMap3DFloor(step);
+                mFloorsDragged += step;
+            }
+            return;
+        }
+
+        // A pinch zooms the map for as long as the fingers stay down, as on a phone's own maps.
+        const float now = distance(pinch[0]->mPosition, pinch[1]->mPosition);
         if (map != nullptr && now > 0 && mPinchZoomedAt > 0)
         {
             const MyGUI::FloatPoint middle((pinch[0]->mPosition.left + pinch[1]->mPosition.left) / 2,

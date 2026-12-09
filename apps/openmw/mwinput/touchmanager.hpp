@@ -10,6 +10,8 @@
 
 #include <components/sdlutil/events.hpp>
 
+#include "touchgestures.hpp"
+
 struct SDL_Window;
 
 namespace MWGui
@@ -237,6 +239,10 @@ namespace MWInput
 
         /// How far apart a pinch's fingers were when it last zoomed the map.
         float mPinchZoomedAt = 0;
+        /// Whether a pinch's fingers turned out to pinch or to drag up or down together, and how many floors a drag
+        /// has moved the indoor map so far.
+        TouchGestures::TwoFingers mTwoFingers = TouchGestures::TwoFingers::Undecided;
+        int mFloorsDragged = 0;
 
         std::filesystem::path mTutorialFile;
         TutorialPage mTutorialPage = TutorialPage::None;

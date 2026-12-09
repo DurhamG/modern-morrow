@@ -14,6 +14,7 @@
 
 #include <MyGUI_ITexture.h>
 
+#include "map3dfloors.hpp"
 #include "windowpinnablebase.hpp"
 
 #include <components/esm3/custommarkerstate.hpp>
@@ -297,6 +298,11 @@ namespace MWGui
         /// the tap was on the map.
         bool touchTapped(MyGUI::IntPoint point);
 
+        /// Whether the 3D view shows, indoors, in an interior with more than the player's floor to see.
+        bool hasMap3DFloors() const;
+        /// Moves the 3D view up or down a floor indoors, within the interior's floors, as the d-pad does.
+        void stepMap3DFloor(int delta);
+
         /// A finger held still on a touch screen. On either map, it drops a pin under the finger, or removes the pin
         /// there. Returns whether the finger was on the map.
         bool touchHeld(MyGUI::IntPoint point);
@@ -453,6 +459,12 @@ namespace MWGui
         MyGUI::Widget* mGuideMark = nullptr;
         // The hint that the right stick zooms, on both maps.
         MyGUI::Widget* mGuideZoom = nullptr;
+        // Indoors, the hint that the d-pad moves the 3D view up and down a floor. It says how many floors up or down
+        // the view is.
+        MyGUI::Widget* mGuideFloor = nullptr;
+        MyGUI::TextBox* mGuideFloorText = nullptr;
+        int mGuideFloorShown = 0;
+        void updateGuideFloor();
         MyGUI::TextBox* mGuideMarkText = nullptr;
         // Whether the pin hint says X removes a pin, rather than places one.
         bool mGuideMarkRemoves = false;
@@ -531,6 +543,12 @@ namespace MWGui
         osg::Vec3f mMap3DFogToV;
         // Indoors, the height above which the 3D view cuts everything away.
         std::optional<float> mMap3DCeiling;
+        // Indoors, how many floors the d-pad has moved the 3D view up or down from the player's feet, and the cell it
+        // did so in. The view goes back to the player's floor in another cell, and when Y points it at the player.
+        int mMap3DFloor = 0;
+        const MWWorld::CellStore* mMap3DFloorCell = nullptr;
+        /// The floors the view can move to in the interior the player is in, or none outdoors.
+        Map3DFloorSteps currentMap3DFloorSteps() const;
 
         // The pins in exterior cells and the quest markers, drawn on the global map, with their positions in the
         // world. A pin keeps the marker it is for, so a finger held on it can remove it. A quest marker keeps the

@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <vector>
 
@@ -133,6 +134,9 @@ namespace MWRender
         /// Makes the fog image of the interior the map was last drawn for. Its grid turns with the cell's north marker,
         /// as the flat map does.
         FogImage makeInteriorFogImage() const;
+
+        /// The bounds of the interior the map was last drawn for, or nothing when it was last drawn for the exterior.
+        std::optional<osg::BoundingBox> getInteriorBounds() const;
 
     private:
         osg::ref_ptr<osg::Group> mRoot;

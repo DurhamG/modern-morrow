@@ -30,6 +30,7 @@ file(GLOB UNITTEST_SRC_FILES
     mwgui/testlistscroll.cpp
     mwgui/testloothints.cpp
     mwgui/testloottabs.cpp
+    mwgui/testmap3dfloors.cpp
     mwgui/testmainmenubuttons.cpp
     mwgui/testmenutabs.cpp
     mwgui/testplacingrules.cpp

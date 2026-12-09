@@ -1,0 +1,103 @@
+# Indoors, the d-pad moves the 3D map's view up and down a floor, so the floors above and below the player show.
+# The South Wall Cornerclub has rooms above and below the bar, where the game starts the player.
+launch --start "Balmora, South Wall Cornerclub" --set "GUI.controller menus=true"
+pad button=b
+wait frames=10
+pad axis=lefttrigger value=1 hold=5
+wait frames=10
+wait-mode Interface
+wait frames=20
+shot floor-0
+expect-text "Floor"
+pad button=dpup
+wait frames=20
+shot floor-up
+expect-text "Floor  +1"
+pad button=dpdown
+wait frames=5
+pad button=dpdown
+wait frames=20
+shot floor-down
+expect-text "Floor  -1"
+# Y points the view at the player again, on the player's own floor.
+pad button=y
+wait frames=20
+expect-no-text "-1"
+# With the mouse, the wheel zooms the map, and the wheel with Shift held moves it up or down a floor. Under
+# sdl2-compat, the harness's wheel always turns up.
+mouse action=move x=800 y=400
+wait frames=5
+mouse action=move x=820 y=420
+wait frames=5
+mouse action=wheel x=820 y=420
+wait frames=20
+expect-text "Floor"
+expect-no-text "Floor  +1"
+key key="Left Shift" action=down
+wait frames=2
+mouse action=wheel x=820 y=420
+wait frames=2
+key key="Left Shift" action=up
+wait frames=20
+expect-text "Floor  +1"
+shot shift-wheel
+pad button=y
+wait frames=20
+
+# With touch controls, two fingers dragged up together move the map up, a floor for each 10 mm, and dragged down move
+# it down. Each finger moves a little at a time, as real fingers do, so the two start moving together.
+relaunch --start "Balmora, South Wall Cornerclub" --set "Input.touch controls=true" --set "GUI.controller menus=true"
+wait-text "Touch controls"
+touch action=tap x=640 y=780
+wait frames=10
+touch action=drag path=[[4,400],[40,400],[80,400],[160,400]] frames=2
+wait frames=20
+wait-mode Interface
+touch action=tap x=640 y=780
+wait frames=10
+click-text "Map"
+wait frames=30
+expect-text "Floor"
+touch action=down finger=0 x=560 y=500
+touch action=down finger=1 x=720 y=500
+wait frames=2
+touch action=move finger=0 x=560 y=480
+touch action=move finger=1 x=720 y=480
+wait frames=2
+touch action=move finger=0 x=560 y=440
+touch action=move finger=1 x=720 y=440
+wait frames=2
+touch action=move finger=0 x=560 y=380
+touch action=move finger=1 x=720 y=380
+wait frames=2
+touch action=move finger=0 x=560 y=300
+touch action=move finger=1 x=720 y=300
+wait frames=2
+touch action=up finger=0 x=560 y=300
+touch action=up finger=1 x=720 y=300
+wait frames=20
+expect-text "Floor  +"
+shot touch-up
+touch action=down finger=0 x=560 y=300
+touch action=down finger=1 x=720 y=300
+wait frames=2
+touch action=move finger=0 x=560 y=320
+touch action=move finger=1 x=720 y=320
+wait frames=2
+touch action=move finger=0 x=560 y=360
+touch action=move finger=1 x=720 y=360
+wait frames=2
+touch action=move finger=0 x=560 y=420
+touch action=move finger=1 x=720 y=420
+wait frames=2
+touch action=move finger=0 x=560 y=540
+touch action=move finger=1 x=720 y=540
+wait frames=2
+touch action=move finger=0 x=560 y=700
+touch action=move finger=1 x=720 y=700
+wait frames=2
+touch action=up finger=0 x=560 y=700
+touch action=up finger=1 x=720 y=700
+wait frames=20
+shot touch-down
+expect-text "Floor  -"
