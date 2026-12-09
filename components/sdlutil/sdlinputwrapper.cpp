@@ -336,6 +336,8 @@ namespace SDLUtil
     /// \brief Moves the mouse to the specified point within the viewport
     void InputWrapper::warpMouse(int x, int y)
     {
+        if (!mPointerWarpAllowed)
+            return;
         SDL_WarpMouseInWindow(mSDLWindow, x, y);
         mWarpCompensate = true;
         mWarpX = static_cast<Uint16>(x);
