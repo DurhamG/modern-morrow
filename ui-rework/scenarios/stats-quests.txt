@@ -58,16 +58,9 @@ pad button=b
 wait frames=10
 console "command=journal ht_theranaclothes 10"
 wait frames=30
+# The menus open again on the Stats screen with the Quests tile selected, as they were closed.
 pad button=b
-wait frames=10
-pad axis=righttrigger value=1 hold=5
-wait frames=10
-pad axis=righttrigger value=1 hold=5
 wait frames=20
-pad button=dpdown
-wait frames=5
-pad button=dpright
-wait frames=10
 expect-text "House Telvanni"
 expect-no-text "House Redoran"
 shot telvanni

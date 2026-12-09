@@ -114,7 +114,7 @@ A scenario file's first line is `launch` followed by launch options. Its other l
 - `click-name NAME` clicks a widget by its name,
 - `relaunch [OPTIONS]` quits the game and launches it again in the same profile, with the launch options given, such as none, which carries on from the newest save.
 
-Scenarios can check what the game shows. A check that fails stops the scenario with the file, the line and what it found, and `omw.py scenario` then exits with 1. Texts match a part of a widget's text, ignoring case, and only visible widgets count. Quote a text with spaces.
+Scenarios can check what the game shows. A check that fails stops the scenario with the file, the line and what it found, and `omw.py scenario` then exits with 1. Texts match a part of a widget's text, ignoring case. Only visible widgets with some part inside the game's window count. Some screens wait below the window, drawn and ready to slide in, such as the Magic screen while the inventory shows, and their texts don't count. Quote a text with spaces.
 
 - `expect-text TEXT` and `expect-no-text TEXT`: a visible widget shows TEXT, or none does.
 - `expect-name NAME` and `expect-no-name NAME`: a visible widget has the name, as the UI dump shows it.

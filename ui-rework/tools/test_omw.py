@@ -88,6 +88,23 @@ class PingTest(unittest.TestCase):
         self.assertFalse(omw.answered_by_another_game({"frame": 3}, 100))
 
 
+class OnScreenTest(unittest.TestCase):
+    def dump(self, *nodes):
+        return {"window": {"width": 1280, "height": 800}, "widgets": list(nodes)}
+
+    def test_a_widget_below_the_window_has_no_text_on_the_screen(self):
+        dump = self.dump(widget("TextBox", "Scrolls", rect=(524, 857, 87, 44)))
+        self.assertEqual(omw.widgets_with_text(dump, "scroll"), [])
+
+    def test_a_widget_partly_inside_the_window_is_on_the_screen(self):
+        dump = self.dump(widget("TextBox", "Scroll", rect=(1250, 780, 87, 44)))
+        self.assertEqual(len(omw.widgets_with_text(dump, "scroll")), 1)
+
+    def test_a_dump_without_the_window_counts_every_widget(self):
+        dump = {"widgets": [widget("TextBox", "Scrolls", rect=(524, 857, 87, 44))]}
+        self.assertEqual(len(omw.widgets_with_text(dump, "scroll")), 1)
+
+
 class ModTest(unittest.TestCase):
     def test_a_mod_folder_loads_as_data_with_each_content_file(self):
         with tempfile.TemporaryDirectory() as folder:

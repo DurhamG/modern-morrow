@@ -682,6 +682,10 @@ namespace MWAutomation
                 const Json state = describeState();
                 if (const Json* modes = state.find("modes"))
                     result.set("modes", *modes);
+                // Some screens wait outside the window, drawn and ready to slide in, so a check that a widget is on
+                // the screen needs the window's size.
+                if (const Json* window = state.find("window"))
+                    result.set("window", *window);
                 return result;
             };
         };
