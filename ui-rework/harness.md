@@ -65,7 +65,7 @@ The `pad` command connects a virtual gamepad, which stays connected. OpenMW read
 | Command | Parameters | What it does |
 | --- | --- | --- |
 | `ping` | | Replies straight away, with the frame number and the game's process id. `launch` checks the process id, because when a game can't open its port, the game that holds the port answers instead. It then stops the new game, which is showing an error box, and launches it again on another port. |
-| `state` | | The game state (`menu`, `running` or `ended`, which means the player died), the open UI modes, the window size, the UI scale and the current cell. |
+| `state` | | The game state (`menu`, `running` or `ended`, which means the player died), the open UI modes, the window size, the UI scale, whether the mouse pointer shows and the current cell. |
 | `wait` | `frames` or `seconds` | Waits, then replies. |
 | `screenshot` | `path`, `scale`, `crop=[x,y,w,h]` | Captures the next frame, including the UI. The format comes from the extension. |
 | `key` | `key`, `action` (tap, down, up), `hold`, `mods` | Presses a key by its SDL name, such as `Escape`, `Return`, `A`, `F1` or `` ` ``. A tap holds the key for `hold` frames, 2 by default. |
@@ -123,6 +123,7 @@ Scenarios can check what the game shows. A check that fails stops the scenario w
 - `expect-order TEXT TEXT ...`: the texts are on the screen in reading order, each lower than the one before, or on the same row and further right.
 - `expect-mode MODE` and `expect-no-mode`: the topmost UI mode, as `state` names it, such as `Inventory` or `MainMenu`, or no menu open.
 - `expect-state STATE`: `menu`, `running` or `ended`.
+- `expect-cursor` and `expect-no-cursor`: whether the game shows its mouse pointer. The `state` reply has it as `cursor`.
 - `expect-lua CODE VALUE [context=NAME]`: running the Lua code prints VALUE, such as `expect-lua "print(1 + 1)" 2 context=player`.
 - `expect-marker TARGET [quest=ID] [map=local|world] [optional=yes|no] [newquest=yes|no] [on=map] [label=TEXT]` and `expect-no-marker ...`: a quest marker is for the target, or none is. With `label`, the marker's label, which names it on the maps, is exactly TEXT. With `on=map`, the markers are the ones the map window draws, which are every quest's while the map shows all quests, rather than the tracked quests' that the compass shows. The target is an object ID, such as `caius cosades`, or the name of a cell for a place. Both maps count unless `map` picks one, and every kind of marker unless `optional` or `newquest` picks one. A new quest's marker, for someone nearby who would start a quest, has no quest. The markers are worked out again first, so a `journal` console command just before is enough.
 - `expect-quest-review FOLDER`: every reviewed quest stage in the review records in FOLDER, relative to the repository, still shows what its record says, and the corrections file has no entries that were left out or that change nothing. The `quest-review` scenario runs it on `ui-rework/quests/reviewed`.
