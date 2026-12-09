@@ -58,8 +58,9 @@ namespace MWGui
         constexpr int sRowHeight = 42;
         constexpr int sHeaderRowHeight = 28;
 
-        // How far a book scrolls per second with the right stick pushed all the way, in canvas units.
-        constexpr float sBookScrollSpeed = 600.f;
+        // How far a page in the details panel, such as a book's, scrolls per second with the right stick pushed all
+        // the way, in canvas units.
+        constexpr float sPageScrollSpeed = 600.f;
 
         // Book text is dark, as the books set it, so it sits on a page of this colour.
         const MyGUI::Colour sPageColour = MyGUI::Colour::parse("#d8c7a0");
@@ -483,21 +484,21 @@ namespace MWGui
         if (mHeldDirection.update(duration, dx, dy))
             move(dx, dy);
 
-        if (mBookPaper != nullptr)
-            scrollBook(MWBase::Environment::get().getInputManager()->getControllerAxisValue(SDL_CONTROLLER_AXIS_RIGHTY),
+        if (mPagePaper != nullptr)
+            scrollPage(MWBase::Environment::get().getInputManager()->getControllerAxisValue(SDL_CONTROLLER_AXIS_RIGHTY),
                 duration);
     }
 
-    void InventoryScreen::scrollBook(float stick, float duration)
+    void InventoryScreen::scrollPage(float stick, float duration)
     {
         // Squaring the deflection gives finer control near the centre of the stick.
         const float magnitude = std::abs(stick);
-        if (magnitude < sStickDeadzone || mBookScrollMax <= 0)
+        if (magnitude < sStickDeadzone || mPageScrollMax <= 0)
             return;
         const float scaled = (magnitude - sStickDeadzone) / (1.f - sStickDeadzone);
-        mBookScroll = std::clamp(mBookScroll + std::copysign(scaled * scaled, stick) * sBookScrollSpeed * duration, 0.f,
-            static_cast<float>(mBookScrollMax));
-        placeBookText();
+        mPageScroll = std::clamp(mPageScroll + std::copysign(scaled * scaled, stick) * sPageScrollSpeed * duration, 0.f,
+            static_cast<float>(mPageScrollMax));
+        placePage();
     }
 
     bool InventoryScreen::onControllerButtonEvent(const SDL_ControllerButtonEvent& arg)
@@ -886,8 +887,8 @@ namespace MWGui
             return;
         }
         clearContent();
-        mBookPaper = nullptr;
-        mBookScrollThumb = nullptr;
+        mPagePaper = nullptr;
+        mPageScrollThumb = nullptr;
         const MyGUI::IntSize size = mMainWidget->getSize();
         if (!mModel)
             return;
@@ -1370,10 +1371,10 @@ namespace MWGui
     {
         const MWWorld::Ptr& ptr = mItems[item].mBase;
         const int headerBottom = drawDetailsHeader(x, y, w, h, item);
-        if (ptr.getCellRef().getRefId() != mBookItem)
+        if (ptr.getCellRef().getRefId() != mPageItem)
         {
-            mBookItem = ptr.getCellRef().getRefId();
-            mBookScroll = 0.f;
+            mPageItem = ptr.getCellRef().getRefId();
+            mPageScroll = 0.f;
         }
 
         // The book's text, laid out by the same code as the book and scroll windows. A page tall enough for the whole
@@ -1395,44 +1396,44 @@ namespace MWGui
             textArea, ptr.get<ESM::Book>()->mBase->mText, textArea->getWidth(), unlimitedHeight, true);
         if (textArea->getChildCount() > 0)
         {
-            mBookPaper = textArea->getChildAt(0);
-            mBookScrollMax = std::max(0, mBookPaper->getHeight() - textArea->getHeight());
-            mBookScroll = std::clamp(mBookScroll, 0.f, static_cast<float>(mBookScrollMax));
+            mPagePaper = textArea->getChildAt(0);
+            mPageScrollMax = std::max(0, mPagePaper->getHeight() - textArea->getHeight());
+            mPageScroll = std::clamp(mPageScroll, 0.f, static_cast<float>(mPageScrollMax));
         }
 
         // A scroll bar along the page's right edge, when the text is longer than the page.
-        const bool scrolls = mBookPaper != nullptr && mBookScrollMax > 0;
+        const bool scrolls = mPagePaper != nullptr && mPageScrollMax > 0;
         // The wheel scrolls the page too, as does dragging it on a touch screen.
         if (scrolls)
             addWheelTarget(mContent, pageX, pageY, pageW, pageH, [this](int steps) {
-                mBookScroll = std::clamp(
-                    mBookScroll - steps * sWheelScrollStep, 0.f, static_cast<float>(std::max(0, mBookScrollMax)));
-                placeBookText();
+                mPageScroll = std::clamp(
+                    mPageScroll - steps * sWheelScrollStep, 0.f, static_cast<float>(std::max(0, mPageScrollMax)));
+                placePage();
             });
         drawButtonHints(x, y, w, h, item, actionFor(item), scrolls);
         if (scrolls)
         {
-            mBookTrack = MyGUI::IntCoord(pageX + pageW - padding / 2 - barWidth / 2, pageY + padding, barWidth,
+            mPageTrack = MyGUI::IntCoord(pageX + pageW - padding / 2 - barWidth / 2, pageY + padding, barWidth,
                 pageH - 2 * padding);
-            addRect(mContent, mBookTrack.left, mBookTrack.top, mBookTrack.width, mBookTrack.height,
+            addRect(mContent, mPageTrack.left, mPageTrack.top, mPageTrack.width, mPageTrack.height,
                 MyGUI::Colour::Black, 0.12f);
-            const float visible = static_cast<float>(textArea->getHeight()) / mBookPaper->getHeight();
-            mBookScrollThumb = addRect(mContent, mBookTrack.left, mBookTrack.top, mBookTrack.width,
-                std::max(16, static_cast<int>(mBookTrack.height * visible)), MyGUI::Colour::Black, 0.45f);
+            const float visible = static_cast<float>(textArea->getHeight()) / mPagePaper->getHeight();
+            mPageScrollThumb = addRect(mContent, mPageTrack.left, mPageTrack.top, mPageTrack.width,
+                std::max(16, static_cast<int>(mPageTrack.height * visible)), MyGUI::Colour::Black, 0.45f);
         }
-        placeBookText();
+        placePage();
     }
 
-    void InventoryScreen::placeBookText()
+    void InventoryScreen::placePage()
     {
-        if (mBookPaper == nullptr)
+        if (mPagePaper == nullptr)
             return;
-        const int offset = static_cast<int>(mBookScroll);
-        mBookPaper->setPosition(0, -offset);
-        if (mBookScrollThumb != nullptr && mBookScrollMax > 0)
+        const int offset = static_cast<int>(mPageScroll);
+        mPagePaper->setPosition(0, -offset);
+        if (mPageScrollThumb != nullptr && mPageScrollMax > 0)
         {
-            const int travel = mBookTrack.height - mBookScrollThumb->getHeight();
-            mBookScrollThumb->setPosition(mBookTrack.left, mBookTrack.top + travel * offset / mBookScrollMax);
+            const int travel = mPageTrack.height - mPageScrollThumb->getHeight();
+            mPageScrollThumb->setPosition(mPageTrack.left, mPageTrack.top + travel * offset / mPageScrollMax);
         }
     }
 
@@ -1784,8 +1785,8 @@ namespace MWGui
     {
         // The world shows through while the player places an item, with only a bar of hints along the bottom.
         clearContent(false);
-        mBookPaper = nullptr;
-        mBookScrollThumb = nullptr;
+        mPagePaper = nullptr;
+        mPageScrollThumb = nullptr;
         mPlacingShownAllowed = mPlacing.isAllowed();
         const MyGUI::IntSize size = mMainWidget->getSize();
         const int barPadding = 12;
