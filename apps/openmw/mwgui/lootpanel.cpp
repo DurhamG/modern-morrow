@@ -29,6 +29,7 @@
 #include "inventoryitemmodel.hpp"
 #include "itemdetails.hpp"
 #include "loothints.hpp"
+#include "loottabs.hpp"
 #include "pickpocketitemmodel.hpp"
 #include "textfit.hpp"
 
@@ -108,6 +109,7 @@ namespace MWGui
         mList.resetHeld();
         mYourItems = false;
         mYourTab = 0;
+        mContainerTab = sLootTabAll;
         mContainerFocus = 0;
         update();
     }
@@ -168,6 +170,36 @@ namespace MWGui
                 mItems.push_back(item);
     }
 
+    std::vector<bool> LootPanel::containerTabsWithItems() const
+    {
+        std::vector<bool> hasItems(sInventoryTabCount, false);
+        for (const ItemStack& item : mItems)
+        {
+            hasItems[sLootTabAll] = true;
+            hasItems[inventoryTab(item.mBase)] = true;
+        }
+        return hasItems;
+    }
+
+    void LootPanel::selectTab(int tab)
+    {
+        if (mYourItems)
+            mYourTab = tab;
+        else
+            mContainerTab = tab;
+        mList.reset();
+        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+        update();
+    }
+
+    void LootPanel::stepTab(int delta)
+    {
+        const int tab = mYourItems ? (mYourTab + delta + sInventoryTabCount) % sInventoryTabCount
+                                   : steppedLootTab(mContainerTab, delta, containerTabsWithItems());
+        if (tab != (mYourItems ? mYourTab : mContainerTab))
+            selectTab(tab);
+    }
+
     std::string LootPanel::currentState() const
     {
         std::string state;
@@ -197,9 +229,10 @@ namespace MWGui
         }
 
         // Gold comes first, then the items by kind, with the most valuable first in each group.
-        std::vector<int> order(mItems.size());
-        for (std::size_t i = 0; i < order.size(); ++i)
-            order[i] = static_cast<int>(i);
+        std::vector<int> order;
+        for (std::size_t i = 0; i < mItems.size(); ++i)
+            if (isInLootTab(mContainerTab, inventoryTab(mItems[i].mBase)))
+                order.push_back(static_cast<int>(i));
         std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
             const MWWorld::Ptr& left = mItems[a].mBase;
             const MWWorld::Ptr& right = mItems[b].mBase;
@@ -261,6 +294,15 @@ namespace MWGui
             return;
         readItems();
         mShownState = currentState();
+        if (!mYourItems)
+        {
+            const int shown = shownLootTab(mContainerTab, containerTabsWithItems());
+            if (shown != mContainerTab)
+            {
+                mContainerTab = shown;
+                mList.reset();
+            }
+        }
         while (mRoot->getChildCount() > 0)
             MyGUI::Gui::getInstance().destroyWidget(mRoot->getChildAt(0));
 
@@ -276,48 +318,55 @@ namespace MWGui
         if (mYourItems)
             name = "#{Interface:LootPutIn} " + name;
         addText(mRoot, x + 20, sPanelTop + 10, w - 40, 34, name, sFontTitle, sBrightColour);
-        std::string warning;
-        if (mYourItems)
+        // The tabs, switched with the shoulder buttons. The player's own items have the inventory screen's tabs. The
+        // container's items have All, then the inventory screen's categories. A category with none of the
+        // container's items is fainter, and the shoulder buttons skip it.
+        const int selectedTab = mYourItems ? mYourTab : mContainerTab;
+        const std::vector<bool> tabHasItems
+            = mYourItems ? std::vector<bool>(sInventoryTabCount, true) : containerTabsWithItems();
+        int tx = x + 20;
+        addGlyph(mRoot, tx, sPanelTop + 48, 20, SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
+        addPointerTarget(
+            mRoot, tx, sPanelTop + 44, 24, 28, nullptr, [] { pressButton(SDL_CONTROLLER_BUTTON_LEFTSHOULDER); });
+        tx += 28;
+        for (int tab = 0; tab < sInventoryTabCount; ++tab)
         {
-            // The inventory screen's tabs, switched with the shoulder buttons.
-            int tx = x + 20;
-            addGlyph(mRoot, tx, sPanelTop + 48, 20, SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
-            addPointerTarget(
-                mRoot, tx, sPanelTop + 44, 24, 28, nullptr, [] { pressButton(SDL_CONTROLLER_BUTTON_LEFTSHOULDER); });
-            tx += 28;
-            for (int tab = 0; tab < sInventoryTabCount; ++tab)
-            {
-                const bool selected = tab == mYourTab;
-                MyGUI::TextBox* label = addText(mRoot, tx, sPanelTop + 42, 200, 30, inventoryTabKey(tab), sFontSmall,
-                    selected ? sBrightColour : sDimColour);
-                const int labelW = label->getTextSize().width + 16;
-                label->setCoord(tx, sPanelTop + 42, labelW, 30);
-                label->setTextAlign(MyGUI::Align::Center);
-                if (selected)
-                    addRect(mRoot, tx + 6, sPanelTop + 68, labelW - 12, 2, sAccentColour);
-                else
-                    addPointerTarget(mRoot, tx, sPanelTop + 42, labelW, 30, nullptr, [this, tab] {
-                        mYourTab = tab;
-                        mList.reset();
-                        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
-                        update();
-                    });
-                tx += labelW + 2;
-            }
-            addGlyph(mRoot, tx + 4, sPanelTop + 48, 20, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
-            addPointerTarget(mRoot, tx + 4, sPanelTop + 44, 24, 28, nullptr,
-                [] { pressButton(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER); });
+            const bool selected = tab == selectedTab;
+            const std::string key
+                = !mYourItems && tab == sLootTabAll ? "#{Interface:LootTabAll}" : inventoryTabKey(tab);
+            MyGUI::TextBox* label
+                = addText(mRoot, tx, sPanelTop + 42, 200, 30, key, sFontSmall, selected ? sBrightColour : sDimColour);
+            const int labelW = label->getTextSize().width + 16;
+            label->setCoord(tx, sPanelTop + 42, labelW, 30);
+            label->setTextAlign(MyGUI::Align::Center);
+            if (selected)
+                addRect(mRoot, tx + 6, sPanelTop + 68, labelW - 12, 2, sAccentColour);
+            else if (tabHasItems[tab] || tab == sLootTabAll)
+                addPointerTarget(mRoot, tx, sPanelTop + 42, labelW, 30, nullptr, [this, tab] { selectTab(tab); });
+            else
+                label->setAlpha(0.4f);
+            tx += labelW + 2;
         }
-        else if (isPickpocketing())
+        addGlyph(mRoot, tx + 4, sPanelTop + 48, 20, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+        addPointerTarget(
+            mRoot, tx + 4, sPanelTop + 44, 24, 28, nullptr, [] { pressButton(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER); });
+
+        // The warning goes below the tabs, and the list moves down to make room for it.
+        std::string warning;
+        if (!mYourItems && isPickpocketing())
             warning = "#{Interface:LootPickpocketing}";
-        else if (isStealing())
+        else if (!mYourItems && isStealing())
         {
             const std::string owner = ownerName(container);
             warning = owner.empty() ? std::string("#{Interface:LootOwned}")
                                     : "#{Interface:LootOwnedBy} " + owner + ".  #{Interface:LootStealingWarning}";
         }
+        int contentTop = sPanelTop + 76;
         if (!warning.empty())
-            addText(mRoot, x + 20, sPanelTop + 44, w - 40, 24, warning, sFontSmall, sWorseColour);
+        {
+            addText(mRoot, x + 20, contentTop - 2, w - 40, 24, warning, sFontSmall, sWorseColour);
+            contentTop += 28;
+        }
         // How much the player carries, since taking too much stops them moving.
         const MWWorld::Ptr actor = player();
         const std::string weight = "#{sEncumbrance}  "
@@ -325,7 +374,6 @@ namespace MWGui
             + formatNumber(std::floor(actor.getClass().getCapacity(actor)));
         addText(mRoot, x + 20, sPanelTop + 14, w - 40, 30, weight, sFontSmall, sDimColour,
             MyGUI::Align::Right | MyGUI::Align::VCenter);
-        const int contentTop = sPanelTop + 76;
         addRect(mRoot, x + 20, contentTop - 6, w - 40, 1, sAccentColour, 0.2f);
 
         const int listW = static_cast<int>(w * 0.54f);
@@ -537,15 +585,11 @@ namespace MWGui
                     switchView();
                     break;
                 case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:
-                case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:
-                {
-                    const int delta = arg.button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER ? -1 : 1;
-                    mYourTab = (mYourTab + delta + sInventoryTabCount) % sInventoryTabCount;
-                    mList.reset();
-                    winMgr->playSound(ESM::RefId::stringRefId("Menu Click"));
-                    update();
+                    stepTab(-1);
                     break;
-                }
+                case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:
+                    stepTab(1);
+                    break;
                 default:
                     break;
             }
@@ -567,6 +611,12 @@ namespace MWGui
             case SDL_CONTROLLER_BUTTON_Y:
                 if (!isPickpocketing())
                     takeAll();
+                break;
+            case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:
+                stepTab(-1);
+                break;
+            case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:
+                stepTab(1);
                 break;
             case SDL_CONTROLLER_BUTTON_BACK:
                 if (mWindow.mDisposeCorpseButton->getVisible())
@@ -616,7 +666,8 @@ namespace MWGui
         {
             MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
             ConfirmationDialog* dialog = winMgr->getConfirmationDialog();
-            dialog->askForConfirmation("#{Interface:LootStealAllConfirmation}");
+            dialog->askForConfirmation(mContainerTab == sLootTabAll ? "#{Interface:LootStealAllConfirmation}"
+                                                                    : "#{Interface:LootStealTabConfirmation}");
             dialog->eventOkClicked.clear();
             dialog->eventOkClicked += MyGUI::newDelegate(this, &LootPanel::onTakeAllConfirmed);
             dialog->eventCancelClicked.clear();
@@ -627,7 +678,29 @@ namespace MWGui
 
     void LootPanel::onTakeAllConfirmed()
     {
-        mWindow.onTakeAllButtonClicked(mWindow.mTakeButton);
+        // On All, Take all takes everything and closes the window, as the container window's own button does.
+        if (mContainerTab == sLootTabAll)
+            mWindow.onTakeAllButtonClicked(mWindow.mTakeButton);
+        else
+            takeTab();
+    }
+
+    void LootPanel::takeTab()
+    {
+        // On a category, Take all takes the items on that tab only. The window stays open while the container
+        // holds anything else, and the panel goes back to All to show it.
+        ItemModel* model = mWindow.mModel;
+        if (model == nullptr)
+            return;
+        const int tab = mContainerTab;
+        mWindow.takeItems([tab](const ItemStack& item) { return isInLootTab(tab, inventoryTab(item.mBase)); });
+        model->update();
+        if (model->getItemCount() == 0)
+        {
+            MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_Container);
+            return;
+        }
+        update();
     }
 
     void LootPanel::switchView()

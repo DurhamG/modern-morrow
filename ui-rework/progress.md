@@ -676,3 +676,10 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   Ingredients tab would crowd the inventory's tab row, so ingredients instead have their own section at the bottom of
   the Consumables tab, after the potions and scrolls, which stay grouped by their main effect. The rule is
   `MWGui::consumableGroupBefore`, with Google Tests, and `inventory-screen` checks the order.
+- Gave the loot panel tabs for a container's own items: All, then Equipment, Consumables, Notes, Tools and Misc, the
+  inventory screen's categories. The panel opens on All, which shows the same grouped list as before, so the usual way
+  of looting doesn't change. The shoulder buttons, a click or a swipe switch tabs, and skip categories with none of
+  the container's items, which are drawn fainter. Take all on a category takes only that tab's items and leaves the
+  window open on All while anything is left. On All it takes everything and closes the window, as before. The
+  stealing warning moved below the tabs. The rules are in `mwgui/loottabs.hpp`, with Google Tests, and the new
+  `controller-loot-tabs` scenario checks the tabs and Take all.

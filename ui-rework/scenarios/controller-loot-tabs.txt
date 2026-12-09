@@ -1,0 +1,52 @@
+# The loot panel's tabs for a container's items. The panel opens on All, which lists everything, as it did before the
+# tabs. The shoulder buttons go through the categories and skip Notes, which has none of the chest's items. Take all
+# on a category takes only that tab's items, and the panel goes back to All with the rest. Take all on All takes
+# everything and closes the panel, as before.
+launch --start "Seyda Neen, Arrille's Tradehouse" --set "GUI.controller menus=true"
+lua "context=global" "code=local w = require('openmw.world'); local t = require('openmw.types'); local util = require('openmw.util'); local p = w.players[1]; local chest = w.createObject('com_chest_01'); chest:teleport(p.cell, p.position + util.vector3(0, 80, 0)); local content = t.Container.content(chest); for _, entry in ipairs({ {'gold_001', 75}, {'steel longsword', 1}, {'chitin cuirass', 1}, {'p_restore_health_s', 3}, {'pick_apprentice_01', 2} }) do w.createObject(entry[1], entry[2]):moveInto(content) end; chest:activateBy(p)"
+wait frames=20
+wait-mode Container
+shot all
+expect-order "Gold" "Steel Longsword" "Restore Health" "Lockpick"
+pad button=rightshoulder
+wait frames=5
+shot equipment
+expect-text "Steel Longsword"
+expect-text "Chitin Cuirass"
+expect-no-text "Restore Health"
+expect-no-text "Lockpick"
+pad button=rightshoulder
+wait frames=5
+expect-text "Restore Health"
+expect-no-text "Steel Longsword"
+pad button=rightshoulder
+wait frames=5
+shot tools
+expect-text "Lockpick"
+expect-no-text "Restore Health"
+# Take all on Tools takes the lockpicks. The window stays open on All with the rest.
+pad button=y
+wait frames=10
+expect-mode Container
+shot took-tools
+expect-no-text "Lockpick"
+expect-text "Steel Longsword"
+expect-text "Gold"
+# From All, the left shoulder button wraps around to Misc, which holds the gold. Clicking a tab chooses it too.
+pad button=leftshoulder
+wait frames=5
+expect-text "Gold"
+expect-no-text "Steel Longsword"
+click-text "Equipment"
+wait frames=5
+expect-text "Steel Longsword"
+expect-no-text "Gold"
+# Take all on All takes everything and closes the window.
+pad button=leftshoulder
+wait frames=5
+expect-text "Gold"
+expect-text "Steel Longsword"
+pad button=y
+wait frames=10
+wait-no-mode
+expect-no-mode
