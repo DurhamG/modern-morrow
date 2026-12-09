@@ -6,6 +6,7 @@
 
 #include <MyGUI_Gui.h>
 #include <MyGUI_ILayer.h>
+#include <MyGUI_ISubWidgetText.h>
 #include <MyGUI_LayerManager.h>
 
 #include <components/esm3/loadgmst.hpp>
@@ -23,6 +24,7 @@
 #include "../mwworld/esmstore.hpp"
 
 #include "dialogue.hpp"
+#include "dialoguelinks.hpp"
 
 namespace MWGui
 {
@@ -111,6 +113,12 @@ namespace MWGui
             return box;
         }
 
+        // How many characters text shows, which is where MyGUI's text cursor counts in.
+        std::size_t characterCount(const std::string& text)
+        {
+            return MyGUI::UString(text).asUTF32().size();
+        }
+
         void clearChildren(MyGUI::Widget* widget)
         {
             while (widget->getChildCount() > 0)
@@ -170,6 +178,7 @@ namespace MWGui
         if (mRoot == nullptr || !mRoot->getVisible())
             return;
         clearChildren(mRoot);
+        mLinks.clear();
         const int width = mRoot->getWidth();
         addRect(mRoot, sPanelMargin, sPanelTop, width - 2 * sPanelMargin, sPanelBottom - sPanelTop, sPanelBackColour);
         addRect(mRoot, sPanelMargin, sPanelTop, width - 2 * sPanelMargin, 1, sAccentColour, 0.6f);
@@ -254,11 +263,15 @@ namespace MWGui
         MyGUI::Widget* clip = mConversation->createWidget<MyGUI::Widget>(
             "", MyGUI::IntCoord(cols.mTextX, sHistoryTop, cols.mTextW, viewH), MyGUI::Align::Default);
         clip->setNeedMouseFocus(false);
-        // The wheel scrolls the conversation, rather than moving through the topics.
-        addWheelTarget(mConversation, cols.mTextX, sHistoryTop, cols.mTextW, viewH, [this](int steps) {
-            mHistoryScroll -= steps * sWheelScrollStep;
-            placeHistory();
-        });
+        // The wheel scrolls the conversation, rather than moving through the topics. A click or a tap on a topic's blue
+        // text asks about it.
+        addWheelTarget(
+            mConversation, cols.mTextX, sHistoryTop, cols.mTextW, viewH,
+            [this](int steps) {
+                mHistoryScroll -= steps * sWheelScrollStep;
+                placeHistory();
+            },
+            [this](MyGUI::IntPoint point) { historyClicked(point); });
         mHistory = clip->createWidget<MyGUI::Widget>(
             "", MyGUI::IntCoord(0, 0, cols.mTextW, viewH), MyGUI::Align::Default);
         mHistory->setNeedMouseFocus(false);
@@ -284,22 +297,38 @@ namespace MWGui
                 addText(mHistory, 0, y, cols.mTextW, 28, escaped(response->mTitle), sTextSize, sBrightColour);
                 y += 30;
             }
-            // The topics an answer mentions are blue, as in the normal dialogue window.
+            // The topics an answer mentions are blue, as in the normal dialogue window. Where each one is, in the
+            // characters the answer shows, is kept for clicks and taps on it.
             std::string text;
+            std::size_t shownLength = 0;
+            std::vector<AnswerLink> links;
             const std::string& raw = response->mText;
             auto pos = raw.cbegin();
             for (const auto& match : mWindow.mKeywordSearch.parseHyperText(raw, translationStorage))
             {
-                text += escaped(std::string(pos, match.mBeg));
-                const std::string shown = escaped(match.getDisplayName());
+                const std::string before(pos, match.mBeg);
+                text += escaped(before);
+                shownLength += characterCount(before);
+                const std::string topicName(match.getDisplayName());
                 if (mWindow.mTopicLinks.contains(match.mTopicId))
-                    text += sKeywordColourTag + shown + sTextColourTag;
+                {
+                    text += sKeywordColourTag + escaped(topicName) + sTextColourTag;
+                    links.push_back(
+                        AnswerLink{ nullptr, shownLength, shownLength + characterCount(topicName), match.mTopicId });
+                }
                 else
-                    text += shown;
+                    text += escaped(topicName);
+                shownLength += characterCount(topicName);
                 pos = match.mEnd;
             }
             text += escaped(std::string(pos, raw.cend()));
-            y += addWrappedText(mHistory, 0, y, cols.mTextW, text, sTextSize, sTextColour)->getHeight() + 14;
+            Gui::EditBox* answer = addWrappedText(mHistory, 0, y, cols.mTextW, text, sTextSize, sTextColour);
+            for (AnswerLink& link : links)
+            {
+                link.mText = answer;
+                mLinks.push_back(std::move(link));
+            }
+            y += answer->getHeight() + 14;
         }
         mHistoryHeight = y;
         mHistory->setSize(cols.mTextW, std::max(y, viewH));
@@ -323,6 +352,35 @@ namespace MWGui
         mHistory->setPosition(0, -static_cast<int>(mHistoryScroll));
         if (mEarlierHint != nullptr)
             mEarlierHint->setVisible(mHistoryScroll > 1.f);
+    }
+
+    void DialoguePanel::historyClicked(MyGUI::IntPoint point)
+    {
+        // While the NPC waits for a reply, or after they ended the conversation, the topics can't be asked.
+        if (inChoice() || mWindow.mGoodbye)
+            return;
+        for (const AnswerLink& link : mLinks)
+        {
+            if (!link.mText->getAbsoluteCoord().inside(point))
+                continue;
+            const MyGUI::Widget* client = link.mText->getClientWidget();
+            const MyGUI::ISubWidgetText* text
+                = client != nullptr ? client->getSubWidgetText() : link.mText->getSubWidgetText();
+            if (text == nullptr)
+                return;
+            std::vector<MyGUI::IntCoord> cursors;
+            for (std::size_t i = link.mBegin; i <= link.mEnd; ++i)
+                cursors.push_back(text->getCursorCoord(i));
+            for (const MyGUI::IntCoord& box : dialogueLinkBoxes(cursors))
+            {
+                if (!box.inside(point))
+                    continue;
+                const auto found = mWindow.mTopicLinks.find(link.mTopicId);
+                if (found != mWindow.mTopicLinks.end())
+                    found->second->activated();
+                return;
+            }
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------------------

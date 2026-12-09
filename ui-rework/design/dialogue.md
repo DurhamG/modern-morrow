@@ -54,6 +54,10 @@ This is the design for the reworked dialogue window, agreed with the user. The m
 | L1, R1 | Switch between the Topics and Services tabs. |
 | Right stick | Scroll back through earlier answers. |
 
+### The mouse and touch
+
+A click or a tap on a topic's blue text in an answer asks about it, as in the normal dialogue window. The d-pad doesn't move into the answers, since the topics an answer mentions already lead the topic list, where the selection starts. The answers are wrapped text rather than a book page, so the panel keeps where each topic's blue text is, counted in the characters the answer shows. A click asks MyGUI where those characters were drawn (`MWGui::dialogueLinkBoxes`). Clicks and taps on the topics do nothing while the speaker waits for a reply. The `dialogue-topic-links` scenario clicks a topic on the Deck's screen, and `touch-dialogue-links` taps one on the Fold's.
+
 ## Open questions
 
 - **Persuasion** opens its own small window. It will get its own pass later.

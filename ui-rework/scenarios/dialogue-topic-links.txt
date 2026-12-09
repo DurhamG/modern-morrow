@@ -1,0 +1,23 @@
+# Clicking a topic's blue text in an answer asks about it, as clicking a topic in the list does. Arrille's
+# "little advice" links "practice your skills" on its third line. A click on another word does nothing. The clicks
+# are at fixed points on the Deck's screen.
+resolutions deck
+launch --start "Seyda Neen, Arrille's Tradehouse" --set "GUI.controller menus=true"
+console "command=\"arrille\"->forcegreeting"
+wait frames=20
+wait-mode Dialogue
+pad button=a
+wait frames=10
+expect-text "little advice"
+# The first move of the mouse after the gamepad only brings the pointer back.
+mouse action=move x=90 y=600
+wait frames=5
+mouse action=move x=95 y=602
+wait frames=5
+mouse action=click x=95 y=602
+wait frames=10
+expect-no-text "Practice on creatures"
+mouse action=click x=200 y=602
+wait frames=10
+expect-text "Practice on creatures"
+shot clicked-topic

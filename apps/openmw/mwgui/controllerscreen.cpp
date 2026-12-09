@@ -63,6 +63,8 @@ namespace MWGui
             std::function<void(float)> mOnRowSlide;
             // A list row that a finger can be held still on. It follows the finger until it lifts.
             std::function<void(float, float, bool)> mOnRowHold;
+            // An area whose clicks and taps need the point they were at, such as text with links in it.
+            std::function<void(MyGUI::IntPoint)> mOnClickAt;
         };
 
         // A slider bar or a list row that a finger is dragging along. The bar's widget is drawn again as the slider
@@ -103,6 +105,18 @@ namespace MWGui
         {
             sPointerActions.emplace_back(
                 [onSlide = slide.mOnSlide, fraction = slideFraction(slide, x, y)] { onSlide(fraction); });
+        }
+
+        // Clicks an area at a point in screen units. The area's layer can be scaled, so the layer converts the point
+        // to the units the area's widgets are placed in first.
+        void queueClickAt(const PointerTarget& target, MyGUI::Widget* widget, int x, int y)
+        {
+            MyGUI::Widget* root = widget;
+            while (root->getParent() != nullptr)
+                root = root->getParent();
+            const MyGUI::ILayer* layer = root->getLayer();
+            const MyGUI::IntPoint point = layer != nullptr ? layer->getPosition(x, y) : MyGUI::IntPoint(x, y);
+            sPointerActions.emplace_back([onClickAt = target.mOnClickAt, point] { onClickAt(point); });
         }
 
         // The pointer target at a point. The targets are found here rather than through MyGUI's mouse focus, because
@@ -751,15 +765,17 @@ namespace MWGui
                 sPointerActions.emplace_back(target->mOnPoint);
         }
 
-        MyGUI::Widget* addWheelTarget(
-            MyGUI::Widget* parent, int x, int y, int w, int h, std::function<void(int steps)> onWheel)
+        MyGUI::Widget* addWheelTarget(MyGUI::Widget* parent, int x, int y, int w, int h,
+            std::function<void(int steps)> onWheel, std::function<void(MyGUI::IntPoint point)> onClickAt)
         {
             passPointerThrough(parent);
             blockPointerUnder(parent);
             MyGUI::Widget* area
                 = parent->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(x, y, w, h), MyGUI::Align::Default);
             area->setNeedMouseFocus(true);
-            area->setUserData(PointerTarget{ nullptr, nullptr, std::move(onWheel) });
+            PointerTarget target{ nullptr, nullptr, std::move(onWheel) };
+            target.mOnClickAt = std::move(onClickAt);
+            area->setUserData(std::move(target));
             return area;
         }
 
@@ -814,6 +830,8 @@ namespace MWGui
                 sPointerActions.emplace_back(target->mOnClick);
             if (target->mOnSlide)
                 queueSlide(slideFor(*target, widget), x, y);
+            if (target->mOnClickAt)
+                queueClickAt(*target, widget, x, y);
             return true;
         }
 
@@ -855,6 +873,8 @@ namespace MWGui
                 sPointerActions.emplace_back(action);
             if (target->mOnSlide)
                 queueSlide(slideFor(*target, widget), x, y);
+            if (target->mOnClickAt)
+                queueClickAt(*target, widget, x, y);
             return true;
         }
 
