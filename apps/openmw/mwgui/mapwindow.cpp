@@ -77,6 +77,9 @@ namespace
         Global_MapLayer = 4
     };
 
+    // How much the right stick zooms a map in a second, pushed all the way.
+    constexpr float sStickZoomPerSecond = 3.f;
+
     // How far a stick moves something on the map, from -1 to 1, given how far the stick is pushed. Squaring the
     // deflection gives finer control near the centre of the stick.
     float stickResponse(float value)
@@ -920,7 +923,7 @@ namespace MWGui
         getWidget(mGuideZoom, "GuideZoom");
         getWidget(guideImage, "GuideZoomImage");
         guideImage->setImageTexture(
-            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_CONTROLLER_BUTTON_DPAD_UP));
+            MWBase::Environment::get().getInputManager()->getControllerAxisIcon(SDL_CONTROLLER_AXIS_RIGHTY));
         mGuideZoom->setVisible(false);
 
         getWidget(mGuideMark, "GuideMark");
@@ -1328,21 +1331,6 @@ namespace MWGui
         return true;
     }
 
-    void MapWindow::zoomWithController(bool zoomIn)
-    {
-        // Each press zooms by about as much as three turns of the mouse wheel.
-        constexpr float step = 1.25f;
-        // The zoom keeps the player still when in view, or else the middle of the view.
-        MyGUI::IntPoint focus(mGlobalMap->getWidth() / 2, mGlobalMap->getHeight() / 2);
-        const MyGUI::IntPoint player
-            = mPlayerArrowGlobal->getPosition() + globalMapArrowMiddle() + mGlobalMap->getViewOffset();
-        if (player.left >= 0 && player.top >= 0 && player.left <= mGlobalMap->getWidth()
-            && player.top <= mGlobalMap->getHeight())
-            focus = player;
-        if (zoomMap(zoomIn ? step : 1.f / step, focus))
-            MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
-    }
-
     void MapWindow::zoomMap3D(float factor)
     {
         const bool exterior = mActiveCell == nullptr || mActiveCell->isExterior();
@@ -1351,7 +1339,7 @@ namespace MWGui
         distance = exterior ? std::clamp(zoomed, 6000.f, 100000.f) : std::clamp(zoomed, 1000.f, 30000.f);
     }
 
-    void MapWindow::zoomByPinch(float factor, MyGUI::IntPoint point)
+    void MapWindow::zoomAtPoint(float factor, MyGUI::IntPoint point)
     {
         if (!mMap3DStarted)
         {
@@ -1765,18 +1753,24 @@ namespace MWGui
             updateGlobalMapCrosshairLabel();
         if (Settings::gui().mControllerMenus && Settings::map().mGlobal
             && MWBase::Environment::get().getWindowManager()->getActiveControllerWindow() == this)
-            panGlobalMapWithStick(dt);
+            moveGlobalMapWithSticks(dt);
         if (Settings::map().mGlobal && mGlobalMap->getVisible() && mMainWidget->getVisible())
             updateGlobalMapTiles();
     }
 
-    void MapWindow::panGlobalMapWithStick(float dt)
+    void MapWindow::moveGlobalMapWithSticks(float dt)
     {
-        // Pushing the stick right moves the view east, and up moves it north. At full tilt, the view crosses most of
-        // its own width in a second, at any zoom.
+        // Pushing the right stick up zooms in around the crosshair, and down zooms out.
         const MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
-        const float x = stickResponse(input->getControllerAxisValue(SDL_CONTROLLER_AXIS_RIGHTX));
-        const float y = stickResponse(input->getControllerAxisValue(SDL_CONTROLLER_AXIS_RIGHTY));
+        const float zoom = stickResponse(input->getControllerAxisValue(SDL_CONTROLLER_AXIS_RIGHTY));
+        if (zoom != 0.f)
+            zoomMap(std::pow(sStickZoomPerSecond, -zoom * dt),
+                MyGUI::IntPoint(mGlobalMap->getWidth() / 2, mGlobalMap->getHeight() / 2));
+
+        // Pushing the left stick right moves the view east, and up moves it north. At full tilt, the view crosses most
+        // of its own width in a second, at any zoom.
+        const float x = stickResponse(input->getControllerAxisValue(SDL_CONTROLLER_AXIS_LEFTX));
+        const float y = stickResponse(input->getControllerAxisValue(SDL_CONTROLLER_AXIS_LEFTY));
         if (x == 0.f && y == 0.f)
         {
             mGlobalMapPan = osg::Vec2f();
@@ -2222,31 +2216,22 @@ namespace MWGui
                 centerMap3D();
                 MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
             }
-            else if (arg.button == SDL_CONTROLLER_BUTTON_DPAD_UP || arg.button == SDL_CONTROLLER_BUTTON_DPAD_DOWN)
-            {
-                constexpr float step = 1.25f;
-                zoomMap3D(arg.button == SDL_CONTROLLER_BUTTON_DPAD_UP ? step : 1.f / step);
-                MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
-            }
         }
         else if (arg.button == SDL_CONTROLLER_BUTTON_Y)
         {
             centerView();
             MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
         }
-        else if (arg.button == SDL_CONTROLLER_BUTTON_DPAD_UP || arg.button == SDL_CONTROLLER_BUTTON_DPAD_DOWN)
-            zoomWithController(arg.button == SDL_CONTROLLER_BUTTON_DPAD_UP);
 
         return true;
     }
 
     bool MapWindow::onControllerThumbstickEvent(const SDL_ControllerAxisEvent& arg)
     {
-        // On the local map, the right stick pans the 3D view, which onFrame does by reading the stick's position. The
-        // left stick does nothing there, rather than move the mouse pointer.
-        if (arg.axis == SDL_CONTROLLER_AXIS_LEFTX || arg.axis == SDL_CONTROLLER_AXIS_LEFTY)
-            return !Settings::map().mGlobal;
-        return arg.axis == SDL_CONTROLLER_AXIS_RIGHTX || arg.axis == SDL_CONTROLLER_AXIS_RIGHTY;
+        // On both maps, the left stick pans and the right stick zooms, which onFrame does by reading the sticks'
+        // positions, rather than move the mouse pointer.
+        return arg.axis == SDL_CONTROLLER_AXIS_LEFTX || arg.axis == SDL_CONTROLLER_AXIS_LEFTY
+            || arg.axis == SDL_CONTROLLER_AXIS_RIGHTX || arg.axis == SDL_CONTROLLER_AXIS_RIGHTY;
     }
 
     void MapWindow::setActiveControllerWindow(bool active)
@@ -2325,7 +2310,7 @@ namespace MWGui
             mMap3DImage
                 = mLocalMap->getParent()->createWidget<MyGUI::ImageBox>("ImageBox", coord, MyGUI::Align::Stretch);
             // The mouse drags the view to pan it, and a click places a pin or removes one. The wheel zooms, as the
-            // d-pad does.
+            // right stick does.
             mMap3DImage->setNeedMouseFocus(true);
             mMap3DImage->eventMouseButtonPressed += MyGUI::newDelegate(this, &MapWindow::onMap3DMousePressed);
             mMap3DImage->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMap3DMouseDrag);
@@ -2351,6 +2336,11 @@ namespace MWGui
             mMap3DLabelText = ControllerUi::addText(mMap3DLabel, 0, 0, 0, 0, {}, getMap3DMarkerSize(17),
                 MyGUI::Colour::parse("#dfc99f"), MyGUI::Align::Center);
             mMap3DLabelText->setAlign(MyGUI::Align::Stretch);
+            // The wheel zooms around the pointer. Without this, it would work as the d-pad.
+            ControllerUi::addWheelOverlay(mMap3DImage, [this](int steps) {
+                constexpr float step = 1.25f;
+                zoomAtPoint(steps > 0 ? step : 1.f / step, MyGUI::InputManager::getInstance().getMousePosition());
+            });
         }
         mMap3DImage->setCoord(coord);
         mMap3DImage->setRenderItemTexture(mMap3DTexture.get());
@@ -2786,11 +2776,16 @@ namespace MWGui
         MWBase::World* world = MWBase::Environment::get().getWorld();
         const MWWorld::Ptr player = world->getPlayerPtr();
 
-        // The right stick moves the point the camera looks at, faster when the camera is farther away. Pushing the
-        // stick up moves north, which is the top of the view.
+        // Pushing the right stick up zooms in on the crosshair, and down zooms out.
         const MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
-        const float x = stickResponse(input->getControllerAxisValue(SDL_CONTROLLER_AXIS_RIGHTX));
-        const float y = stickResponse(input->getControllerAxisValue(SDL_CONTROLLER_AXIS_RIGHTY));
+        const float zoom = stickResponse(input->getControllerAxisValue(SDL_CONTROLLER_AXIS_RIGHTY));
+        if (zoom != 0.f)
+            zoomMap3D(std::pow(sStickZoomPerSecond, zoom * -dt));
+
+        // The left stick moves the point the camera looks at, faster when the camera is farther away. Pushing the
+        // stick up moves north, which is the top of the view.
+        const float x = stickResponse(input->getControllerAxisValue(SDL_CONTROLLER_AXIS_LEFTX));
+        const float y = stickResponse(input->getControllerAxisValue(SDL_CONTROLLER_AXIS_LEFTY));
         mMap3DFocus.x() += x * mMap3DDistance * dt;
         mMap3DFocus.y() -= y * mMap3DDistance * dt;
         if (x != 0.f || y != 0.f)

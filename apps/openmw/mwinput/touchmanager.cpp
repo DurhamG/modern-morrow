@@ -527,7 +527,7 @@ namespace MWInput
         {
             const MyGUI::FloatPoint middle((pinch[0]->mPosition.left + pinch[1]->mPosition.left) / 2,
                 (pinch[0]->mPosition.top + pinch[1]->mPosition.top) / 2);
-            map->zoomByPinch(now / mPinchZoomedAt, toGui(middle));
+            map->zoomAtPoint(now / mPinchZoomedAt, toGui(middle));
         }
         mPinchZoomedAt = now;
     }

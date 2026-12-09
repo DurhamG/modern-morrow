@@ -1,4 +1,4 @@
-# The map screen in controller menus mode: the local map, panned with the right stick, then the World tab.
+# The map screen in controller menus mode: the local map, panned with the left stick, then the World tab.
 # It ends by switching to the inventory, then closing the menus from the map, to check the map's tabs go away. The
 # World tab keeps its zoom through both.
 launch --start "Balmora, Caius Cosades' House" --set "GUI.controller menus=true" --set "GUI.controller tooltips=true"
@@ -9,7 +9,7 @@ wait frames=10
 wait-mode Interface
 shot map-local
 expect-mode Interface
-pad axis=righty value=1 hold=30
+pad axis=lefty value=1 hold=30
 wait frames=35
 wait-mode Interface
 shot map-local-panned
@@ -23,10 +23,9 @@ expect-mode Interface
 expect-size GlobalMapImage max-width=800
 # The player's arrow grows with the screen, rather than staying 32 pixels.
 expect-size CompassGlobal min-width=40
-# It keeps the player's zoom when the map shows again, after another menu and after the menus close.
-pad button=dpup
-wait frames=5
-pad button=dpup
+# The right stick zooms. The map keeps the player's zoom when it shows again, after another menu and after the
+# menus close.
+pad axis=righty value=-1 hold=24
 wait frames=5
 expect-size GlobalMapImage min-width=1100
 pad axis=righttrigger value=1 hold=5
@@ -58,11 +57,7 @@ wait frames=10
 wait-mode Interface
 pad button=rightshoulder
 wait frames=10
-pad button=dpup
-wait frames=5
-pad button=dpup
-wait frames=5
-pad button=dpup
+pad axis=righty value=-1 hold=37
 wait frames=5
 pad button=y
 wait frames=10

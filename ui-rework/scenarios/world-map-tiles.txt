@@ -1,6 +1,6 @@
 # The World tab's sharp pictures of explored cells. Walking through twelve cells around Balmora keeps a picture of
-# each one. Zoomed in even one step, the World tab shows them over the blurry overlay, with soft edges where the cells
-# beside them haven't been explored. The right stick pans the map, and a long push east leaves the explored cells
+# each one. Zoomed in even a little, the World tab shows them over the blurry overlay, with soft edges where the cells
+# beside them haven't been explored. The left stick pans the map, and a long push east leaves the explored cells
 # behind. Zoomed all the way out, only the overlay shows.
 launch --start "Balmora" --set "GUI.controller menus=true"
 console command=tgm
@@ -38,98 +38,23 @@ wait frames=10
 pad button=rightshoulder
 wait frames=20
 expect-no-name GlobalMapTile
-pad button=dpup
+pad axis=righty value=-1 hold=12
 wait frames=5
 wait frames=30
 expect-name GlobalMapTile
-pad button=dpup
-wait frames=5
-pad button=dpup
-wait frames=5
-pad button=dpup
-wait frames=5
-pad button=dpup
-wait frames=5
-pad button=dpup
-wait frames=5
-pad button=dpup
-wait frames=5
-pad button=dpup
-wait frames=5
-pad button=dpup
-wait frames=5
-pad button=dpup
-wait frames=5
+pad axis=righty value=-1 hold=110
 pad button=y
 wait frames=60
 expect-name GlobalMapTile
 shot zoomed-in
-pad axis=rightx value=1 hold=600
+pad axis=leftx value=1 hold=600
 wait frames=610
 expect-no-name GlobalMapTile
 shot panned-east
 pad button=y
 wait frames=60
 expect-name GlobalMapTile
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
-wait frames=3
-pad button=dpdown
+pad axis=righty value=1 hold=300
 wait frames=3
 wait frames=30
 expect-no-name GlobalMapTile
