@@ -1,0 +1,23 @@
+# A mod with a menu of its own, such as a hotkeys mod, asks for the Interface mode with none of its windows, to show
+# the mouse pointer. The controller menus stay closed, so the mod's menu isn't hidden behind them, and the mouse clicks
+# in it. B ends the mode, as it does without the controller menus. The mod in ui-rework/scenarios/mods/mod-menu opens
+# its menu when K is pressed.
+launch --start "Seyda Neen" --set "GUI.controller menus=true" --mod ui-rework/scenarios/mods/mod-menu
+wait frames=30
+key key=K
+wait-mode Interface
+shot mod-menu
+expect-text "Mod menu clicked 0 times"
+expect-no-text Encumbrance
+expect-no-text Journal
+click-text "Mod menu clicked 0 times"
+wait frames=5
+expect-text "Mod menu clicked 1 times"
+pad button=b
+wait-no-mode
+expect-no-text "Mod menu clicked"
+# The controller menus still open as usual afterwards, with all their tabs.
+pad button=b
+wait-mode Interface
+expect-text Encumbrance
+expect-order Map Inventory Magic Stats Journal

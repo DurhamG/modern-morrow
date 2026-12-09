@@ -649,5 +649,13 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   ports: the harness picks a free port for each game, and when another game took it first, the new game showed an error
   box while the harness drove the other game. A ping now replies with the game's process id, and the harness launches
   the game again on another port when the wrong game answers.
+- Fixed mods with menus of their own being hidden behind the controller menus, from GitHub issue #11 about Zerkish
+  Hotkeys. Such a mod asks for the Interface mode with none of its windows, which shows the mouse pointer over its
+  menu. The controller menus' screens stand in for those windows, but they ignored the mod hiding the windows, so the
+  inventory opened on top of the mod's menu. Closing it with B ended the mode, and with it the pointer, so the mouse
+  went back to turning the camera. Each screen now hides when a Lua script hides its window, and the journal tab hides
+  when no other tab shows. The rule is `MWGui::shownMenuTabs`, with Google Tests. The new `mod-menu` scenario loads a
+  small test mod with `omw.py launch --mod`, opens its menu, and clicks in it. A gamepad alone still can't use such a
+  menu, because the controller menus mode turns off upstream's stick-driven pointer.
 - Games that the harness launches no longer move the system's mouse pointer. The game moved it whenever a menu opened,
   and while a stick drove the menu pointer, which took the pointer away from someone working at the same computer.

@@ -113,6 +113,7 @@
 #include "loadingscreen.hpp"
 #include "magicscreen.hpp"
 #include "mainmenu.hpp"
+#include "menutabs.hpp"
 #include "merchantrepair.hpp"
 #include "postprocessorhud.hpp"
 #include "questmarkers.hpp"
@@ -779,16 +780,28 @@ namespace MWGui
             int eff = mShown & mAllowed & ~mForceHidden;
             mMap->setVisible(eff & GW_Map);
             mInventoryWindow->setVisible(mInventoryScreen == nullptr && (eff & GW_Inventory));
-            if (mInventoryScreen != nullptr)
-                mInventoryScreen->setVisible(eff & GW_Inventory);
             mSpellWindow->setVisible(mMagicScreen == nullptr && (eff & GW_Magic));
-            if (mMagicScreen != nullptr)
-                mMagicScreen->setVisible(eff & GW_Magic);
             mStatsWindow->setVisible(mStatsScreen == nullptr && (eff & GW_Stats));
+
+            // The controller menus' screens stand in for the windows, so a window that Lua hides hides its screen.
+            int hiddenByLua = GW_None;
+            if (mInventoryWindow->isDisabledByLua())
+                hiddenByLua |= GW_Inventory;
+            if (mSpellWindow->isDisabledByLua())
+                hiddenByLua |= GW_Magic;
+            if (mStatsWindow->isDisabledByLua())
+                hiddenByLua |= GW_Stats;
+            if (mMap->isDisabledByLua())
+                hiddenByLua |= GW_Map;
+            const MenuTabs tabs = shownMenuTabs(eff, hiddenByLua, getJournalAllowed());
+            if (mInventoryScreen != nullptr)
+                mInventoryScreen->setVisible(tabs.mInventory);
+            if (mMagicScreen != nullptr)
+                mMagicScreen->setVisible(tabs.mMagic);
             if (mStatsScreen != nullptr)
-                mStatsScreen->setVisible(eff & GW_Stats);
+                mStatsScreen->setVisible(tabs.mStats);
             if (mJournalScreen != nullptr)
-                mJournalScreen->setVisible(getJournalAllowed());
+                mJournalScreen->setVisible(tabs.mJournal);
         }
 
         updateControllerButtonsOverlay();
