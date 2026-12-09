@@ -47,3 +47,35 @@ wait frames=10
 wait-mode Interface
 shot reopened
 expect-size GlobalMapImage min-width=1100
+# Outdoors in Balmora, the World tab has a crosshair in the middle of the map, as the Local tab does, and no mouse
+# pointer. Zoomed in, Y puts the player under it, and the crosshair names Balmora's marker. X places a pin there, and X again
+# removes it.
+relaunch --start "Balmora" --set "GUI.controller menus=true" --set "GUI.controller tooltips=true"
+pad button=b
+wait frames=10
+pad axis=lefttrigger value=1 hold=5
+wait frames=10
+wait-mode Interface
+pad button=rightshoulder
+wait frames=10
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+pad button=dpup
+wait frames=5
+pad button=y
+wait frames=10
+shot world-crosshair
+expect-name GlobalMapLabel
+expect-text "Balmora"
+expect-no-name GlobalMapPin
+pad button=x
+wait frames=10
+expect-name GlobalMapPin
+expect-text "Remove Pin"
+shot world-pin
+pad button=x
+wait frames=10
+expect-no-name GlobalMapPin
+expect-text "Place Pin"

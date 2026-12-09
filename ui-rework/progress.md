@@ -683,3 +683,7 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   window open on All while anything is left. On All it takes everything and closes the window, as before. The
   stealing warning moved below the tabs. The rules are in `mwgui/loottabs.hpp`, with Google Tests, and the new
   `controller-loot-tabs` scenario checks the tabs and Take all.
+- Gave the World map a crosshair in the middle, as the local map has, for GitHub issue #14. Before, the gamepad moved a
+  mouse pointer over the World map to read the markers' tooltips. Now the map moves under the crosshair, and the
+  crosshair names the quest marker, town or pin under it, with the label a tap shows. X places a pin there or removes
+  the one under it, on both maps. The `controller-map` scenario checks the label and the pin in Balmora.
