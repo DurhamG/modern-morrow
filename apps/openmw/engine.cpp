@@ -882,9 +882,12 @@ void OMW::Engine::prepareEngine()
         mScreenCaptureHandler->setFramesToCapture(1);
         mScreenCaptureHandler->captureNextFrame(*mViewer);
     };
-    mInputManager = std::make_unique<MWInput::InputManager>(mWindow,
-        std::make_unique<SDLUtil::InputWrapper>(mWindow, mViewer, mGrab), takeScreenshot, keybinderUser,
-        keybinderUserExists, userGameControllerdb, gameControllerdb, mCfgMgr.getUserDataPath() / "touch-tutorial.txt");
+    auto inputWrapper = std::make_unique<SDLUtil::InputWrapper>(mWindow, mViewer, mGrab);
+    // The automation harness sends its own mouse events, and the person at the computer keeps the real pointer.
+    inputWrapper->setPointerWarpAllowed(mAutomationPort == 0);
+    mInputManager = std::make_unique<MWInput::InputManager>(mWindow, std::move(inputWrapper), takeScreenshot,
+        keybinderUser, keybinderUserExists, userGameControllerdb, gameControllerdb,
+        mCfgMgr.getUserDataPath() / "touch-tutorial.txt");
     mEnvironment.setInputManager(*mInputManager);
 
     // Create sound system

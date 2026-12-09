@@ -649,3 +649,5 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   ports: the harness picks a free port for each game, and when another game took it first, the new game showed an error
   box while the harness drove the other game. A ping now replies with the game's process id, and the harness launches
   the game again on another port when the wrong game answers.
+- Games that the harness launches no longer move the system's mouse pointer. The game moved it whenever a menu opened,
+  and while a stick drove the menu pointer, which took the pointer away from someone working at the same computer.

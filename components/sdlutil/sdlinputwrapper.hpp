@@ -41,6 +41,9 @@ namespace SDLUtil
         void setGrabPointer(bool grab);
 
         void warpMouse(int x, int y);
+        /// Whether warpMouse moves the system's pointer. A game that the automation harness runs, beside someone
+        /// working at the same computer, leaves it alone. The game keeps its own pointer position either way.
+        void setPointerWarpAllowed(bool allowed) { mPointerWarpAllowed = allowed; }
 
         void updateMouseSettings();
 
@@ -65,6 +68,7 @@ namespace SDLUtil
         Uint16 mWarpX;
         Uint16 mWarpY;
         bool mWarpCompensate;
+        bool mPointerWarpAllowed = true;
         bool mWrapPointer;
 
         bool mAllowGrab;
