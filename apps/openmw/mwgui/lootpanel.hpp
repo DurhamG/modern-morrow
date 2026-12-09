@@ -49,14 +49,18 @@ namespace MWGui
         ControllerList mList;
 
         // Whether the panel shows the player's own items, to put into the container, under one of the inventory
-        // screen's tabs. The selection in the container's items is kept for when the player comes back.
+        // screen's tabs. The container's tab and the selection in its items are kept for when the player comes back.
         bool mYourItems = false;
         int mYourTab = 0;
+        int mContainerTab = 0;
         int mContainerFocus = 0;
         std::string mShownState;
         float mRefreshTimer = 0.f;
 
         void readItems();
+        std::vector<bool> containerTabsWithItems() const;
+        void selectTab(int tab);
+        void stepTab(int delta);
         std::string currentState() const;
         std::vector<Row> buildRows() const;
         int focusedItem() const;
@@ -70,6 +74,7 @@ namespace MWGui
         void take(bool equip);
         void takeAll();
         void onTakeAllConfirmed();
+        void takeTab();
         void putIn();
         void switchView();
         bool canPutIn() const;
