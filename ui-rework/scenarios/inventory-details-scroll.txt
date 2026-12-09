@@ -1,0 +1,41 @@
+# When an item's details don't fit the inventory's details panel, the panel scrolls. Wraithguard's eight effects don't
+# fit on the Steam Deck's screen. A Scroll hint shows for the right stick, which scrolls the panel, and a finger
+# dragged over the panel scrolls it too. The amulet's details fit, so it has no Scroll hint. The touch drag uses fixed
+# points on the screen, so the scenario runs only on the Deck.
+resolutions deck
+launch --start "Balmora, Caius Cosades' House" --set "Input.touch controls=true" --set "GUI.controller menus=true"
+console "command=player->additem \"amulet of mighty blows\" 1"
+console "command=player->additem wraithguard 1"
+wait-text "Touch controls"
+touch action=tap x=640 y=780
+wait frames=10
+pad button=b
+wait-mode Interface
+wait frames=30
+# The Amulet area, in the right column. A tap focuses it, and a second tap opens it with the amulet chosen.
+touch action=tap x=700 y=500
+wait frames=5
+touch action=tap x=700 y=500
+wait frames=5
+shot amulet
+expect-text "Enchantment: Cast When Used"
+expect-no-text Scroll
+# Wraithguard, in the Arms area of the left column.
+pad button=b
+wait frames=5
+touch action=tap x=250 y=500
+wait frames=5
+touch action=tap x=250 y=500
+wait frames=5
+shot wraithguard
+expect-text "Enchantment: Constant Effect"
+expect-text Scroll
+pad axis=righty value=1 hold=60
+wait frames=5
+shot wraithguard-stick
+pad axis=righty value=-1 hold=60
+wait frames=5
+shot wraithguard-top
+touch action=drag path=[[1000,600],[1000,550],[1000,500],[1000,450],[1000,400],[1000,350]] frames=2
+wait frames=5
+shot wraithguard-touch

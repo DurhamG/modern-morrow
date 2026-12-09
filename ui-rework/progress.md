@@ -659,3 +659,16 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   menu, because the controller menus mode turns off upstream's stick-driven pointer.
 - Games that the harness launches no longer move the system's mouse pointer. The game moved it whenever a menu opened,
   and while a stick drove the menu pointer, which took the pointer away from someone working at the same computer.
+- Wrote enchantments and potions out in full in the item details panel, from GitHub issue #12, where a player couldn't
+  tell what an enchantment does. Before, the panel listed only the effects' names. Now each effect shows its icon and
+  its full line, such as "Fortify Strength 5 to 20 pts for 30 secs on Self", in the same blue as the Magic screen. A
+  heading says when the enchantment casts, such as "Enchantment: Cast When Used", and items that are used or strike
+  show their charge. The Magic screen's effect list moved into the shared menu helpers so both screens draw it. A
+  purple colour for the effects was tried and dropped, as the blue fits the menus better.
+- Let the inventory's details panel scroll when an item's details don't fit, such as Wraithguard's eight effects on the
+  Steam Deck's screen. The right stick scrolls it, as it scrolls a note's page, and an R3 Scroll hint shows only when
+  there is more to see. The mouse wheel and a finger dragged over the panel scroll it too. The new
+  `inventory-details-scroll` scenario checks both the stick and a touch drag.
+- The harness's text checks now ignore widgets that lie entirely outside the game window. The controller menus keep
+  screens such as the Magic screen drawn below the window, so their texts used to match. This showed that the
+  `stats-quests` scenario had been checking the hidden Stats screen while the Map showed. It now checks the right one.
