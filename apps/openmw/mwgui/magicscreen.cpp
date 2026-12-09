@@ -10,9 +10,7 @@
 #include <components/esm3/loadrace.hpp>
 #include <components/esm3/loadskil.hpp>
 #include <components/esm3/loadspel.hpp>
-#include <components/misc/resourcehelpers.hpp>
 #include <components/misc/strings/format.hpp>
-#include <components/resource/resourcesystem.hpp>
 
 #include "../mwbase/environment.hpp"
 #include "../mwbase/inputmanager.hpp"
@@ -62,13 +60,6 @@ namespace MWGui
         const MWWorld::ESMStore& store()
         {
             return *MWBase::Environment::get().getESMStore();
-        }
-
-        std::string bigIcon(const ESM::MagicEffect& effect)
-        {
-            return std::string(Misc::ResourceHelpers::correctBigIconPath(
-                effect.mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS())
-                    .value());
         }
 
         std::vector<std::string> describeEffects(const ESM::EffectList* effects)
@@ -269,7 +260,7 @@ namespace MWGui
                     = entry.mType == Spell::Type_Power ? Castable::Kind::Power : Castable::Kind::Spell;
                 castable.mEffects = &spell->mEffects;
                 if (!spell->mEffects.mList.empty())
-                    castable.mIcon = bigIcon(
+                    castable.mIcon = effectIcon(
                         *esmStore.get<ESM::MagicEffect>().find(spell->mEffects.mList.front().mData.mEffectID));
                 castable.mSchool = MWMechanics::getSpellSchool(spell, actor);
                 castable.mCost = MWMechanics::calcSpellCost(*spell);
@@ -318,7 +309,7 @@ namespace MWGui
                 description.mIsConstant = true;
 
                 ActiveEffect active;
-                active.mIcon = bigIcon(*magicEffect);
+                active.mIcon = effectIcon(*magicEffect);
                 active.mText = localised(Widgets::describeSpellEffect(description));
                 active.mSource = source;
                 active.mTimeLeft = effect.mDuration == -1.f ? -1.f : effect.mTimeLeft;
@@ -834,22 +825,8 @@ namespace MWGui
         ry += 8;
         addText(mContent, x + 16, ry, w - 32, 24, "#{Interface:MagicEffects}", sFontSmall, sDimColour);
         ry += 26;
-        const std::vector<Widgets::SpellEffectParams> effects
-            = castable.mEffects != nullptr ? Widgets::MWEffectList::effectListFromESM(castable.mEffects)
-                                           : std::vector<Widgets::SpellEffectParams>();
-        for (const Widgets::SpellEffectParams& params : effects)
-        {
-            const std::vector<std::string> lines = wrapText(
-                mContent, localised(Widgets::describeSpellEffect(params)), w - 32 - 36, sFontNormal, 3);
-            const int effectH = static_cast<int>(lines.size()) * 24;
-            if (ry + effectH > hintsTop - 16)
-                break;
-            addImage(mContent, x + 16, ry, 26, bigIcon(*store().get<ESM::MagicEffect>().find(params.mEffectID)));
-            for (std::size_t line = 0; line < lines.size(); ++line)
-                addText(mContent, x + 16 + 36, ry + static_cast<int>(line) * 24, w - 32 - 36, 24,
-                    escaped(lines[line]), sFontNormal, sNewColour);
-            ry += std::max(effectH, 28) + 6;
-        }
+        if (castable.mEffects != nullptr)
+            drawEffectList(mContent, x + 16, ry, w - 32, hintsTop - 16, *castable.mEffects);
     }
 
     int MagicScreen::drawHints(int x, int y, int w, int h, int item)

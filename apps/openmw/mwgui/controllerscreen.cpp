@@ -18,6 +18,7 @@
 #include <MyGUI_LayerManager.h>
 #include <MyGUI_TextIterator.h>
 
+#include <components/esm3/loadmgef.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
@@ -26,11 +27,13 @@
 #include "../mwbase/inputmanager.hpp"
 #include "../mwbase/windowmanager.hpp"
 
+#include "../mwworld/esmstore.hpp"
 #include "../mwworld/ptr.hpp"
 
 #include "itemwidget.hpp"
 #include "textfit.hpp"
 #include "textpacking.hpp"
+#include "widgets.hpp"
 
 namespace MWGui
 {
@@ -433,6 +436,34 @@ namespace MWGui
                 "ImageBox", MyGUI::IntCoord(x + 2, y + 2, size - 4, size - 4), MyGUI::Align::Default);
             image->setImageTexture(Misc::ResourceHelpers::correctIconPath(VFS::Path::toNormalized(texture), vfs));
             image->setNeedMouseFocus(false);
+        }
+
+        std::string effectIcon(const ESM::MagicEffect& effect)
+        {
+            return std::string(Misc::ResourceHelpers::correctBigIconPath(
+                effect.mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS())
+                    .value());
+        }
+
+        int drawEffectList(MyGUI::Widget* parent, int x, int y, int w, int bottom, const ESM::EffectList& effects)
+        {
+            const MWWorld::Store<ESM::MagicEffect>& magicEffects
+                = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>();
+            int ry = y;
+            for (const Widgets::SpellEffectParams& params : Widgets::MWEffectList::effectListFromESM(&effects))
+            {
+                const std::vector<std::string> lines
+                    = wrapText(parent, localised(Widgets::describeSpellEffect(params)), w - 36, sFontNormal, 3);
+                const int effectH = static_cast<int>(lines.size()) * 24;
+                if (ry + effectH > bottom)
+                    break;
+                addImage(parent, x, ry, 26, effectIcon(*magicEffects.find(params.mEffectID)));
+                for (std::size_t line = 0; line < lines.size(); ++line)
+                    addText(parent, x + 36, ry + static_cast<int>(line) * 24, w - 36, 24, escaped(lines[line]),
+                        sFontNormal, sNewColour);
+                ry += std::max(effectH, 28) + 6;
+            }
+            return ry;
         }
 
         std::vector<std::string> wrapText(
