@@ -446,16 +446,19 @@ namespace MWGui
         static constexpr int sTabsBottom = 95;
         MyGUI::IntPoint mLastDragPos;
 
-        // In controller menus mode, a crosshair in the middle of the 3D view. X places a pin there, or removes the pin
-        // under it, and a hint above the others says which.
+        // In controller menus mode, a crosshair in the middle of the 3D view or the global map. X places a pin there,
+        // or removes the pin under it, and a hint above the others says which. The marker under it is named, as the
+        // mouse pointer names the one it is over.
         MyGUI::Widget* mCrosshair = nullptr;
+        /// The middle of the map the crosshair is over, as a widget's absolute point.
+        MyGUI::IntPoint crosshairCenter() const;
         MyGUI::Widget* mGuideMark = nullptr;
         // The hint that the d-pad zooms, on both maps.
         MyGUI::Widget* mGuideZoom = nullptr;
         MyGUI::TextBox* mGuideMarkText = nullptr;
         // Whether the pin hint says X removes a pin, rather than places one.
         bool mGuideMarkRemoves = false;
-        // The pin under the crosshair, one of mCustomMarkerWidgets, or nullptr.
+        // The pin under the crosshair, one of mMap3DPins or mGlobalMapPins, or nullptr.
         MyGUI::Widget* mPinAtCrosshair = nullptr;
 
         // In controller menus mode, the local map is a 3D view. The right stick pans it, the d-pad zooms it and Y
@@ -551,6 +554,27 @@ namespace MWGui
         void hideGlobalMapLabel();
         /// Places a pin, or removes the pin under it, at a widget's absolute point on the global map.
         void toggleGlobalMapPinAt(MyGUI::IntPoint point);
+        /// Places a pin without a note at a widget's absolute point on the global map.
+        void addGlobalMapPinAt(MyGUI::IntPoint point);
+        /// Removes a pin, asking first when it has a note.
+        void removePin(const ESM::CustomMarker& pin);
+        /// The quest marker nearest a widget's absolute point on the global map within reach of it, or else the town
+        /// or pin with a note nearest it. `name` gets what the label says about it.
+        const MyGUI::Widget* findGlobalMapMarker(MyGUI::IntPoint point, int reach, std::string& name) const;
+        /// Names the marker under the crosshair on the global map, unless a tap named another one and the map
+        /// hasn't moved since.
+        void updateGlobalMapCrosshairLabel();
+        // Where the global map was, and its zoom, when a tap last named a marker, or found none to name.
+        struct GlobalMapTap
+        {
+            MyGUI::IntPoint mOffset;
+            float mZoom = 1.f;
+        };
+        std::optional<GlobalMapTap> mGlobalMapTap;
+        // The marker the crosshair's label names, and where it was, so the label is only made again when either
+        // changes.
+        const MyGUI::Widget* mGlobalLabelled = nullptr;
+        MyGUI::IntCoord mGlobalLabelledCoord;
         // The quest markers were last drawn for this set of markers.
         unsigned int mQuestMarkerGeneration = 0;
 

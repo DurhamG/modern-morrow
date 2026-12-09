@@ -1097,25 +1097,31 @@ namespace MWGui
         return marker;
     }
 
+    MyGUI::IntPoint MapWindow::crosshairCenter() const
+    {
+        const MyGUI::Widget* map = Settings::map().mGlobal ? static_cast<MyGUI::Widget*>(mGlobalMap) : mMap3DImage;
+        return map->getAbsolutePosition() + MyGUI::IntPoint(map->getWidth() / 2, map->getHeight() / 2);
+    }
+
     void MapWindow::updateCrosshair()
     {
-        const bool active = mCrosshair != nullptr && mActiveCell != nullptr && mControllerGuide->getVisible()
-            && !Settings::map().mGlobal && mMap3DStarted;
+        const bool global = Settings::map().mGlobal;
+        const bool active = mCrosshair != nullptr && mControllerGuide->getVisible()
+            && (global ? mGlobalMap->getVisible() : mActiveCell != nullptr && mMap3DStarted);
         mGuideMark->setVisible(active);
         mGuideZoom->setVisible(mControllerGuide->getVisible());
         if (mCrosshair != nullptr)
         {
-            // The sticks work the 3D view here, rather than the mouse pointer.
-            mDisableGamepadCursor = !Settings::map().mGlobal;
-            // The crosshair stays in the middle of the 3D view, and the right stick pans the view under it.
+            // The sticks work the maps here, rather than the mouse pointer.
+            mDisableGamepadCursor = true;
+            // The crosshair stays in the middle of the map, and the stick pans the map under it.
             mCrosshair->setVisible(active);
         }
 
         MyGUI::Widget* pin = nullptr;
         if (active)
         {
-            const MyGUI::IntPoint center = mMap3DImage->getAbsolutePosition()
-                + MyGUI::IntPoint(mMap3DImage->getWidth() / 2, mMap3DImage->getHeight() / 2);
+            const MyGUI::IntPoint center = crosshairCenter();
             const MyGUI::IntPoint inWindow = center - mCrosshair->getParent()->getAbsolutePosition();
             mCrosshair->setPosition(
                 inWindow.left - mCrosshair->getWidth() / 2, inWindow.top - mCrosshair->getHeight() / 2);
@@ -1123,11 +1129,9 @@ namespace MWGui
             // The nearest pin within the crosshair's reach.
             const int reach = mCrosshair->getWidth() / 2;
             int nearest = reach * reach + 1;
-            for (const Map3DMarker& marker : mMap3DPins)
-            {
-                MyGUI::Widget* widget = marker.mWidget;
+            const auto consider = [&](MyGUI::Widget* widget) {
                 if (!widget->getVisible())
-                    continue;
+                    return;
                 const MyGUI::IntCoord coord = widget->getAbsoluteCoord();
                 const int dx = coord.left + coord.width / 2 - center.left;
                 const int dy = coord.top + coord.height / 2 - center.top;
@@ -1136,15 +1140,31 @@ namespace MWGui
                     nearest = dx * dx + dy * dy;
                     pin = widget;
                 }
+            };
+            if (global)
+            {
+                for (const GlobalMapPin& marker : mGlobalMapPins)
+                    if (marker.mPin.has_value())
+                        consider(marker.mWidget);
+            }
+            else
+            {
+                for (const Map3DMarker& marker : mMap3DPins)
+                    consider(marker.mWidget);
             }
         }
         if (pin != mPinAtCrosshair)
         {
-            // The pin under the crosshair shows at full brightness, as one under the mouse does.
-            if (mPinAtCrosshair != nullptr)
-                mPinAtCrosshair->castType<MarkerWidget>()->setNormalColour(MyGUI::Colour(0.6f, 0.6f, 0.6f));
-            if (pin != nullptr)
-                pin->castType<MarkerWidget>()->setNormalColour(MyGUI::Colour::White);
+            // A pin in the 3D view under the crosshair shows at full brightness, as one under the mouse does. The
+            // global map's pins are plain images.
+            const auto brighten = [](MyGUI::Widget* widget, const MyGUI::Colour& colour) {
+                if (widget == nullptr)
+                    return;
+                if (MarkerWidget* marker = widget->castType<MarkerWidget>(false))
+                    marker->setNormalColour(colour);
+            };
+            brighten(mPinAtCrosshair, MyGUI::Colour(0.6f, 0.6f, 0.6f));
+            brighten(pin, MyGUI::Colour::White);
             mPinAtCrosshair = pin;
         }
 
@@ -1163,13 +1183,26 @@ namespace MWGui
         if (mCrosshair == nullptr || !mGuideMark->getVisible())
             return;
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+        if (Settings::map().mGlobal)
+        {
+            hideGlobalMapLabel();
+            for (const GlobalMapPin& pin : mGlobalMapPins)
+                if (pin.mWidget == mPinAtCrosshair && pin.mPin.has_value())
+                    return removePin(*pin.mPin);
+            addGlobalMapPinAt(crosshairCenter());
+            return;
+        }
         if (mPinAtCrosshair == nullptr)
         {
             mCustomMarkers.addMarker(getMap3DPinAt(mMap3DFocus.x(), mMap3DFocus.y()));
             return;
         }
+        removePin(*mPinAtCrosshair->getUserData<ESM::CustomMarker>());
+    }
 
-        mEditingMarker = *mPinAtCrosshair->getUserData<ESM::CustomMarker>();
+    void MapWindow::removePin(const ESM::CustomMarker& pin)
+    {
+        mEditingMarker = pin;
         // A pin with a note, which only a mouse can write, asks before it goes.
         if (!mEditingMarker.mNote.empty())
             onNoteEditDelete();
@@ -1181,7 +1214,11 @@ namespace MWGui
     {
         hideGlobalMapLabel();
         for (const GlobalMapPin& pin : mGlobalMapPins)
+        {
+            if (pin.mWidget == mPinAtCrosshair)
+                mPinAtCrosshair = nullptr;
             MyGUI::Gui::getInstance().destroyWidget(pin.mWidget);
+        }
         mGlobalMapPins.clear();
 
         for (const auto& [cell, marker] : mCustomMarkers)
@@ -1360,11 +1397,21 @@ namespace MWGui
         if (!Settings::map().mGlobal || !mGlobalMap->getVisible() || !mGlobalMap->getAbsoluteCoord().inside(point))
             return false;
 
-        // The quest marker nearest the tap within reach, or else the town or pin with a note nearest it.
-        const int reach = getMap3DMarkerSize(sGlobalMapTapReach);
+        std::string name;
+        const MyGUI::Widget* found = findGlobalMapMarker(point, getMap3DMarkerSize(sGlobalMapTapReach), name);
+        mGlobalMapTap = GlobalMapTap{ mGlobalMap->getViewOffset(), mGlobalMapZoom };
+        mGlobalLabelled = nullptr;
+        if (found == nullptr)
+            hideGlobalMapLabel();
+        else
+            showGlobalMapLabel(found->getCoord(), name);
+        return true;
+    }
+
+    const MyGUI::Widget* MapWindow::findGlobalMapMarker(MyGUI::IntPoint point, int reach, std::string& name) const
+    {
         int nearest = reach * reach + 1;
         const MyGUI::Widget* found = nullptr;
-        std::string name;
         const auto consider = [&](const MyGUI::Widget* widget, std::string_view text) {
             if (text.empty() || !widget->getVisible())
                 return;
@@ -1391,11 +1438,30 @@ namespace MWGui
                 if (pin.mPin.has_value())
                     consider(pin.mWidget, pin.mPin->mNote);
         }
+        return found;
+    }
+
+    void MapWindow::updateGlobalMapCrosshairLabel()
+    {
+        if (mGlobalMapTap.has_value()
+            && (mGlobalMapTap->mOffset != mGlobalMap->getViewOffset() || mGlobalMapTap->mZoom != mGlobalMapZoom))
+            mGlobalMapTap.reset();
+        if (mGlobalMapTap.has_value() || mCrosshair == nullptr || !mCrosshair->getVisible())
+            return;
+        std::string name;
+        const MyGUI::Widget* found = findGlobalMapMarker(crosshairCenter(), mCrosshair->getWidth() / 2, name);
         if (found == nullptr)
-            hideGlobalMapLabel();
-        else
-            showGlobalMapLabel(found->getCoord(), name);
-        return true;
+        {
+            if (mGlobalLabelled != nullptr)
+                hideGlobalMapLabel();
+            mGlobalLabelled = nullptr;
+            return;
+        }
+        if (found == mGlobalLabelled && found->getCoord() == mGlobalLabelledCoord)
+            return;
+        mGlobalLabelled = found;
+        mGlobalLabelledCoord = found->getCoord();
+        showGlobalMapLabel(found->getCoord(), name);
     }
 
     bool MapWindow::touchHeld(MyGUI::IntPoint point)
@@ -1453,6 +1519,7 @@ namespace MWGui
     {
         if (mGlobalLabel != nullptr)
             mGlobalLabel->setVisible(false);
+        mGlobalLabelled = nullptr;
     }
 
     void MapWindow::toggleGlobalMapPinAt(MyGUI::IntPoint point)
@@ -1471,14 +1538,14 @@ namespace MWGui
             const int dy = coord.top + coord.height / 2 - point.top;
             if (dx * dx + dy * dy > reach * reach)
                 continue;
-            mEditingMarker = *pin.mPin;
-            if (!mEditingMarker.mNote.empty())
-                onNoteEditDelete();
-            else
-                mCustomMarkers.deleteMarker(mEditingMarker);
+            removePin(*pin.mPin);
             return;
         }
+        addGlobalMapPinAt(point);
+    }
 
+    void MapWindow::addGlobalMapPinAt(MyGUI::IntPoint point)
+    {
         // The map's image is the world map's picture scaled by the zoom.
         const MyGUI::IntPoint inImage = point - mGlobalMapImage->getAbsolutePosition();
         if (inImage.left < 0 || inImage.top < 0 || inImage.left >= mGlobalMapImage->getWidth()
@@ -1694,6 +1761,8 @@ namespace MWGui
                 updateMap3D(dt);
         }
         updateCrosshair();
+        if (Settings::map().mGlobal)
+            updateGlobalMapCrosshairLabel();
         if (Settings::gui().mControllerMenus && Settings::map().mGlobal
             && MWBase::Environment::get().getWindowManager()->getActiveControllerWindow() == this)
             panGlobalMapWithStick(dt);
@@ -2144,11 +2213,11 @@ namespace MWGui
             if (Settings::gui().mQuestMarkers)
                 toggleAllQuests();
         }
+        else if (arg.button == SDL_CONTROLLER_BUTTON_X)
+            togglePinAtCrosshair();
         else if (mMap3DStarted)
         {
-            if (arg.button == SDL_CONTROLLER_BUTTON_X)
-                togglePinAtCrosshair();
-            else if (arg.button == SDL_CONTROLLER_BUTTON_Y)
+            if (arg.button == SDL_CONTROLLER_BUTTON_Y)
             {
                 centerMap3D();
                 MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
@@ -2926,7 +2995,7 @@ namespace MWGui
                 scaled(400), rowHeight);
             row->castType<Gui::HBox>()->notifyChildrenSizeChanged();
         };
-        // The quests hint shows on both tabs, so it goes below the pin hint, which shows only on the Local tab.
+        // The quests hint shows whenever quest markers are on, so it goes below the pin hint.
         layoutRow(mGuideZoom, "GuideZoomImage", "GuideZoomText", 1);
         layoutRow(mGuideQuests, "GuideQuestsImage", "GuideQuestsText", 2);
         mGuideQuests->setSize(mGuideQuestsText->getRight(), mGuideQuests->getHeight());

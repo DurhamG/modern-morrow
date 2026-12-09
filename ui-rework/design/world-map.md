@@ -31,6 +31,11 @@ Each explored cell now also keeps its local map picture at full size, 256 by 256
 - **Panning.** With controller menus, the right stick pans the World tab, as it does the local map. At full tilt, the
   view crosses most of its width in a second, at any zoom. Before, only a mouse or a finger could move it, so a
   gamepad could only see the area around the player.
+- **The crosshair.** With controller menus, the World tab has a crosshair in the middle of the map, as the Local tab
+  does, and no mouse pointer for the gamepad. The map pans under the crosshair, which names the marker under it with
+  the label a tap shows: a quest marker first, or else a town or a pin with a note. X places a pin there, or removes the
+  pin under it, with a hint that says which. A tap's label stays until the map moves, and then the crosshair names
+  what is under it again. Before, the left stick moved a mouse pointer over the map to read the markers' tooltips.
 
 ## Soft edges
 
