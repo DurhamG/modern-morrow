@@ -536,6 +536,24 @@ def start_arguments(args):
     return []
 
 
+def mod_arguments(folders):
+    """The openmw arguments that load each mod folder: the folder as a data folder, and each content file in it, such
+    as an .omwscripts file. A folder that isn't absolute is relative to the repository."""
+    arguments = []
+    for folder in folders:
+        folder = Path(folder)
+        if not folder.is_absolute():
+            folder = REPO_ROOT / folder
+        content = sorted(path.name for path in folder.iterdir()
+                         if path.suffix.lower() in (".omwscripts", ".omwaddon", ".esp", ".esm"))
+        if not content:
+            raise HarnessError(f"The mod folder {folder} has no content files.")
+        arguments += ["--data", str(folder)]
+        for name in content:
+            arguments += ["--content", name]
+    return arguments
+
+
 def start_game(profile, binary, build_dir, command, args):
     """Starts the game with this command line, directly or through Steam, records it in the profile's run file, and
     returns its process id."""
@@ -613,6 +631,7 @@ def cmd_launch(args):
     if not args.sound:
         command.append("--no-sound")
     command += start_arguments(args)
+    command += mod_arguments(args.mod or [])
     command += args.extra
 
     # A port that free_port finds can be taken by another game before this one opens it, as when scenarios run side
@@ -1645,6 +1664,8 @@ def build_parser():
     start.add_argument("--new-game", action="store_true", help="start a new game with character creation")
     start.add_argument("--skip-chargen", action="store_true", help="start a new game without character creation")
     start.add_argument("--start", metavar="CELL", help="start a new game in this cell, without character creation")
+    p.add_argument("--mod", action="append", metavar="FOLDER",
+                   help="load the mod in this folder, relative to the repository, with its content files; repeatable")
     p.add_argument("--sound", action="store_true", help="leave sound on")
     p.add_argument("--movies", action="store_true", help="play the startup and new-game movies")
     p.add_argument("--steam", action="store_true",
