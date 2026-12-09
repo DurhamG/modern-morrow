@@ -1,6 +1,7 @@
 #ifndef MGUI_CONTAINER_H
 #define MGUI_CONTAINER_H
 
+#include <functional>
 #include <memory>
 
 #include "itemmodel.hpp"
@@ -78,6 +79,8 @@ namespace MWGui
         void dropItem();
         void onCloseButtonClicked(MyGUI::Widget* sender);
         void onTakeAllButtonClicked(MyGUI::Widget* sender);
+        /// Moves the items that `wanted` picks into the player's inventory, and leaves the window open.
+        void takeItems(const std::function<bool(const ItemStack&)>& wanted);
         void onDisposeCorpseButtonClicked(MyGUI::Widget* sender);
 
         void onReferenceUnavailable() override;

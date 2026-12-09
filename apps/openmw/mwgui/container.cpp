@@ -258,7 +258,14 @@ namespace MWGui
 
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mCloseButton);
 
-        // transfer everything into the player's inventory
+        takeItems([](const ItemStack&) { return true; });
+
+        MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_Container);
+    }
+
+    void ContainerWindow::takeItems(const std::function<bool(const ItemStack&)>& wanted)
+    {
+        // transfer the wanted items into the player's inventory
         ItemModel* playerModel = MWBase::Environment::get().getWindowManager()->getInventoryWindow()->getModel();
         assert(mModel);
         mModel->update();
@@ -270,7 +277,7 @@ namespace MWGui
             for (size_t i = 0; i < mModel->getItemCount(); ++i)
             {
                 const ItemStack& item = mModel->getItem(static_cast<ItemModel::ModelIndex>(i));
-                if (invStore.isEquipped(item.mBase) == false)
+                if (!wanted(item) || invStore.isEquipped(item.mBase) == false)
                     continue;
 
                 invStore.unequipItem(item.mBase);
@@ -279,25 +286,26 @@ namespace MWGui
 
         mModel->update();
 
+        bool first = true;
         for (size_t i = 0; i < mModel->getItemCount(); ++i)
         {
-            if (i == 0)
+            const ItemStack item = mModel->getItem(static_cast<ItemModel::ModelIndex>(i));
+            if (!wanted(item))
+                continue;
+
+            if (first)
             {
                 // play the sound of the first object
-                MWWorld::Ptr item = mModel->getItem(static_cast<ItemModel::ModelIndex>(i)).mBase;
-                const ESM::RefId& sound = item.getClass().getUpSoundId(item);
+                const ESM::RefId& sound = item.mBase.getClass().getUpSoundId(item.mBase);
                 MWBase::Environment::get().getWindowManager()->playSound(sound);
+                first = false;
             }
-
-            const ItemStack item = mModel->getItem(static_cast<ItemModel::ModelIndex>(i));
 
             if (!mModel->onTakeItem(item.mBase, static_cast<int>(item.mCount)))
                 break;
 
             mModel->moveItem(item, item.mCount, playerModel);
         }
-
-        MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_Container);
     }
 
     void ContainerWindow::onDisposeCorpseButtonClicked(MyGUI::Widget* /*sender*/)
