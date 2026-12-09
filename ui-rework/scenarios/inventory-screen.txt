@@ -22,6 +22,7 @@ console "command=player->additem common_amulet_01 1"
 console "command=player->additem p_restore_health_s 3"
 console "command=player->additem p_restore_magicka_s 2"
 console "command=player->additem ingred_bread_01 4"
+console "command=player->additem ingred_kwama_cuttle_01 1"
 console "command=player->additem pick_apprentice_01 2"
 console "command=player->additem probe_apprentice_01 1"
 console "command=player->additem misc_soulgem_petty 1"
@@ -81,6 +82,10 @@ wait frames=5
 wait-mode Interface
 shot consumables
 expect-mode Interface
+# Potions are grouped by their main effect. The ingredients come last, in a group of their own, even Kwama Cuttle,
+# whose first effect, Resist Poison, would sort before the potions' Restore effects.
+expect-order "Restore Health" "Restore Magicka" "Ingredients" "Bread"
+expect-order "Ingredients" "Kwama Cuttle"
 pad button=rightshoulder
 wait frames=5
 wait-mode Interface

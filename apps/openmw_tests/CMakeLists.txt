@@ -24,6 +24,7 @@ file(GLOB UNITTEST_SRC_FILES
 
     mwgui/testbarterquantity.cpp
     mwgui/testbreathmeter.cpp
+    mwgui/testconsumablegroups.cpp
     mwgui/testjournallinks.cpp
     mwgui/testlayouts.cpp
     mwgui/testlistscroll.cpp

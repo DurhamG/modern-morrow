@@ -672,3 +672,7 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
 - The harness's text checks now ignore widgets that lie entirely outside the game window. The controller menus keep
   screens such as the Magic screen drawn below the window, so their texts used to match. This showed that the
   `stats-quests` scenario had been checking the hidden Stats screen while the Map showed. It now checks the right one.
+- Answered GitHub issue #13, which asked for a tab for ingredients and for category tabs in containers. A separate
+  Ingredients tab would crowd the inventory's tab row, so ingredients instead have their own section at the bottom of
+  the Consumables tab, after the potions and scrolls, which stay grouped by their main effect. The rule is
+  `MWGui::consumableGroupBefore`, with Google Tests, and `inventory-screen` checks the order.

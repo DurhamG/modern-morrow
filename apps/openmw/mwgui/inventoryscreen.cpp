@@ -38,6 +38,7 @@
 #include "../mwworld/inventorystore.hpp"
 #include "../mwworld/player.hpp"
 
+#include "consumablegroups.hpp"
 #include "controllerscreen.hpp"
 #include "countdialog.hpp"
 #include "formatting.hpp"
@@ -704,25 +705,33 @@ namespace MWGui
 
         if (mTab == Tab::Consumables)
         {
-            // Consumables are grouped by their main effect, so all the Restore Health potions sit together.
-            std::vector<std::pair<std::string, int>> grouped;
+            std::vector<std::pair<ConsumableGroup, int>> grouped;
             for (int item : items)
             {
-                const std::vector<std::string> effects = itemEffects(mItems[item].mBase);
-                std::string group = effects.empty() ? std::string() : effects.front();
-                if (group == "?")
-                    group = "#{Interface:InventoryUnknownEffect}";
+                const MWWorld::Ptr& ptr = mItems[item].mBase;
+                ConsumableGroup group;
+                group.mIngredients = ptr.getType() == ESM::Ingredient::sRecordId;
+                if (!group.mIngredients)
+                {
+                    const std::vector<std::string> effects = itemEffects(ptr);
+                    group.mEffect = effects.empty() ? std::string() : effects.front();
+                    if (group.mEffect == "?")
+                        group.mEffect = "#{Interface:InventoryUnknownEffect}";
+                }
                 grouped.emplace_back(std::move(group), item);
             }
             std::stable_sort(grouped.begin(), grouped.end(),
-                [](const auto& a, const auto& b) { return a.first < b.first; });
-            std::string group = "\n";
-            for (const auto& [effect, item] : grouped)
+                [](const auto& a, const auto& b) { return consumableGroupBefore(a.first, b.first); });
+            std::optional<ConsumableGroup> current;
+            for (const auto& [group, item] : grouped)
             {
-                if (effect != group)
+                if (group != current)
                 {
-                    rows.push_back(Row{ effect.empty() ? "#{Interface:None}" : effect, -1 });
-                    group = effect;
+                    std::string header = group.mEffect.empty() ? "#{Interface:None}" : group.mEffect;
+                    if (group.mIngredients)
+                        header = "#{sIngredients}";
+                    rows.push_back(Row{ std::move(header), -1 });
+                    current = group;
                 }
                 rows.push_back(Row{ {}, item });
             }
