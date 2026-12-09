@@ -105,6 +105,23 @@
             </Widget>
         </Widget>
 
+        <!-- The hint for moving the 3D view up and down a floor indoors, at the top of the hints -->
+        <Widget type="HBox" position="8 100 200 24" align="Left Bottom" name="GuideFloor">
+            <Property key="Padding" value="0"/>
+            <Property key="Spacing" value="4"/>
+            <Property key="NeedMouse" value="false"/>
+            <Widget type="ImageBox" skin="ImageBox" align="Center" position="0 0 24 24" name="GuideFloorImage">
+                <Property key="Colour" value="#ccb589"/>
+                <Property key="NeedMouse" value="false"/>
+            </Widget>
+            <Widget type="AutoSizedTextBox" skin="HeaderText" name="GuideFloorText">
+                <Property key="Caption" value="#{Interface:MapFloor}"/>
+                <Property key="TextShadow" value="true"/>
+                <Property key="TextShadowColour" value="0 0 0"/>
+                <Property key="NeedMouse" value="false"/>
+            </Widget>
+        </Widget>
+
         <!-- The hint for placing a pin on the local map, above the other hints -->
         <Widget type="HBox" position="8 160 200 24" align="Left Bottom" name="GuideMark">
             <Property key="Padding" value="0"/>

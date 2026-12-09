@@ -692,3 +692,15 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   and zoomed with the d-pad. This frees the d-pad for moving between floors. The mouse wheel zoomed the local map by
   working as the d-pad, so it now zooms the local map itself, around the pointer, as a pinch does. The
   `controller-map`, `map-quest-markers` and `world-map-tiles` scenarios now use the sticks.
+- Let the d-pad move the indoor 3D map's cut up or down a floor, which is what GitHub issue #14 asked for. Indoors, the
+  map cuts off everything a little above the player's feet, so the other floors of a building couldn't be seen. Now
+  d-pad up and down move the cut 256 units at a time, which is about one storey in Morrowind's buildings. It goes
+  down until the view looks at the interior's lowest part, and up until the cut is above everything, which shows the
+  whole interior. A Floor hint shows how far the cut has moved, such as "Floor  +1". The hint only shows in interiors
+  with more than one floor's height. Centring the map with Y, or entering another cell, goes back to the player's
+  floor. With the mouse, the wheel with Shift held moves the cut, since the wheel alone zooms. With touch, two fingers
+  dragged up or down together move it, a floor for each 10 mm. Two fingers on the map wait until both have started
+  moving, and then either pinch to zoom or drag to move the cut. The rules are `MWGui::map3DFloorSteps` and
+  `MWInput::TouchGestures::twoFingers`, with Google Tests. The new `map-floors` scenario moves up and down in the South
+  Wall Cornerclub in Balmora with the d-pad, the wheel and two fingers. Arrows beside the hint, for a click or a tap,
+  were tried first and dropped, as they looked out of place among the button hints.

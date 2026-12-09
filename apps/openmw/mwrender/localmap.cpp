@@ -700,6 +700,13 @@ namespace MWRender
             osg::Vec3f(0.f, 1.f / size, -southY * mMapWorldSize / size) };
     }
 
+    std::optional<osg::BoundingBox> LocalMap::getInteriorBounds() const
+    {
+        if (!mInterior || !mBounds.valid())
+            return std::nullopt;
+        return mBounds;
+    }
+
     LocalMap::FogImage LocalMap::makeInteriorFogImage() const
     {
         if (!mInterior || mInteriorSegments.empty())

@@ -56,6 +56,7 @@ CloudSaveText: "Saves the game here as a new save, then uploads it to the cloud.
 CloudSaved: "Saved to the cloud."
 CloudTypePhrase: "Type a phrase"
 CloudUploading: "Uploading"
+MapFloor: "Floor"
 MapPlacePin: "Place Pin"
 MapRemovePin: "Remove Pin"
 MapZoom: "Zoom"

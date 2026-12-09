@@ -926,6 +926,13 @@ namespace MWGui
             MWBase::Environment::get().getInputManager()->getControllerAxisIcon(SDL_CONTROLLER_AXIS_RIGHTY));
         mGuideZoom->setVisible(false);
 
+        getWidget(mGuideFloor, "GuideFloor");
+        getWidget(mGuideFloorText, "GuideFloorText");
+        getWidget(guideImage, "GuideFloorImage");
+        guideImage->setImageTexture(
+            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_CONTROLLER_BUTTON_DPAD_UP));
+        mGuideFloor->setVisible(false);
+
         getWidget(mGuideMark, "GuideMark");
         getWidget(mGuideMarkText, "GuideMarkText");
         getWidget(guideImage, "GuideMarkImage");
@@ -1179,6 +1186,54 @@ namespace MWGui
         mGuideMarkRemoves = canRemove;
         mGuideMarkText->setCaptionWithReplacing(canRemove ? "#{Interface:MapRemovePin}" : "#{Interface:MapPlacePin}");
         mGuideMark->castType<Gui::HBox>()->notifyChildrenSizeChanged();
+    }
+
+    Map3DFloorSteps MapWindow::currentMap3DFloorSteps() const
+    {
+        const MWWorld::Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();
+        const MWWorld::CellStore* cell = player.getCell();
+        if (cell == nullptr || cell->isExterior())
+            return {};
+        // The flat map measures the interior when it draws it, from everything in the cell.
+        const std::optional<osg::BoundingBox> bounds = mLocalMapRender->getInteriorBounds();
+        if (!bounds.has_value())
+            return {};
+        return map3DFloorSteps(player.getRefData().getPosition().pos[2], bounds->zMin(), bounds->zMax());
+    }
+
+    bool MapWindow::hasMap3DFloors() const
+    {
+        if (!mMap3DStarted)
+            return false;
+        const Map3DFloorSteps steps = currentMap3DFloorSteps();
+        return steps.mLowest < 0 || steps.mHighest > 0;
+    }
+
+    void MapWindow::stepMap3DFloor(int delta)
+    {
+        if (!mMap3DStarted)
+            return;
+        const Map3DFloorSteps steps = currentMap3DFloorSteps();
+        const int floor = std::clamp(mMap3DFloor + delta, steps.mLowest, steps.mHighest);
+        if (floor == mMap3DFloor)
+            return;
+        mMap3DFloor = floor;
+        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+    }
+
+    void MapWindow::updateGuideFloor()
+    {
+        // The hint only shows indoors, in an interior with more than the player's floor to see.
+        const bool shown = mControllerGuide->getVisible() && !Settings::map().mGlobal && hasMap3DFloors();
+        mGuideFloor->setVisible(shown);
+        if (!shown || mMap3DFloor == mGuideFloorShown)
+            return;
+        mGuideFloorShown = mMap3DFloor;
+        std::string caption = "#{Interface:MapFloor}";
+        if (mMap3DFloor != 0)
+            caption += (mMap3DFloor > 0 ? "  +" : "  ") + std::to_string(mMap3DFloor);
+        mGuideFloorText->setCaptionWithReplacing(caption);
+        mGuideFloor->castType<Gui::HBox>()->notifyChildrenSizeChanged();
     }
 
     void MapWindow::togglePinAtCrosshair()
@@ -1749,6 +1804,7 @@ namespace MWGui
                 updateMap3D(dt);
         }
         updateCrosshair();
+        updateGuideFloor();
         if (Settings::map().mGlobal)
             updateGlobalMapCrosshairLabel();
         if (Settings::gui().mControllerMenus && Settings::map().mGlobal
@@ -2216,6 +2272,8 @@ namespace MWGui
                 centerMap3D();
                 MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
             }
+            else if (arg.button == SDL_CONTROLLER_BUTTON_DPAD_UP || arg.button == SDL_CONTROLLER_BUTTON_DPAD_DOWN)
+                stepMap3DFloor(arg.button == SDL_CONTROLLER_BUTTON_DPAD_UP ? 1 : -1);
         }
         else if (arg.button == SDL_CONTROLLER_BUTTON_Y)
         {
@@ -2317,7 +2375,8 @@ namespace MWGui
             mMap3DImage->eventMouseButtonReleased += MyGUI::newDelegate(this, &MapWindow::onMap3DMouseReleased);
             mMap3DImage->eventMouseMove += MyGUI::newDelegate(this, &MapWindow::onMap3DMouseMove);
             mMap3DImage->eventMouseLostFocus += MyGUI::newDelegate(this, &MapWindow::onMap3DMouseLostFocus);
-            for (MyGUI::Widget* hint : { mControllerGuide, mGuideZoom, mGuideMark, mGuideQuests, mCrosshair })
+            for (MyGUI::Widget* hint :
+                { mControllerGuide, mGuideZoom, mGuideMark, mGuideQuests, mGuideFloor, mCrosshair })
                 hint->setDepth(-1);
             // The player's arrow goes in front of the markers, and the pins in front of the doors.
             const int arrowSize = getMap3DMarkerSize(24);
@@ -2336,8 +2395,14 @@ namespace MWGui
             mMap3DLabelText = ControllerUi::addText(mMap3DLabel, 0, 0, 0, 0, {}, getMap3DMarkerSize(17),
                 MyGUI::Colour::parse("#dfc99f"), MyGUI::Align::Center);
             mMap3DLabelText->setAlign(MyGUI::Align::Stretch);
-            // The wheel zooms around the pointer. Without this, it would work as the d-pad.
+            // The wheel zooms around the pointer. Without this, it would work as the d-pad. With Shift held, it moves
+            // the view up or down a floor indoors, as the d-pad does.
             ControllerUi::addWheelOverlay(mMap3DImage, [this](int steps) {
+                if (MyGUI::InputManager::getInstance().isShiftPressed())
+                {
+                    stepMap3DFloor(steps > 0 ? 1 : -1);
+                    return;
+                }
                 constexpr float step = 1.25f;
                 zoomAtPoint(steps > 0 ? step : 1.f / step, MyGUI::InputManager::getInstance().getMousePosition());
             });
@@ -2718,6 +2783,7 @@ namespace MWGui
     void MapWindow::centerMap3D()
     {
         mMap3DFocus = MWBase::Environment::get().getWorld()->getPlayerPtr().getRefData().getPosition().asVec3();
+        mMap3DFloor = 0;
     }
 
     void MapWindow::updateMap3DFog(const MWWorld::CellStore& cell)
@@ -2792,8 +2858,14 @@ namespace MWGui
             mMap3DPointer.reset();
 
         // Outdoors, the camera looks at the ground under the point. Indoors, it stays at the height of the player's
-        // feet, and everything a little above the player's head is cut away, ceilings and upper floors included.
+        // feet, or the floor the d-pad moved it to, and everything a little above head height is cut away, ceilings
+        // and upper floors included.
         const MWWorld::CellStore& cell = *player.getCell();
+        if (&cell != mMap3DFloorCell)
+        {
+            mMap3DFloorCell = &cell;
+            mMap3DFloor = 0;
+        }
         if (cell.isExterior())
         {
             mMap3DFocus.z() = world->getTerrainHeightAt(mMap3DFocus, cell.getCell()->getWorldSpace());
@@ -2801,9 +2873,8 @@ namespace MWGui
         }
         else
         {
-            constexpr float headroom = 200.f;
-            mMap3DFocus.z() = player.getRefData().getPosition().pos[2];
-            mMap3DCeiling = mMap3DFocus.z() + headroom;
+            mMap3DFocus.z() = player.getRefData().getPosition().pos[2] + mMap3DFloor * sMap3DFloorHeight;
+            mMap3DCeiling = mMap3DFocus.z() + sMap3DHeadroom;
         }
         mMap3D->setIndoors(mMap3DCeiling);
         updateMap3DFog(cell);
@@ -2995,6 +3066,8 @@ namespace MWGui
         layoutRow(mGuideQuests, "GuideQuestsImage", "GuideQuestsText", 2);
         mGuideQuests->setSize(mGuideQuestsText->getRight(), mGuideQuests->getHeight());
         layoutRow(mGuideMark, "GuideMarkImage", "GuideMarkText", 3);
+        // The floor hint goes at the top, since it only shows indoors, so the other hints don't move.
+        layoutRow(mGuideFloor, "GuideFloorImage", "GuideFloorText", 4);
 
         // The crosshair is four short arms around a gap, so a pin in the middle of it still shows.
         if (mCrosshair != nullptr)

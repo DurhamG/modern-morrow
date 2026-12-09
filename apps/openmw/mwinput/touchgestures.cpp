@@ -111,6 +111,37 @@ namespace MWInput::TouchGestures
         return static_cast<int>((startY - currentY) / (sScrollStepMm * pixelsPerMm));
     }
 
+    TwoFingers twoFingers(const MyGUI::FloatPoint& startA, const MyGUI::FloatPoint& a, const MyGUI::FloatPoint& startB,
+        const MyGUI::FloatPoint& b, float pixelsPerMm)
+    {
+        const float slop = sSlopMm * pixelsPerMm;
+        const float aX = a.left - startA.left;
+        const float aY = a.top - startA.top;
+        const float bX = b.left - startB.left;
+        const float bY = b.top - startB.top;
+        const float movedA = std::hypot(aX, aY);
+        const float movedB = std::hypot(bX, bY);
+        if (std::max(movedA, movedB) < slop)
+            return TwoFingers::Undecided;
+        // The fingers' moves arrive one at a time, so one can be ahead of the other. The rule waits for the other to
+        // start moving, unless the first has gone twice the slop without it.
+        if (std::min(movedA, movedB) < slop / 2 && std::max(movedA, movedB) < 2 * slop)
+            return TwoFingers::Undecided;
+        const bool together = (aY > 0) == (bY > 0) && std::abs(aY) >= slop / 2 && std::abs(bY) >= slop / 2;
+        const float upDown = std::abs(aY + bY) / 2;
+        const float sideways = std::abs(aX + bX) / 2;
+        const float gapBefore = std::hypot(startA.left - startB.left, startA.top - startB.top);
+        const float gapNow = std::hypot(a.left - b.left, a.top - b.top);
+        if (together && upDown > sideways && std::abs(gapNow - gapBefore) < upDown / 2)
+            return TwoFingers::Drag;
+        return TwoFingers::Pinch;
+    }
+
+    int floorDragSteps(float startY, float currentY, float pixelsPerMm)
+    {
+        return static_cast<int>((startY - currentY) / (sFloorDragMm * pixelsPerMm));
+    }
+
     int pickerItem(const MyGUI::FloatPoint& origin, const MyGUI::FloatPoint& position, float pixelsPerMm)
     {
         const float dx = (position.left - origin.left) / (sPickerAcrossMm * pixelsPerMm);

@@ -256,6 +256,56 @@ namespace MWInput::TouchGestures
             EXPECT_EQ(scrollSteps(500, 560, sMm), -1);
         }
 
+        TEST(MWInputTouchGesturesTest, twoFingersShouldWaitUntilOneMovesPastTheSlop)
+        {
+            EXPECT_EQ(twoFingers(at(400, 500), at(400, 475), at(600, 500), at(600, 475), sMm), TwoFingers::Undecided);
+        }
+
+        TEST(MWInputTouchGesturesTest, twoFingersMovingUpTogetherShouldDrag)
+        {
+            EXPECT_EQ(twoFingers(at(400, 500), at(400, 460), at(600, 500), at(605, 455), sMm), TwoFingers::Drag);
+        }
+
+        TEST(MWInputTouchGesturesTest, twoFingersMovingDownTogetherShouldDrag)
+        {
+            EXPECT_EQ(twoFingers(at(400, 500), at(400, 540), at(600, 500), at(600, 540), sMm), TwoFingers::Drag);
+        }
+
+        TEST(MWInputTouchGesturesTest, twoFingersSpreadingApartShouldPinch)
+        {
+            EXPECT_EQ(twoFingers(at(400, 500), at(360, 500), at(600, 500), at(640, 500), sMm), TwoFingers::Pinch);
+            EXPECT_EQ(twoFingers(at(500, 400), at(500, 360), at(500, 600), at(500, 640), sMm), TwoFingers::Pinch);
+        }
+
+        TEST(MWInputTouchGesturesTest, twoFingersShouldWaitForTheSecondFingerToMove)
+        {
+            EXPECT_EQ(twoFingers(at(400, 500), at(400, 450), at(600, 500), at(600, 500), sMm), TwoFingers::Undecided);
+            EXPECT_EQ(twoFingers(at(400, 500), at(400, 450), at(600, 500), at(600, 480), sMm), TwoFingers::Drag);
+        }
+
+        TEST(MWInputTouchGesturesTest, oneFingerMovingTwiceTheSlopPastAStillOneShouldPinch)
+        {
+            EXPECT_EQ(twoFingers(at(500, 400), at(500, 340), at(500, 600), at(500, 600), sMm), TwoFingers::Pinch);
+        }
+
+        TEST(MWInputTouchGesturesTest, twoFingersMovingUpWhileSpreadingShouldPinch)
+        {
+            EXPECT_EQ(twoFingers(at(400, 500), at(370, 460), at(600, 500), at(630, 460), sMm), TwoFingers::Pinch);
+        }
+
+        TEST(MWInputTouchGesturesTest, twoFingersMovingSidewaysTogetherShouldPinch)
+        {
+            EXPECT_EQ(twoFingers(at(400, 500), at(440, 480), at(600, 500), at(640, 480), sMm), TwoFingers::Pinch);
+        }
+
+        TEST(MWInputTouchGesturesTest, floorDragShouldStepEvery10mm)
+        {
+            EXPECT_EQ(floorDragSteps(500, 410, sMm), 0);
+            EXPECT_EQ(floorDragSteps(500, 400, sMm), 1);
+            EXPECT_EQ(floorDragSteps(500, 290, sMm), 2);
+            EXPECT_EQ(floorDragSteps(500, 600, sMm), -1);
+        }
+
         TEST(MWInputTouchGesturesTest, pickerShouldStartOnUse)
         {
             EXPECT_EQ(pickerItem(at(500, 500), at(500, 500), sMm), 0);
