@@ -88,6 +88,25 @@ class PingTest(unittest.TestCase):
         self.assertFalse(omw.answered_by_another_game({"frame": 3}, 100))
 
 
+class ModTest(unittest.TestCase):
+    def test_a_mod_folder_loads_as_data_with_each_content_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("b.omwscripts", "a.esp", "readme.txt"):
+                (Path(folder) / name).write_text("", encoding="utf-8")
+            (Path(folder) / "scripts").mkdir()
+            self.assertEqual(omw.mod_arguments([folder]),
+                             ["--data", folder, "--content", "a.esp", "--content", "b.omwscripts"])
+
+    def test_a_relative_folder_is_in_the_repository(self):
+        folder = "ui-rework/scenarios/mods/mod-menu"
+        self.assertEqual(omw.mod_arguments([folder])[:2], ["--data", str(omw.REPO_ROOT / folder)])
+
+    def test_a_folder_without_content_files_is_an_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(omw.HarnessError):
+                omw.mod_arguments([folder])
+
+
 class SideBySideTest(unittest.TestCase):
     def test_a_launch_line_with_cloud_uses_the_worker(self):
         self.assertTrue(omw.scenario_uses_cloud([(1, "launch --cloud --new"), (2, "wait frames=5")]))
