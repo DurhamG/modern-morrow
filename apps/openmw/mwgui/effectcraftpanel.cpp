@@ -16,8 +16,6 @@
 #include <components/esm3/loadgmst.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadskil.hpp>
-#include <components/misc/resourcehelpers.hpp>
-#include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
@@ -64,13 +62,6 @@ namespace MWGui
         void playSound(std::string_view sound)
         {
             windowManager().playSound(ESM::RefId::stringRefId(sound));
-        }
-
-        std::string effectIcon(const ESM::MagicEffect& effect)
-        {
-            return std::string(Misc::ResourceHelpers::correctBigIconPath(
-                effect.mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS())
-                    .value());
         }
 
         std::string rangeKey(int range)
