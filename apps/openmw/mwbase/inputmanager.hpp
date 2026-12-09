@@ -99,6 +99,8 @@ namespace MWBase
         /// Returns if the last used input device was a joystick or a keyboard
         /// @return true if joystick, false otherwise
         virtual bool joystickLastUsed() = 0;
+        /// Whether the game shows the mouse pointer.
+        virtual bool isMousePointerShown() const = 0;
         virtual void setJoystickLastUsed(bool enabled) = 0;
         virtual std::string getControllerButtonIcon(int button) = 0;
         virtual std::string getControllerAxisIcon(int axis) = 0;

@@ -1,0 +1,33 @@
+# In the controller menus, the mouse pointer shows once the mouse is used, and stays until the mouse has been still
+# for three seconds or the menus close. Nothing else hides it, such as a controller's buttons. On a Steam Deck with
+# a trackpad working as the mouse, the pointer used to hide again right after the trackpad showed it.
+launch --start "Balmora, South Wall Cornerclub" --set "GUI.controller menus=true"
+pad button=b
+wait frames=10
+wait-mode Interface
+expect-no-cursor
+mouse action=move x=600 y=400
+wait frames=5
+mouse action=move x=640 y=420
+wait frames=5
+expect-cursor
+pad button=dpdown
+wait frames=5
+pad button=dpdown
+wait frames=5
+expect-cursor
+shot pointer-after-dpad
+wait seconds=3.5
+expect-no-cursor
+mouse action=move x=660 y=430
+wait frames=5
+expect-cursor
+# Closing the menus hides the pointer, and opening them again doesn't bring it back until the mouse moves.
+pad button=b
+wait frames=10
+expect-no-mode
+expect-no-cursor
+pad button=b
+wait frames=10
+wait-mode Interface
+expect-no-cursor

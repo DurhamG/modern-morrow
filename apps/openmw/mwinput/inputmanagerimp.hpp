@@ -97,6 +97,7 @@ namespace MWInput
 
         void setJoystickLastUsed(bool enabled) override;
         bool joystickLastUsed() override;
+        bool isMousePointerShown() const override { return mMousePointerShown; }
         std::string getControllerButtonIcon(int button) override;
         std::string getControllerAxisIcon(int axis) override;
 
@@ -113,6 +114,7 @@ namespace MWInput
 
     private:
         bool mControlsDisabled;
+        bool mMousePointerShown = false;
 
         void saveBindings() override;
 

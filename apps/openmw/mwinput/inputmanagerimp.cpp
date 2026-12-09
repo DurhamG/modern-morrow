@@ -75,7 +75,17 @@ namespace MWInput
     {
         mControlsDisabled = disableControls;
 
-        mInputWrapper->setMouseVisible(MWBase::Environment::get().getWindowManager()->getCursorVisible());
+        // In the controller menus, the pointer shows for a while after the mouse was used, whatever else would hide
+        // it, such as a controller's buttons. A menu that lets a stick move the pointer shows it while the stick is
+        // in use.
+        const bool cursorVisible = MWBase::Environment::get().getWindowManager()->getCursorVisible();
+        if (mMouseManager->usesControllerMenus())
+            mMousePointerShown = mMouseManager->menuPointerShown()
+                || (cursorVisible && mControllerManager->joystickLastUsed()
+                    && mControllerManager->gamepadGuiCursorEnabled());
+        else
+            mMousePointerShown = cursorVisible;
+        mInputWrapper->setMouseVisible(mMousePointerShown);
         // The buttons the mouse pressed count as held for one frame, the last one.
         mControllerManager->clearPressedMenuButtons();
         mInputWrapper->capture(disableEvents);
