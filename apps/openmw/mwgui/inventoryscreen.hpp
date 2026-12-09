@@ -125,13 +125,14 @@ namespace MWGui
         bool mPlaceHeld = false;
         float mPlaceHeldTime = 0.f;
 
-        // The book shown in the Notes tab, and how far its text is scrolled.
-        ESM::RefId mBookItem;
-        float mBookScroll = 0.f;
-        int mBookScrollMax = 0;
-        MyGUI::Widget* mBookPaper = nullptr;
-        MyGUI::Widget* mBookScrollThumb = nullptr;
-        MyGUI::IntCoord mBookTrack;
+        // The page that the right stick scrolls in the details panel, such as the book shown in the Notes tab, and
+        // how far it is scrolled.
+        ESM::RefId mPageItem;
+        float mPageScroll = 0.f;
+        int mPageScrollMax = 0;
+        MyGUI::Widget* mPagePaper = nullptr;
+        MyGUI::Widget* mPageScrollThumb = nullptr;
+        MyGUI::IntCoord mPageTrack;
 
         void updateItems();
         void updatePreview();
@@ -152,8 +153,8 @@ namespace MWGui
         int drawButtonHints(int x, int y, int w, int h, int item, const std::string& action, bool scroll = false);
         void drawDetails(int x, int y, int w, int h, int item, const std::string& action);
         void drawBook(int x, int y, int w, int h, int item);
-        void placeBookText();
-        void scrollBook(float stick, float duration);
+        void placePage();
+        void scrollPage(float stick, float duration);
         void drawEmptyDetails(int x, int y, int w, int h, const std::string& text);
 
         void move(int dx, int dy);
