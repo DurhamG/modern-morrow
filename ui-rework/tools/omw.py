@@ -827,11 +827,23 @@ def click_text(connection, text, timeout, by_name=False):
     return {"clicked": widget["type"], "text": widget.get("text"), "x": x + w // 2, "y": y + h // 2}
 
 
+def on_screen(dump, node):
+    """Whether any of a widget is inside the game's window. Some screens wait outside it, drawn and ready to slide in,
+    such as the Magic screen below the window while the inventory shows. A dump without the window's size counts every
+    widget as on the screen."""
+    window = dump.get("window")
+    if not window:
+        return True
+    x, y, w, h = node["rect"]
+    return x < window["width"] and y < window["height"] and x + w > 0 and y + h > 0
+
+
 def widgets_with_text(dump, text):
-    """The widgets in a UI dump whose text contains TEXT, ignoring case. A dump has only visible widgets."""
+    """The widgets on the screen in a UI dump whose text contains TEXT, ignoring case. A dump has only visible
+    widgets."""
     wanted = text.strip().lower()
     return [node for root in dump["widgets"] for node in iter_widgets(root)
-            if wanted in node.get("text", "").lower()]
+            if wanted in node.get("text", "").lower() and on_screen(dump, node)]
 
 
 def widgets_with_name(dump, name):
