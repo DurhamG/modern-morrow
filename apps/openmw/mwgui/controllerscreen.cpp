@@ -763,6 +763,16 @@ namespace MWGui
             return area;
         }
 
+        void addWheelOverlay(MyGUI::Widget* widget, std::function<void(int steps)> onWheel)
+        {
+            // The overlay doesn't take the mouse, so the pointer still finds the widget under it. Only the wheel looks
+            // for the overlay, by where it is.
+            MyGUI::Widget* overlay = widget->createWidget<MyGUI::Widget>(
+                "", MyGUI::IntCoord(MyGUI::IntPoint(), widget->getSize()), MyGUI::Align::Stretch);
+            overlay->setNeedMouseFocus(false);
+            overlay->setUserData(PointerTarget{ nullptr, nullptr, std::move(onWheel) });
+        }
+
         bool pointerWheel(int x, int y, int steps)
         {
             MyGUI::Widget* widget = nullptr;

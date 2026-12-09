@@ -71,7 +71,7 @@
             </Widget>
         </Widget>
 
-        <!-- The hint for zooming with the d-pad, above the hint for centering -->
+        <!-- The hint for zooming with the right stick, above the hint for centering -->
         <Widget type="HBox" position="8 130 200 24" align="Left Bottom" name="GuideZoom">
             <Property key="Padding" value="0"/>
             <Property key="Spacing" value="4"/>

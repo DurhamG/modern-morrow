@@ -253,6 +253,9 @@ namespace MWGui
         /// Returns the area's widget.
         MyGUI::Widget* addWheelTarget(
             MyGUI::Widget* parent, int x, int y, int w, int h, std::function<void(int steps)> onWheel);
+        /// Makes the mouse wheel over a widget call onWheel, as addWheelTarget does, while the widget keeps the
+        /// mouse's clicks and drags, as the map needs.
+        void addWheelOverlay(MyGUI::Widget* widget, std::function<void(int steps)> onWheel);
         /// Turns the wheel over the area under the mouse. Returns true when an area took it.
         bool pointerWheel(int x, int y, int steps);
         /// Notes where a finger that scrolls a list is now, without pointing at anything there. The list then gives the

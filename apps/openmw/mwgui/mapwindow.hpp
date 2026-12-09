@@ -288,9 +288,9 @@ namespace MWGui
 
         std::string_view getWindowIdForLua() const override { return "Map"; }
 
-        /// Zooms the map that shows by a pinch on a touch screen, keeping the ground under the pinch still. A factor
-        /// above 1 zooms in. The point is in the view's coordinates, as the mouse's.
-        void zoomByPinch(float factor, MyGUI::IntPoint point);
+        /// Zooms the map that shows around a point, keeping the ground under it still, for a pinch on a touch screen
+        /// or the mouse wheel. A factor above 1 zooms in. The point is in the view's coordinates, as the mouse's.
+        void zoomAtPoint(float factor, MyGUI::IntPoint point);
 
         /// A tap on a touch screen, at a point in the view's coordinates, as the mouse's. On either map, it names the
         /// marker nearest the point within a finger's reach, as the crosshair does on the local map. Returns whether
@@ -318,8 +318,6 @@ namespace MWGui
         bool zoomMap(float factor, MyGUI::IntPoint focus);
         /// Zooms the 3D view by a factor, within its limits. A factor above 1 zooms in.
         void zoomMap3D(float factor);
-        /// Zooms the world map in or out by a step, for the d-pad.
-        void zoomWithController(bool zoomIn);
         void zoomAround(float speedDiff, MyGUI::IntPoint cursor);
         void updateGlobalMap();
         void onCustomMarkerDoubleClicked(MyGUI::Widget* sender);
@@ -363,7 +361,7 @@ namespace MWGui
         void startMap3D();
         /// Hides the 3D view and stops drawing it, so it costs nothing while the map is closed or shows the World tab.
         void stopMap3D();
-        /// Pans the 3D view with the right stick, and draws it from its new place.
+        /// Pans the 3D view with the left stick and zooms it with the right stick, and draws it from its new place.
         void updateMap3D(float dt);
         /// Points the 3D view at the player.
         void centerMap3D();
@@ -421,8 +419,8 @@ namespace MWGui
         /// Shows the sharp pictures of the explored cells in view, at the size the zoom needs, and removes the others.
         void updateGlobalMapTiles();
         void clearGlobalMapTiles();
-        /// With controller menus, the right stick pans the global map, as it does the local map.
-        void panGlobalMapWithStick(float dt);
+        /// With controller menus, the left stick pans the global map and the right stick zooms it, as on the local map.
+        void moveGlobalMapWithSticks(float dt);
         // How far the stick has moved the global map, in parts of a pixel not yet moved.
         osg::Vec2f mGlobalMapPan;
         MyGUI::ImageBox* mGlobalMapImage;
@@ -453,7 +451,7 @@ namespace MWGui
         /// The middle of the map the crosshair is over, as a widget's absolute point.
         MyGUI::IntPoint crosshairCenter() const;
         MyGUI::Widget* mGuideMark = nullptr;
-        // The hint that the d-pad zooms, on both maps.
+        // The hint that the right stick zooms, on both maps.
         MyGUI::Widget* mGuideZoom = nullptr;
         MyGUI::TextBox* mGuideMarkText = nullptr;
         // Whether the pin hint says X removes a pin, rather than places one.
@@ -461,8 +459,8 @@ namespace MWGui
         // The pin under the crosshair, one of mMap3DPins or mGlobalMapPins, or nullptr.
         MyGUI::Widget* mPinAtCrosshair = nullptr;
 
-        // In controller menus mode, the local map is a 3D view. The right stick pans it, the d-pad zooms it and Y
-        // points it at the player again.
+        // In controller menus mode, the local map is a 3D view. The left stick pans it, the right stick zooms it and
+        // Y points it at the player again.
         std::unique_ptr<MWRender::Map3D> mMap3D;
         std::unique_ptr<MyGUI::ITexture> mMap3DTexture;
         MyGUI::ImageBox* mMap3DImage = nullptr;
@@ -480,7 +478,7 @@ namespace MWGui
         bool mMap3DDragging = false;
         // The height of the land the drag started on.
         float mMap3DDragHeight = 0.f;
-        // Where the mouse pointer is over the 3D view, until it leaves the view or the right stick pans it.
+        // Where the mouse pointer is over the 3D view, until it leaves the view or the left stick pans it.
         std::optional<MyGUI::IntPoint> mMap3DPointer;
         // The label that names a door or pin, and the marker it names.
         MyGUI::Widget* mMap3DLabel = nullptr;

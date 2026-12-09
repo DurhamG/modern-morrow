@@ -28,9 +28,10 @@ Each explored cell now also keeps its local map picture at full size, 256 by 256
   on them, as it always has.
 - **The player's arrow** grows with the screen's height, as the quest markers do. It is 40 pixels on a screen 720
   pixels high, such as 44 on the Deck, where it was always 32.
-- **Panning.** With controller menus, the right stick pans the World tab, as it does the local map. At full tilt, the
-  view crosses most of its width in a second, at any zoom. Before, only a mouse or a finger could move it, so a
-  gamepad could only see the area around the player.
+- **Panning and zooming.** With controller menus, the left stick pans the World tab and the right stick zooms it
+  around the crosshair, as on the local map. At full tilt, the view crosses most of its width in a second, at any
+  zoom, and the zoom changes threefold in a second. Before, the right stick panned and the d-pad zoomed in steps, while
+  the left stick moved a mouse pointer.
 - **The crosshair.** With controller menus, the World tab has a crosshair in the middle of the map, as the Local tab
   does, and no mouse pointer for the gamepad. The map pans under the crosshair, which names the marker under it with
   the label a tap shows: a quest marker first, or else a town or a pin with a note. X places a pin there, or removes the

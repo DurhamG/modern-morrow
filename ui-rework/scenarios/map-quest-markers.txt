@@ -35,20 +35,15 @@ shot local-label
 # The World tab names its markers too.
 pad button=rightshoulder
 wait frames=20
-pad button=dpup
-wait frames=5
-pad button=dpup
-wait frames=5
-pad button=dpup
-wait frames=5
-pad button=dpup
-wait frames=5
-pad button=dpup
-wait frames=5
-pad button=dpup
+pad axis=righty value=-1 hold=73
+wait frames=20
+pad button=y
 wait frames=20
 expect-name GlobalMapQuestMarker
-mouse action=move x=654 y=546
+# Y puts the player under the crosshair, beside Caius Cosades' house, and the crosshair names its marker.
+expect-name GlobalMapLabel
+expect-text "Report to Caius Cosades"
+mouse action=move x=640 y=452
 wait frames=60
 expect-name TextToolTipOneLine
 expect-text "Report to Caius Cosades"

@@ -687,3 +687,8 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   mouse pointer over the World map to read the markers' tooltips. Now the map moves under the crosshair, and the
   crosshair names the quest marker, town or pin under it, with the label a tap shows. X places a pin there or removes
   the one under it, on both maps. The `controller-map` scenario checks the label and the pin in Balmora.
+- Made both maps use the sticks the same way. The left stick pans and the right stick zooms around the crosshair. Before,
+  the local map panned with the left stick and zoomed with the d-pad, while the World map panned with the right stick
+  and zoomed with the d-pad. This frees the d-pad for moving between floors. The mouse wheel zoomed the local map by
+  working as the d-pad, so it now zooms the local map itself, around the pointer, as a pinch does. The
+  `controller-map`, `map-quest-markers` and `world-map-tiles` scenarios now use the sticks.
