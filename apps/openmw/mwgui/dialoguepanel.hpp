@@ -1,12 +1,18 @@
 #ifndef MWGUI_DIALOGUEPANEL_H
 #define MWGUI_DIALOGUEPANEL_H
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
 #include <SDL_events.h>
 
 #include "controllerscreen.hpp"
+
+namespace Gui
+{
+    class EditBox;
+}
 
 namespace MyGUI
 {
@@ -57,6 +63,15 @@ namespace MWGui
             int mChoice = -1;
         };
 
+        // A topic's blue text in an answer, counted in the characters the answer shows, without its colour tags.
+        struct AnswerLink
+        {
+            Gui::EditBox* mText = nullptr;
+            std::size_t mBegin = 0;
+            std::size_t mEnd = 0;
+            std::string mTopicId;
+        };
+
         DialogueWindow& mWindow;
         MyGUI::Widget* mRoot = nullptr;
         MyGUI::Widget* mConversation = nullptr;
@@ -79,6 +94,7 @@ namespace MWGui
         int mLatestTop = 0;
         std::size_t mShownEntries = 0;
         int mShownDisposition = -1;
+        std::vector<AnswerLink> mLinks;
 
         std::vector<Row> buildRows() const;
         std::vector<std::string> mentionedTopics() const;
@@ -88,6 +104,8 @@ namespace MWGui
         void drawOptions();
         void drawHints(const std::vector<std::pair<SDL_GameControllerButton, std::string>>& hints);
         void placeHistory();
+        // Asks about the topic whose blue text a click or a tap was on, if any.
+        void historyClicked(MyGUI::IntPoint point);
 
         // Draws the options again after the d-pad or the mouse moved the focus.
         void focusMoved();

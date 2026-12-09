@@ -64,7 +64,7 @@ The journal is a list of quests rather than a book, grouped by pin, active, or f
 
 ![A conversation, with the topics on the right and the answer on the left](ui-rework/screenshots/dialogue.jpg)
 
-Conversation text is bigger so it's easier to read. Conversation topics are now sorted so unseen topics are at the top (blue first), with already seen topics greyed out below. Services like bartering and training are on a separate tab.
+Conversation text is bigger so it's easier to read. Conversation topics are now sorted so unseen topics are at the top (blue first), with already seen topics greyed out below. Services like bartering and training are on a separate tab. You can also click or tap the blue topics in the text.
 
 The camera turns to face the NPC as well.
 

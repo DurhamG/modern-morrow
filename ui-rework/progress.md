@@ -704,3 +704,11 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   `MWInput::TouchGestures::twoFingers`, with Google Tests. The new `map-floors` scenario moves up and down in the South
   Wall Cornerclub in Balmora with the d-pad, the wheel and two fingers. Arrows beside the hint, for a click or a tap,
   were tried first and dropped, as they looked out of place among the button hints.
+- Let a click or a tap on a topic's blue text in a conversation ask about it, from GitHub issue #15. The controller
+  menus' dialogue panel draws its answers as wrapped text, so the blue topics were only colour. The panel now keeps
+  where each topic is in an answer, in the characters it shows, and a click asks MyGUI where those characters were
+  drawn. The issue also suggested moving into the text with the d-pad, but the topics an answer mentions already lead
+  the topic list, so the d-pad stays on the list. Areas that the wheel scrolls can now take clicks at a point too,
+  through `ControllerUi::addWheelTarget`. The rule is `MWGui::dialogueLinkBoxes`, with Google Tests. The new
+  `dialogue-topic-links` scenario clicks a topic on the Deck's screen, and `touch-dialogue-links` taps one on the
+  Fold's, whose 4:3 screen scales the menus' layer.

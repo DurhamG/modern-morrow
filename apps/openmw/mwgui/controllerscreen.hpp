@@ -249,10 +249,11 @@ namespace MWGui
 
         /// Makes an area that the mouse wheel scrolls, such as a page of text. The wheel otherwise works as the
         /// d-pad's up and down. onWheel gets the wheel's steps, positive when it turns away from the player, and runs
-        /// at the start of the next frame.
+        /// at the start of the next frame. onClickAt, when given, gets the point a click or a tap in the area was at,
+        /// for text with links in it. The point is in the coordinates the area's widgets are placed in.
         /// Returns the area's widget.
-        MyGUI::Widget* addWheelTarget(
-            MyGUI::Widget* parent, int x, int y, int w, int h, std::function<void(int steps)> onWheel);
+        MyGUI::Widget* addWheelTarget(MyGUI::Widget* parent, int x, int y, int w, int h,
+            std::function<void(int steps)> onWheel, std::function<void(MyGUI::IntPoint point)> onClickAt = {});
         /// Makes the mouse wheel over a widget call onWheel, as addWheelTarget does, while the widget keeps the
         /// mouse's clicks and drags, as the map needs.
         void addWheelOverlay(MyGUI::Widget* widget, std::function<void(int steps)> onWheel);

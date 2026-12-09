@@ -1,0 +1,23 @@
+# Tapping a topic's blue text in an answer asks about it. It runs on the Fold's inner screen, as it touches the
+# screen at fixed points, and that screen's 4:3 shape scales the menus' layer, which the tap's point has to be
+# converted for. Arrille's "little advice" links "practice your skills" on its third line. A tap on the word before
+# it does nothing.
+resolutions fold
+launch --start "Seyda Neen, Arrille's Tradehouse" --set "Input.touch controls=true" --set "GUI.controller menus=true"
+wait-text "Touch controls"
+touch action=tap x=1224 y=1700
+wait frames=10
+console "command=\"arrille\"->forcegreeting"
+wait frames=20
+wait-mode Dialogue
+pad button=a
+wait frames=10
+expect-text "little advice"
+touch action=tap x=875 y=1389
+wait frames=10
+expect-no-text "Practice on creatures"
+expect-mode Dialogue
+touch action=tap x=1150 y=1389
+wait frames=10
+expect-text "Practice on creatures"
+shot tapped-topic
