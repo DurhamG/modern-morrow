@@ -30,6 +30,7 @@
 #include <components/settings/values.hpp>
 
 #include "../mwbase/environment.hpp"
+#include "../mwbase/inputmanager.hpp"
 #include "../mwbase/journal.hpp"
 #include "../mwbase/luamanager.hpp"
 #include "../mwbase/statemanager.hpp"
@@ -290,7 +291,7 @@ namespace MWAutomation
             { "modes", std::move(modes) },
             { "window", Json::object({ { "width", windowWidth }, { "height", windowHeight } }) },
             { "scale", Settings::gui().mScalingFactor.get() },
-            { "cursor", environment.getWindowManager()->getCursorVisible() },
+            { "cursor", environment.getInputManager()->isMousePointerShown() },
         });
         if (state == MWBase::StateManager::State_Running)
             result.set("cell", environment.getWorld()->getCellName());

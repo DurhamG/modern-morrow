@@ -44,6 +44,8 @@ namespace MWInput
 
         /// Whether the mouse works a controller menu now: controller menus mode is on and one of its menus shows.
         bool usesControllerMenus() const;
+        /// Whether the controller menus show the mouse pointer: only for a while after the mouse was used in them.
+        bool menuPointerShown() const;
         void injectMouseMove(float xMove, float yMove, float mouseWheelMove);
         void warpMouse();
         void warpMouseToWidget(MyGUI::Widget* widget);
@@ -89,6 +91,11 @@ namespace MWInput
 
         int mMouseMoveX;
         int mMouseMoveY;
+
+        // How long ago the mouse was moved, clicked or turned in the controller menus, in seconds, or none since they
+        // opened.
+        std::optional<float> mMenuMouseIdle;
+        void menuMouseUsed();
     };
 }
 #endif

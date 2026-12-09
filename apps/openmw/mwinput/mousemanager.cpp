@@ -26,6 +26,7 @@
 
 #include "actions.hpp"
 #include "bindingsmanager.hpp"
+#include "menupointer.hpp"
 #include "touchgestures.hpp"
 
 namespace MWInput
@@ -106,7 +107,10 @@ namespace MWInput
 
             // In controller menus mode, a mouse that moves points at the menus' pointer targets.
             if (!isFromWarp && (arg.xrel != 0 || arg.yrel != 0) && usesControllerMenus())
+            {
+                menuMouseUsed();
                 MWGui::ControllerUi::pointerMoved(static_cast<int>(mGuiCursorX), static_cast<int>(mGuiCursorY));
+            }
 
             // A held press follows the pointer once it has become a hold.
             if (mHeldPress)
@@ -212,6 +216,7 @@ namespace MWInput
         // map.
         if (arg.y != 0 && usesControllerMenus())
         {
+            menuMouseUsed();
             // An area of text scrolls by itself.
             const int steps = arg.y > 0 ? 1 : -1;
             if (!MWGui::ControllerUi::pointerWheel(static_cast<int>(mGuiCursorX), static_cast<int>(mGuiCursorY), steps))
@@ -232,6 +237,8 @@ namespace MWInput
         MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
         input->setJoystickLastUsed(false);
         bool guiMode = false;
+        if (usesControllerMenus())
+            menuMouseUsed();
 
         // In controller menus mode, the right button goes back, as B does, rather than closing every menu. The left
         // button clicks the menus' pointer targets.
@@ -280,6 +287,16 @@ namespace MWInput
             mBindingsManager->mousePressed(arg, id);
         MWBase::Environment::get().getLuaManager()->inputEvent(
             { MWBase::LuaManager::InputEvent::MouseButtonPressed, arg.button });
+    }
+
+    void MouseManager::menuMouseUsed()
+    {
+        mMenuMouseIdle = 0.f;
+    }
+
+    bool MouseManager::menuPointerShown() const
+    {
+        return MWInput::menuPointerShown(mMenuMouseIdle);
     }
 
     void MouseManager::updateCursorMode()
@@ -354,6 +371,11 @@ namespace MWInput
     {
         SDL_GetRelativeMouseState(&mMouseMoveX, &mMouseMoveY);
         updateHeldPress();
+        // Closing the menus hides the pointer until the mouse is used in them again.
+        if (!usesControllerMenus())
+            mMenuMouseIdle.reset();
+        else if (mMenuMouseIdle.has_value())
+            *mMenuMouseIdle += dt;
 
         if (!mMouseLookEnabled)
             return;

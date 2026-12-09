@@ -53,6 +53,7 @@ file(GLOB UNITTEST_SRC_FILES
     mwgui/tooltips.cpp
     mwgui/weightedsearch.cpp
 
+    mwinput/testmenupointer.cpp
     mwinput/testtouchgestures.cpp
     mwinput/testtouchtutorial.cpp
 

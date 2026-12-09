@@ -4,6 +4,7 @@ The controller menus work with a mouse, as well as with a controller and the key
 
 ## What the mouse does
 
+- **The pointer** shows once the mouse is moved, clicked or turned in the menus. It hides after three seconds without the mouse, or when the menus close. A controller's buttons and sticks don't hide it, so a Steam Deck's trackpad can work as the mouse while the sticks rest. `MWInput::menuPointerShown` holds the rule.
 - **Pointing** at a row, tile, key or option highlights it, as moving the d-pad onto it does. Only a mouse that moves points at things, so a resting pointer doesn't fight the d-pad.
 - **Left-clicking** it chooses it, as A does.
 - **Right-clicking** anywhere goes back, as B does.

@@ -714,3 +714,7 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   Fold's, whose 4:3 screen scales the menus' layer.
 - The harness can now check whether the game shows its mouse pointer, with `expect-cursor` and `expect-no-cursor`. The
   `state` reply has it as `cursor`.
+- The controller menus now show the mouse pointer once the mouse is moved, clicked or turned in them, and hide it
+  after three seconds without the mouse, or when the menus close. On a Steam Deck with the trackpad working as a
+  mouse, the pointer used to flicker into view and hide again, because any controller input hid it. A controller no
+  longer hides it. The rule is `MWInput::menuPointerShown`, and the `mouse-pointer-in-menus` scenario checks it.
