@@ -445,6 +445,19 @@ namespace MWGui
                     .value());
         }
 
+        std::vector<std::string> effectLines(MyGUI::Widget* parent, int w, const Widgets::SpellEffectParams& params)
+        {
+            return wrapText(parent, localised(Widgets::describeSpellEffect(params)), w - 36, sFontNormal, 3);
+        }
+
+        int effectListHeight(MyGUI::Widget* parent, int w, const ESM::EffectList& effects)
+        {
+            int height = 0;
+            for (const Widgets::SpellEffectParams& params : Widgets::MWEffectList::effectListFromESM(&effects))
+                height += std::max(static_cast<int>(effectLines(parent, w, params).size()) * 24, 28) + 6;
+            return height;
+        }
+
         int drawEffectList(MyGUI::Widget* parent, int x, int y, int w, int bottom, const ESM::EffectList& effects)
         {
             const MWWorld::Store<ESM::MagicEffect>& magicEffects
@@ -452,8 +465,7 @@ namespace MWGui
             int ry = y;
             for (const Widgets::SpellEffectParams& params : Widgets::MWEffectList::effectListFromESM(&effects))
             {
-                const std::vector<std::string> lines
-                    = wrapText(parent, localised(Widgets::describeSpellEffect(params)), w - 36, sFontNormal, 3);
+                const std::vector<std::string> lines = effectLines(parent, w, params);
                 const int effectH = static_cast<int>(lines.size()) * 24;
                 if (ry + effectH > bottom)
                     break;

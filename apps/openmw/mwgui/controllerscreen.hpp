@@ -163,6 +163,8 @@ namespace MWGui
         /// column w wide. An effect's text wraps onto at most three lines. Stops before an effect that would go below
         /// bottom. Returns where the space below the last effect drawn starts.
         int drawEffectList(MyGUI::Widget* parent, int x, int y, int w, int bottom, const ESM::EffectList& effects);
+        /// How tall drawEffectList draws the effects in a column w wide, when there is room for all of them.
+        int effectListHeight(MyGUI::Widget* parent, int w, const ESM::EffectList& effects);
 
         /// Splits text into lines that fit the width, at most maxLines of them. The last line holds whatever is left.
         /// The text is measured in a hidden text box on the parent.

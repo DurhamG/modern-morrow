@@ -29,6 +29,7 @@
 #include "../mwmechanics/actorutil.hpp"
 #include "../mwmechanics/magiceffects.hpp"
 #include "../mwmechanics/npcstats.hpp"
+#include "../mwmechanics/spellutil.hpp"
 #include "../mwmechanics/weapontype.hpp"
 
 #include "../mwworld/class.hpp"
@@ -93,6 +94,28 @@ namespace MWGui::ItemDetails
             return DetailRow{ std::move(label), rangeText(low, high), static_cast<float>(high), true, true };
         }
 
+        const ESM::Enchantment* findEnchantment(const MWWorld::Ptr& ptr)
+        {
+            const ESM::RefId& id = ptr.getClass().getEnchantment(ptr);
+            return id.empty() ? nullptr : store().get<ESM::Enchantment>().search(id);
+        }
+
+        // When an enchantment casts, such as "Cast When Used", as the old tooltips say it.
+        std::string castWhen(const ESM::Enchantment& enchantment)
+        {
+            switch (enchantment.mData.mType)
+            {
+                case ESM::Enchantment::CastOnce:
+                    return "#{sItemCastOnce}";
+                case ESM::Enchantment::WhenStrikes:
+                    return "#{sItemCastWhenStrikes}";
+                case ESM::Enchantment::WhenUsed:
+                    return "#{sItemCastWhenUsed}";
+                default:
+                    return "#{sItemCastConstant}";
+            }
+        }
+
         std::vector<DetailRow> detailRows(const MWWorld::Ptr& ptr)
         {
             std::vector<DetailRow> rows;
@@ -137,6 +160,18 @@ namespace MWGui::ItemDetails
                 const ESM::Creature* creature = soul.empty() ? nullptr : store().get<ESM::Creature>().search(soul);
                 rows.push_back(DetailRow{ "#{Interface:Soul}",
                     creature != nullptr ? escaped(creature->mName) : std::string("#{Interface:None}") });
+            }
+            if (const ESM::Enchantment* enchantment = findEnchantment(ptr))
+            {
+                if (enchantment->mData.mType == ESM::Enchantment::WhenUsed
+                    || enchantment->mData.mType == ESM::Enchantment::WhenStrikes)
+                {
+                    const int maxCharge = MWMechanics::getEnchantmentCharge(*enchantment);
+                    const float charge = ptr.getCellRef().getEnchantmentCharge();
+                    const int current = charge < 0 ? maxCharge : static_cast<int>(charge);
+                    rows.push_back(DetailRow{
+                        "#{Interface:MagicCharge}", std::to_string(current) + " / " + std::to_string(maxCharge) });
+                }
             }
             rows.push_back(numberRow("#{sWeight}", cls.getWeight(ptr), false));
             rows.push_back(numberRow("#{sValue}", static_cast<float>(cls.getValue(ptr))));
@@ -449,6 +484,29 @@ namespace MWGui::ItemDetails
     int drawStats(MyGUI::Widget* parent, int x, int y, int w, int bottom, const MWWorld::Ptr& ptr,
         const std::vector<Compared>& compared)
     {
+        // A potion's or an enchantment's effects are written out in full. An ingredient's are only named, since
+        // their strength depends on the potion they go into, and the player's Alchemy skill hides some of them.
+        const unsigned int type = ptr.getType();
+        const ESM::Enchantment* enchantment = findEnchantment(ptr);
+        const ESM::EffectList* fullEffects = nullptr;
+        std::string heading;
+        if (type == ESM::Potion::sRecordId)
+        {
+            fullEffects = &ptr.get<ESM::Potion>()->mBase->mEffects;
+            heading = "#{Interface:MagicEffects}";
+        }
+        else if (enchantment != nullptr)
+        {
+            fullEffects = &enchantment->mEffects;
+            heading = "#{Interface:InventoryEnchantment}: " + castWhen(*enchantment);
+        }
+        if (fullEffects != nullptr && fullEffects->mList.empty())
+            fullEffects = nullptr;
+        // The effects keep their room when the panel is short, such as on a handheld. The last stat rows give way
+        // instead, which are the weight and the value that the list shows too.
+        const int effectsHeight = fullEffects != nullptr ? 34 + effectListHeight(parent, w - 32, *fullEffects) : 0;
+        const int rowsBottom = std::max(y + 60, bottom - effectsHeight);
+
         const std::vector<DetailRow> rows = detailRows(ptr);
         std::vector<std::vector<DetailRow>> otherRows;
         for (const Compared& other : compared)
@@ -469,7 +527,7 @@ namespace MWGui::ItemDetails
         }
         for (const DetailRow& row : rows)
         {
-            if (ry + 30 > bottom)
+            if (ry + 30 > rowsBottom)
                 break;
             addText(parent, x + 16, ry, w - 32, 28, row.mLabel, sFontNormal, sTextColour);
             // The value is compared with the weakest of the equipped items, which is the one worth replacing.
@@ -503,18 +561,19 @@ namespace MWGui::ItemDetails
             ry += 30;
         }
 
-        const std::vector<std::string> effects = itemEffects(ptr);
-        if (!effects.empty() && ry + 60 <= bottom)
+        if (fullEffects != nullptr && ry + 60 <= bottom)
         {
             ry += 8;
-            const unsigned int type = ptr.getType();
-            const bool consumable = type == ESM::Potion::sRecordId || type == ESM::Ingredient::sRecordId
-                || (type == ESM::Book::sRecordId && !ptr.get<ESM::Book>()->mBase->mEnchant.empty());
-            addText(parent, x + 16, ry, w - 32, 24,
-                consumable ? "#{Interface:MagicEffects}" : "#{Interface:InventoryEnchantment}", sFontSmall,
-                sDimColour);
+            addText(parent, x + 16, ry, w - 32, 24, heading, sFontSmall, sDimColour);
+            ry += 26;
+            ry = drawEffectList(parent, x + 16, ry, w - 32, bottom, *fullEffects);
+        }
+        else if (type == ESM::Ingredient::sRecordId && ry + 60 <= bottom)
+        {
+            ry += 8;
+            addText(parent, x + 16, ry, w - 32, 24, "#{Interface:MagicEffects}", sFontSmall, sDimColour);
             ry += 24;
-            for (const std::string& effect : effects)
+            for (const std::string& effect : itemEffects(ptr))
             {
                 if (ry + 26 > bottom)
                     break;

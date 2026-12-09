@@ -1,0 +1,54 @@
+# The inventory's details panel writes an enchantment's effects out in full, as the Magic screen does, and says when it
+# casts. Items that are used or strike show their charge. The amulet casts when used, the robe is a constant effect,
+# and the sword casts when it strikes. A potion's effects are written out in full too.
+launch --start "Balmora, Caius Cosades' House" --set "GUI.controller menus=true"
+console "command=player->additem \"amulet of mighty blows\" 1"
+console "command=player->additem extravagant_robe_01_red 1"
+console "command=player->additem fireblade 1"
+console "command=player->additem p_restore_health_s 1"
+pad button=b
+wait-mode Interface
+# The Amulet area, in the right column.
+pad button=dpright
+pad button=dpdown
+pad button=dpdown
+pad button=dpdown
+pad button=a
+wait frames=5
+shot amulet
+# The effect wraps onto a second line in the panel.
+expect-text "Fortify Strength 5 to 20 pts"
+expect-text "for 30 secs on Self"
+expect-text "Enchantment: Cast When Used"
+expect-order Charge "95 / 95"
+# The robe, in the Chest area of the left column, below the shirt.
+pad button=b
+pad button=dpleft
+pad button=dpup
+pad button=a
+pad button=dpdown
+wait frames=5
+shot robe
+expect-text "Enchantment: Constant Effect"
+expect-text "Feather 50 pts"
+expect-text "Detect Animal 25 ft"
+expect-no-text Charge
+# The sword, in the Weapon area at the top of the right column.
+pad button=b
+pad button=dpright
+pad button=dpup
+pad button=dpup
+pad button=dpup
+pad button=a
+wait frames=5
+shot sword
+expect-text "Enchantment: Cast When Strikes"
+expect-text "Fire Damage"
+expect-text Charge
+# The potion, the only item in the Consumables tab.
+pad button=b
+pad button=rightshoulder
+wait frames=5
+shot potion
+expect-text "Magic Effects"
+expect-text "Restore Health 10 pts for 5 secs"
