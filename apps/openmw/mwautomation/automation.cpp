@@ -290,6 +290,7 @@ namespace MWAutomation
             { "modes", std::move(modes) },
             { "window", Json::object({ { "width", windowWidth }, { "height", windowHeight } }) },
             { "scale", Settings::gui().mScalingFactor.get() },
+            { "cursor", environment.getWindowManager()->getCursorVisible() },
         });
         if (state == MWBase::StateManager::State_Running)
             result.set("cell", environment.getWorld()->getCellName());

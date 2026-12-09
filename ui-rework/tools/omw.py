@@ -1083,6 +1083,12 @@ def check_line(connection, words, timeout, log=None):
         if len(words) < 3:
             raise HarnessError("expect-order takes two or more texts")
         return check_order(request(cmd="ui"), words[1:])
+    if command in ("expect-cursor", "expect-no-cursor"):
+        need(0)
+        shown = request(cmd="state").get("cursor")
+        if shown != (command == "expect-cursor"):
+            return "the mouse pointer is " + ("shown" if shown else "hidden")
+        return None
     if command in ("expect-mode", "expect-no-mode", "expect-state"):
         need(0 if command == "expect-no-mode" else 1)
         state = request(cmd="state")

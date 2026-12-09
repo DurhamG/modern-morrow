@@ -712,3 +712,5 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   through `ControllerUi::addWheelTarget`. The rule is `MWGui::dialogueLinkBoxes`, with Google Tests. The new
   `dialogue-topic-links` scenario clicks a topic on the Deck's screen, and `touch-dialogue-links` taps one on the
   Fold's, whose 4:3 screen scales the menus' layer.
+- The harness can now check whether the game shows its mouse pointer, with `expect-cursor` and `expect-no-cursor`. The
+  `state` reply has it as `cursor`.
