@@ -563,8 +563,8 @@ namespace MWGui
         // While placing, the left stick turns the camera, and the triggers don't switch to another screen.
         if (mPlacing.isActive())
             return true;
-        // The left stick moves the selection and the right stick scrolls a book. Both are read every frame in
-        // onFrame.
+        // The left stick moves the selection and the right stick scrolls the details panel's page, such as a book.
+        // Both are read every frame in onFrame.
         return arg.axis == SDL_CONTROLLER_AXIS_LEFTX || arg.axis == SDL_CONTROLLER_AXIS_LEFTY
             || arg.axis == SDL_CONTROLLER_AXIS_RIGHTX || arg.axis == SDL_CONTROLLER_AXIS_RIGHTY;
     }
@@ -1331,7 +1331,7 @@ namespace MWGui
         return ItemDetails::drawHeader(mContent, x, y, w, stack);
     }
 
-    int InventoryScreen::drawButtonHints(int x, int y, int w, int h, int item, const std::string& action, bool scroll)
+    std::vector<Hint> InventoryScreen::buttonHints(int item, const std::string& action, bool scroll)
     {
         std::vector<Hint> hints;
         if (!action.empty())
@@ -1342,8 +1342,13 @@ namespace MWGui
             hints.emplace_back(SDL_CONTROLLER_BUTTON_LEFTSTICK, "#{Interface:QuickKey}");
         if (scroll)
             hints.emplace_back(SDL_CONTROLLER_BUTTON_RIGHTSTICK, "#{Interface:InventoryScroll}");
+        return hints;
+    }
+
+    int InventoryScreen::drawButtonHints(int x, int y, int w, int h, int item, const std::string& action, bool scroll)
+    {
         // A finger or the mouse button held on X's hint places the item, as one held on its row does.
-        return drawHints(mContent, x + 16, w - 32, y + h, hints, SDL_CONTROLLER_BUTTON_X,
+        return drawHints(mContent, x + 16, w - 32, y + h, buttonHints(item, action, scroll), SDL_CONTROLLER_BUTTON_X,
             [this](float screenX, float screenY, bool lifted) { pointerPlace(screenX, screenY, lifted); });
     }
 
@@ -1360,11 +1365,52 @@ namespace MWGui
             return;
         }
 
-        const int hintsTop = drawButtonHints(x, y, w, h, item, action);
+        if (ptr.getCellRef().getRefId() != mPageItem)
+        {
+            mPageItem = ptr.getCellRef().getRefId();
+            mPageScroll = 0.f;
+        }
         std::vector<Compared> compared;
         if (const int compare = compareItem(item); compare >= 0)
             compared.push_back(Compared{ "#{Interface:InventoryEquipped}", mItems[compare].mBase });
-        drawStats(mContent, x, headerBottom + 4, w, hintsTop - 16, ptr, compared);
+
+        // The stats go on a page of their own, which shows through an area that ends above the button hints. When the
+        // page is longer, such as for an artifact with many effects on a small screen, the right stick scrolls it.
+        const int pageY = headerBottom + 4;
+        constexpr int unlimitedHeight = 1 << 16;
+        MyGUI::Widget* area
+            = mContent->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(x, pageY, w, 0), MyGUI::Align::Default);
+        area->setNeedMouseFocus(false);
+        MyGUI::Widget* page
+            = area->createWidget<MyGUI::Widget>("", MyGUI::IntCoord(0, 0, w, unlimitedHeight), MyGUI::Align::Default);
+        page->setNeedMouseFocus(false);
+        const int pageH = drawStats(page, 0, 0, w, unlimitedHeight, ptr, compared);
+        page->setSize(w, pageH);
+
+        const int fitsBottom = y + h - hintsHeight(mContent, w - 32, buttonHints(item, action, false)) - 16;
+        const bool scrolls = pageY + pageH > fitsBottom;
+        const int hintsTop = drawButtonHints(x, y, w, h, item, action, scrolls);
+        const int areaH = std::max(0, hintsTop - 16 - pageY);
+        area->setSize(w, areaH);
+        mPagePaper = page;
+        mPageScrollMax = std::max(0, pageH - areaH);
+        mPageScroll = std::clamp(mPageScroll, 0.f, static_cast<float>(mPageScrollMax));
+        if (scrolls)
+        {
+            addWheelTarget(mContent, x, pageY, w, areaH, [this](int steps) {
+                mPageScroll
+                    = std::clamp(mPageScroll - steps * sWheelScrollStep, 0.f, static_cast<float>(mPageScrollMax));
+                placePage();
+            });
+            // A scroll bar along the panel's right edge.
+            constexpr int barWidth = 4;
+            mPageTrack = MyGUI::IntCoord(x + w - 6 - barWidth, pageY, barWidth, areaH);
+            addRect(mContent, mPageTrack.left, mPageTrack.top, mPageTrack.width, mPageTrack.height, sDimColour, 0.2f);
+            const float visible = static_cast<float>(areaH) / pageH;
+            mPageScrollThumb = addRect(mContent, mPageTrack.left, mPageTrack.top, mPageTrack.width,
+                std::max(16, static_cast<int>(mPageTrack.height * visible)), sDimColour, 0.8f);
+        }
+        placePage();
     }
 
     void InventoryScreen::drawBook(int x, int y, int w, int h, int item)

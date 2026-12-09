@@ -150,6 +150,7 @@ namespace MWGui
         void drawList(int x, int y, int w, int h, const std::vector<Row>& rows, ControllerList& list, bool focused);
         /// Returns the bottom of the header.
         int drawDetailsHeader(int x, int y, int w, int h, int item);
+        std::vector<ControllerUi::Hint> buttonHints(int item, const std::string& action, bool scroll);
         int drawButtonHints(int x, int y, int w, int h, int item, const std::string& action, bool scroll = false);
         void drawDetails(int x, int y, int w, int h, int item, const std::string& action);
         void drawBook(int x, int y, int w, int h, int item);
