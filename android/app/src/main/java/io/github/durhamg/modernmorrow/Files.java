@@ -1,8 +1,12 @@
 package io.github.durhamg.modernmorrow;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.AssetManager;
+import android.os.Build;
 import android.os.Environment;
+import android.os.storage.StorageManager;
+import android.os.storage.StorageVolume;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -11,7 +15,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The folders the engine uses, and the files the app puts in them before it starts.
@@ -21,10 +27,11 @@ import java.util.List;
  * - The user folder is the app's folder on shared storage, /sdcard/Android/data/io.github.durhamg.modernmorrow/files.
  *   It holds settings, saves and logs, and players can reach it over USB.
  *
- * The Morrowind data is looked for in the user folder's Morrowind folder, which needs no permission, then in
- * /sdcard/Morrowind, which needs "All files access". Either holds Data Files, as a Morrowind install does. The user
- * folder's Morrowind folder is made empty at the start, so that it's there to copy into over USB. DataImport copies
- * into it too, from a folder or zip file the player picks.
+ * The Morrowind data is looked for in the order DataPaths.dataFilesFolders gives: the Data Files folder the player
+ * chose, the user folder's Morrowind folder, which needs no permission, then a Morrowind folder at the top of the
+ * device's storage, each SD card and each USB drive. All but the user folder need "All files access". The user folder's
+ * Morrowind folder is made empty at the start, so that it's there to copy into over USB. DataImport copies into it too,
+ * from a folder or zip file the player picks.
  */
 final class Files {
     private Files() {}
@@ -51,9 +58,48 @@ final class Files {
         return new File(userDir(context), "Morrowind");
     }
 
-    /** The Morrowind folder at the top of the device's storage, which needs access to all files. */
-    static File sharedMorrowindDir() {
-        return new File(Environment.getExternalStorageDirectory(), "Morrowind");
+    /** Whether the app may read any file on shared storage, which Android 11 brought in. */
+    static boolean canReadAllFiles() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager();
+    }
+
+    /**
+     * The folders of the storage volumes that are there now, by their IDs: the device's own storage as "primary",
+     * first, then each SD card and USB drive by its UUID. Empty before Android 11, which can't give their folders.
+     */
+    static Map<String, File> volumes(Context context) {
+        Map<String, File> volumes = new LinkedHashMap<>();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
+            return volumes;
+        volumes.put(DataPaths.sPrimary, Environment.getExternalStorageDirectory());
+        StorageManager storage = context.getSystemService(StorageManager.class);
+        for (StorageVolume volume : storage.getStorageVolumes()) {
+            File dir = volume.getDirectory();
+            if (volume.isPrimary() || volume.getUuid() == null || dir == null)
+                continue;
+            volumes.put(volume.getUuid(), dir);
+        }
+        return volumes;
+    }
+
+    private static SharedPreferences preferences(Context context) {
+        return context.getSharedPreferences("data", Context.MODE_PRIVATE);
+    }
+
+    /** The Data Files folder the player chose to read in place, or null. */
+    static File chosenDataFiles(Context context) {
+        String path = preferences(context).getString("chosen", null);
+        return path == null ? null : new File(path);
+    }
+
+    /** Remembers the Data Files folder the player chose, or forgets it with null. */
+    static void setChosenDataFiles(Context context, File dataFiles) {
+        SharedPreferences.Editor editor = preferences(context).edit();
+        if (dataFiles == null)
+            editor.remove("chosen");
+        else
+            editor.putString("chosen", dataFiles.getAbsolutePath());
+        editor.apply();
     }
 
     /** Returns true when the game can start, or false when the Morrowind data hasn't been found. */
@@ -69,16 +115,9 @@ final class Files {
     }
 
     private static File findDataFiles(Context context) {
-        List<File> installs = new ArrayList<>();
-        installs.add(appMorrowindDir(context));
-        if (Environment.isExternalStorageManager())
-            installs.add(sharedMorrowindDir());
-        for (File install : installs) {
-            File dataFiles = new File(install, "Data Files");
-            if (new File(dataFiles, "Morrowind.esm").isFile())
-                return dataFiles;
-        }
-        return null;
+        List<File> roots = new ArrayList<>(volumes(context).values());
+        return DataPaths.firstWithData(DataPaths.dataFilesFolders(
+            chosenDataFiles(context), appMorrowindDir(context), roots, canReadAllFiles()));
     }
 
     private static void copyAssetsIfChanged(Context context) throws IOException {

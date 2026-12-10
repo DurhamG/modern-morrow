@@ -7,7 +7,6 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.DocumentsContract;
@@ -20,6 +19,7 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.File;
 import java.io.IOException;
 
 /**
@@ -34,6 +34,7 @@ import java.io.IOException;
 public class MainActivity extends Activity {
     private static final int sPickFolder = 1;
     private static final int sPickZip = 2;
+    private static final int sPickInPlace = 3;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private String mProblem;
@@ -72,6 +73,10 @@ public class MainActivity extends Activity {
             finish();
             return;
         }
+        File chosen = Files.chosenDataFiles(this);
+        if (mProblem == null && chosen != null && Files.canReadAllFiles())
+            mProblem = "Couldn't find Morrowind.esm in " + chosen + ". If it's on an SD card or a USB drive, check "
+                + "that it's in.";
         showOptions();
     }
 
@@ -87,6 +92,13 @@ public class MainActivity extends Activity {
         if (resultCode != RESULT_OK || data == null || data.getData() == null)
             return;
         mProblem = null;
+        if (requestCode == sPickInPlace) {
+            chooseInPlace(data.getData());
+            // onResume comes next, and starts the game if the folder holds the data.
+            return;
+        }
+        // The copy is what the player asked for last, so it comes before a folder they chose earlier.
+        Files.setChosenDataFiles(this, null);
         try {
             DataImport.start(this, data.getData(), requestCode == sPickZip);
         } catch (SecurityException e) {
@@ -95,10 +107,32 @@ public class MainActivity extends Activity {
         // onResume comes next, and shows the copy.
     }
 
+    /** Remembers the Data Files folder in what the picker gave, to read it where it is, or says why it can't. */
+    private void chooseInPlace(Uri tree) {
+        File folder;
+        try {
+            folder = DataPaths.folderPath(tree.getAuthority(), DocumentsContract.getTreeDocumentId(tree),
+                Files.volumes(this));
+        } catch (IllegalArgumentException e) {
+            folder = null;
+        }
+        if (folder == null) {
+            mProblem = "Modern Morrow can't read that folder where it is. Choose one on this device, an SD card or a "
+                + "USB drive, or copy the files in the first way.";
+            return;
+        }
+        File dataFiles = DataFiles.findDataFiles(folder, 2);
+        if (dataFiles == null) {
+            mProblem = "There's no Morrowind.esm in " + folder + ".";
+            return;
+        }
+        Files.setChosenDataFiles(this, dataFiles);
+    }
+
     /**
      * The three ways to give the game Morrowind's data, each with its own buttons. The first two copy the data into the
-     * app's own folder, which needs no permission. The last reads it in place, which needs access to all files, but
-     * keeps it when the app is uninstalled.
+     * app's own folder, which needs no permission. The last reads it where it is, on the device, an SD card or a USB
+     * drive, which needs access to all files, but keeps it when the app is uninstalled.
      */
     private void showOptions() {
         LinearLayout layout = page();
@@ -124,13 +158,16 @@ public class MainActivity extends Activity {
             + "Connect the device over USB, and copy Data Files into this folder:\n    " + appFolder, 18, false);
         addButton(addButtons(layout), "Check again", v -> recreate());
 
-        addHeading(layout, "3. From the top of the device's storage");
-        if (Environment.isExternalStorageManager()) {
-            addText(layout, "Put Data Files in a Morrowind folder at the top of the device's storage.", 18, false);
-            addButton(addButtons(layout), "Check again", v -> recreate());
+        addHeading(layout, "3. Without copying");
+        if (Files.canReadAllFiles()) {
+            addText(layout, "Choose the folder that holds Data Files, on this device, an SD card or a USB drive. A "
+                + "Morrowind folder at the top of any of them is found without choosing.", 18, false);
+            LinearLayout inPlace = addButtons(layout);
+            addButton(inPlace, "Choose folder", v -> pick(Intent.ACTION_OPEN_DOCUMENT_TREE, sPickInPlace));
+            addButton(inPlace, "Check again", v -> recreate());
         } else {
-            addText(layout, "Put Data Files in a Morrowind folder at the top of the device's storage, and allow "
-                + "access to all files. The files there stay when the app is uninstalled.", 18, false);
+            addText(layout, "Read the files where they are, on this device, an SD card or a USB drive. This needs "
+                + "access to all files. The files stay when the app is uninstalled.", 18, false);
             addButton(addButtons(layout), "Allow access to all files", v -> startActivity(new Intent(
                 Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))));
         }
@@ -145,11 +182,14 @@ public class MainActivity extends Activity {
             pick.addCategory(Intent.CATEGORY_OPENABLE);
             pick.setType("application/zip");
         }
-        // Downloads, where a phone keeps what it downloads.
-        pick.putExtra(DocumentsContract.EXTRA_INITIAL_URI,
-            DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download"));
-        // DataImport keeps the grant for as long as the copy takes.
-        pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        // A folder read in place is read by its path, so the picker only says which one, and needs no grant.
+        if (request != sPickInPlace) {
+            // Downloads, where a phone keeps what it downloads.
+            pick.putExtra(DocumentsContract.EXTRA_INITIAL_URI,
+                DocumentsContract.buildDocumentUri(DataPaths.sExternalStorage, "primary:Download"));
+            // DataImport keeps the grant for as long as the copy takes.
+            pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        }
         try {
             startActivityForResult(pick, request);
         } catch (ActivityNotFoundException e) {

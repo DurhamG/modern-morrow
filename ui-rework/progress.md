@@ -718,3 +718,11 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   after three seconds without the mouse, or when the menus close. On a Steam Deck with the trackpad working as a
   mouse, the pointer used to flicker into view and hide again, because any controller input hid it. A controller no
   longer hides it. The rule is `MWInput::menuPointerShown`, and the `mouse-pointer-in-menus` scenario checks it.
+- On Android, the third way to give the game its data now reads it in place from any folder the player chooses, on
+  the device, an SD card or a USB drive, after a player asked to keep the data on an external drive. It used to read
+  only `/sdcard/Morrowind`. With "All files access" on, "Choose folder" opens Android's folder picker, and
+  `DataPaths.folderPath` turns what it gives back into a path, so nothing is copied. A `Morrowind` folder at the top of
+  any volume is found without choosing. If the chosen folder is missing at start, the app names it and offers the
+  options again. The rules are in `DataPaths.java`, with JVM tests in `DataPathsTest.java`. Tried in the emulator with
+  a virtual SD card: the game reached the main menu reading from the card. Not yet tried with a real SD card or USB
+  drive.
