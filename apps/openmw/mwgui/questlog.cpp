@@ -326,6 +326,8 @@ namespace MWGui::QuestLog
 
         std::vector<Quest> quests;
         std::map<std::string, std::size_t> byName;
+        // The quests named from their first entries, by those names
+        std::map<std::string, std::vector<std::size_t>> untitled;
         const MWBase::Journal::TEntryContainer& entries = journal.getEntries();
         for (std::size_t i = 0; i < entries.size(); ++i)
         {
@@ -340,7 +342,12 @@ namespace MWGui::QuestLog
             {
                 quests.emplace_back();
                 quests.back().mNote = isNote(entry.mTopic, name);
-                quests.back().mName = name.empty() ? untitledName(entry.getText()) : std::move(name);
+                if (name.empty())
+                {
+                    name = untitledName(entry.getText());
+                    untitled[name].push_back(quests.size() - 1);
+                }
+                quests.back().mName = std::move(name);
                 quests.back().mKey = key;
             }
             Quest& quest = quests[it->second];
@@ -361,6 +368,22 @@ namespace MWGui::QuestLog
             quest.mFinished = quest.mFinished || questId.isFinished();
             quest.mPinned = quest.mPinned || questId.isPinned();
             quest.mArchived = quest.mArchived || questId.isArchived();
+        }
+
+        // Quests named from their first entries that got the same name each get a name of their own.
+        for (const auto& [name, alike] : untitled)
+        {
+            if (alike.size() < 2)
+                continue;
+            std::vector<std::string> texts;
+            for (std::size_t index : alike)
+                texts.push_back(quests[index].mEntries.front()->getText());
+            const std::vector<UntitledName> names = distinctUntitledNames(texts);
+            for (std::size_t i = 0; i < alike.size(); ++i)
+            {
+                quests[alike[i]].mName = names[i].mName;
+                quests[alike[i]].mNameKept = names[i].mKept;
+            }
         }
 
         for (Quest& quest : quests)
