@@ -319,9 +319,13 @@ namespace MWGui
         const JournalLayout::Columns columns = JournalLayout::columns(w);
         const int columnsX = x + w - 8 - columns.mPlace - columns.mFaction;
         const bool tracked = isTracked(quest);
-        // A tracked quest has the quest marker just after its name, so the name is shortened to leave room for it.
-        MyGUI::TextBox* name = addFittedText(mContent, x + 12, y + 4,
-            columns.mName - (tracked ? sTrackedMarkerSlot : 0), 26, shortName(quest), sFontNormal, nameColour);
+        // A tracked quest has the quest marker just after its name, so the name is shortened to leave room for it. A
+        // name that ends in the words telling it apart from another, such as "Caius says one of the Blades under his
+        // command, Nightblade Gildan", keeps those words and is shortened before them.
+        const std::string fullName = shortName(quest);
+        MyGUI::TextBox* name = addFittedTextKeepingEnd(mContent, x + 12, y + 4,
+            columns.mName - (tracked ? sTrackedMarkerSlot : 0), 26, fullName,
+            fullName == quest.mName ? quest.mNameKept : 0, sFontNormal, nameColour);
         if (tracked)
         {
             MyGUI::ImageBox* marker = mContent->createWidget<MyGUI::ImageBox>("ImageBox",

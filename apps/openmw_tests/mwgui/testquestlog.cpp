@@ -211,6 +211,23 @@ namespace MWGui
                 EXPECT_EQ(QuestLog::focusIndex(quests, order, quests[order[i]].mKey), i);
         }
 
+        TEST_F(MWGuiQuestLogTest, notesThatStartAlikeShouldGetNamesOfTheirOwn)
+        {
+            addQuest("blades_elone2", "", { { 1, "Caius says one of the Blades under his command, Elone, is here." } });
+            addQuest("blades_gildan2", "", { { 1, "Caius says one of the Blades under his command, Gildan, too." } });
+            addQuest("a1_note", "", { { 10, "Rules of the guild." } });
+            loadContent();
+            addEntries({ { "blades_elone2", 1, 1 }, { "blades_gildan2", 1, 2 }, { "a1_note", 10, 3 } });
+            const std::vector<QuestLog::Quest> quests = QuestLog::collect();
+            const QuestLog::Quest* elone = find(quests, "Caius says one of the Blades under his command, Elone");
+            ASSERT_NE(elone, nullptr);
+            EXPECT_EQ(elone->mNameKept, std::string_view(" Elone").size());
+            ASSERT_NE(find(quests, "Caius says one of the Blades under his command, Gildan"), nullptr);
+            const QuestLog::Quest* rules = find(quests, "Rules of the guild");
+            ASSERT_NE(rules, nullptr);
+            EXPECT_EQ(rules->mNameKept, 0);
+        }
+
         TEST_F(MWGuiQuestLogTest, questShouldBeFinishedPinnedOrArchivedWhenAnyIdIs)
         {
             addQuest("ms_fargothring", "Fargoth's Ring", { { 10, "Find the ring." } });

@@ -26,6 +26,9 @@ namespace MWGui
             // What tells the quest apart from every other quest in the journal: its name in lower case, or for a quest
             // with no name, its ID. Notes made up their names from their text, so two notes can share a name.
             std::string mKey;
+            // How many bytes at the end of the name tell it apart from another quest's name that starts the same way.
+            // A list that has to shorten the name keeps them. See distinctUntitledNames.
+            std::size_t mNameKept = 0;
             bool mFinished = false;
             // Whether this is a note rather than a quest: a journal ID with no quest name, and no entry in the game's
             // data that finishes it, such as a faction's rules or a gift. The list names it from its first entry.

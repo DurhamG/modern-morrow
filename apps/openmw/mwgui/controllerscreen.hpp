@@ -144,6 +144,10 @@ namespace MWGui
         MyGUI::TextBox* addFittedText(MyGUI::Widget* parent, int x, int y, int w, int h, std::string_view text,
             int fontHeight, const MyGUI::Colour& colour,
             MyGUI::Align align = MyGUI::Align::Left | MyGUI::Align::VCenter, std::string_view suffix = {});
+        /// Draws plain text like addFittedText, but shortened before its last kept bytes, so they stay whole. See
+        /// TextFit::shortenKeepingEnd.
+        MyGUI::TextBox* addFittedTextKeepingEnd(MyGUI::Widget* parent, int x, int y, int w, int h,
+            std::string_view text, std::size_t kept, int fontHeight, const MyGUI::Colour& colour);
 
         /// Shows the controller's icon for a button.
         void addGlyph(MyGUI::Widget* parent, int x, int y, int size, SDL_GameControllerButton button);

@@ -408,6 +408,18 @@ namespace MWGui
             return box;
         }
 
+        MyGUI::TextBox* addFittedTextKeepingEnd(MyGUI::Widget* parent, int x, int y, int w, int h,
+            std::string_view text, std::size_t kept, int fontHeight, const MyGUI::Colour& colour)
+        {
+            MyGUI::TextBox* box = addText(parent, x, y, w, h, {}, fontHeight, colour);
+            const auto measure = [&](std::string_view candidate) {
+                box->setCaption(MyGUI::UString(escaped(std::string(candidate))));
+                return box->getTextSize().width;
+            };
+            box->setCaption(MyGUI::UString(escaped(TextFit::shortenKeepingEnd(text, kept, w, measure))));
+            return box;
+        }
+
         namespace
         {
             void addGlyphImage(MyGUI::Widget* parent, int x, int y, int size, const std::string& texture)

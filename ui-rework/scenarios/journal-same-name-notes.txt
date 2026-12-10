@@ -1,21 +1,28 @@
-# Two of Caius's notes about the Blades trainers on the controller journal's Notes tab. Both notes are named from the
-# start of their text, "Caius says one of the Blades under his command,...", so they share a name. Each one must still
-# take the highlight and show its own text.
+# Caius's six notes about the Blades trainers on the controller journal's Notes tab. Notes have no quest name, so the
+# journal names them from the start of their text. All six start "Caius says one of the Blades under his command,", so
+# each name adds the trainer the note is about. The two newest notes must each take the highlight and show their own
+# text.
 launch --start "Seyda Neen, Arrille's Tradehouse" --set "GUI.controller menus=true"
+console "command=journal blades_rithleen2 1"
+console "command=journal blades_sjorvar2 1"
+console "command=journal blades_surane2 1"
+console "command=journal blades_tyermaillin2 1"
 console "command=journal blades_elone2 1"
 console "command=journal blades_gildan2 1"
 key key=J
 wait-mode Interface
 # The Notes tab is the last one, so the left shoulder wraps round to it.
 pad button=leftshoulder
-wait-text "Nightblade Gildan"
-expect-no-text "Elone the Scout"
+wait-text Redoran
+expect-order "Nightblade Gildan" "Elone the Scout" "Healer Tyermaillin" "Mage Surane Leoriane" Sjorvar "Warrior Rithleen"
+expect-no-text boat
+shot first-note
 pad button=dpdown
-wait-text "Elone the Scout"
-expect-no-text "Nightblade Gildan"
+wait-text boat
+expect-no-text Redoran
 shot second-note
 pad button=dpup
-wait-text "Nightblade Gildan"
-expect-no-text "Elone the Scout"
+wait-text Redoran
+expect-no-text boat
 pad button=b
 wait-no-mode
