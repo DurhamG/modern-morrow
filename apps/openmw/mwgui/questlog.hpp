@@ -23,6 +23,9 @@ namespace MWGui
         struct Quest
         {
             std::string mName;
+            // What tells the quest apart from every other quest in the journal: its name in lower case, or for a quest
+            // with no name, its ID. Notes made up their names from their text, so two notes can share a name.
+            std::string mKey;
             bool mFinished = false;
             // Whether this is a note rather than a quest: a journal ID with no quest name, and no entry in the game's
             // data that finishes it, such as a faction's rules or a gift. The list names it from its first entry.
@@ -98,8 +101,8 @@ namespace MWGui
         /// The first entry under each group header, as an index into the order.
         std::vector<int> groupStarts(const std::vector<Row>& rows);
 
-        /// Where the selected quest is in the order, or 0, the first quest, when the order doesn't have it.
-        int focusIndex(const std::vector<Quest>& quests, const std::vector<int>& order, std::string_view selected);
+        /// Where the quest with the selected key is in the order, or 0 when the order doesn't have it.
+        int focusIndex(const std::vector<Quest>& quests, const std::vector<int>& order, std::string_view selectedKey);
 
         /// When the entry was added, such as "16 Last Seed (Day 1)".
         std::string timestamp(const MWDialogue::StampedJournalEntry& entry);
