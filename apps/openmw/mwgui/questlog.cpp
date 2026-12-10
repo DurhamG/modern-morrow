@@ -442,4 +442,12 @@ namespace MWGui::QuestLog
                 starts.push_back(rows[i + 1].mEntry);
         return starts;
     }
+
+    int focusIndex(const std::vector<Quest>& quests, const std::vector<int>& order, std::string_view selected)
+    {
+        for (std::size_t i = 0; i < order.size(); ++i)
+            if (quests[order[i]].mName == selected)
+                return static_cast<int>(i);
+        return 0;
+    }
 }
