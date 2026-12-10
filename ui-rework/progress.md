@@ -726,3 +726,11 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   options again. The rules are in `DataPaths.java`, with JVM tests in `DataPathsTest.java`. Tried in the emulator with
   a virtual SD card: the game reached the main menu reading from the card. Not yet tried with a real SD card or USB
   drive.
+- Fixed a player's report that some of Caius's notes on the journal's Notes tab couldn't be selected: pointing at one
+  moved the highlight to another. Notes have no quest name, so the journal names each one from the start of its text,
+  and Caius's six notes about the Blades trainers all start "Caius says one of the Blades under his command,". The
+  journal remembered the selection by that name, then highlighted the first row with it, so the d-pad couldn't step
+  past it either. Two Morag Tong ring notes, two glove notes and three Imperial Cult token notes shared names the same
+  way. Each quest now has a key no other shares, its name in lower case or a note's ID, and the journal selects, pins,
+  archives and tracks by it. The rule is `QuestLog::focusIndex`, with a Google Test, and the
+  `journal-same-name-notes` scenario checks it with two of Caius's notes. The notes still look alike in the list.
