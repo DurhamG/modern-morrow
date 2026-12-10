@@ -98,6 +98,9 @@ namespace MWGui
         /// The first entry under each group header, as an index into the order.
         std::vector<int> groupStarts(const std::vector<Row>& rows);
 
+        /// Where the selected quest is in the order, or 0, the first quest, when the order doesn't have it.
+        int focusIndex(const std::vector<Quest>& quests, const std::vector<int>& order, std::string_view selected);
+
         /// When the entry was added, such as "16 Last Seed (Day 1)".
         std::string timestamp(const MWDialogue::StampedJournalEntry& entry);
 

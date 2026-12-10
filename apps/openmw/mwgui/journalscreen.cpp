@@ -220,10 +220,7 @@ namespace MWGui
 
     int JournalScreen::focusIndex(const std::vector<int>& order) const
     {
-        for (std::size_t i = 0; i < order.size(); ++i)
-            if (mQuests[order[i]].mName == mSelected)
-                return static_cast<int>(i);
-        return 0;
+        return QuestLog::focusIndex(mQuests, order, mSelected);
     }
 
     // ---------------------------------------------------------------------------------------------------------------
