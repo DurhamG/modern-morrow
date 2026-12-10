@@ -276,6 +276,7 @@ namespace MWGui::QuestLog
                 quests.emplace_back();
                 quests.back().mNote = isNote(entry.mTopic, name);
                 quests.back().mName = name.empty() ? untitledName(entry.getText()) : std::move(name);
+                quests.back().mKey = key;
             }
             Quest& quest = quests[it->second];
             quest.mEntries.push_back(&entry);
@@ -443,10 +444,10 @@ namespace MWGui::QuestLog
         return starts;
     }
 
-    int focusIndex(const std::vector<Quest>& quests, const std::vector<int>& order, std::string_view selected)
+    int focusIndex(const std::vector<Quest>& quests, const std::vector<int>& order, std::string_view selectedKey)
     {
         for (std::size_t i = 0; i < order.size(); ++i)
-            if (quests[order[i]].mName == selected)
+            if (quests[order[i]].mKey == selectedKey)
                 return static_cast<int>(i);
         return 0;
     }

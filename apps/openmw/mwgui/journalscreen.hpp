@@ -50,7 +50,8 @@ namespace MWGui
 
         Tab mTab = Tab::Recent;
         std::vector<QuestLog::Quest> mQuests;
-        // The highlighted quest, by name, so it stays highlighted when the tab changes
+        // The highlighted quest, by its key, so it stays highlighted when the tab changes. Its name won't do, because
+        // two notes can share a name.
         std::string mSelected;
         // The list's focus is set from mSelected each time the screen draws.
         ControllerList mList;

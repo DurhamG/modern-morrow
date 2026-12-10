@@ -271,7 +271,7 @@ namespace MWGui
             return;
         }
         const int focus = focusIndex(quests);
-        mSelected = mQuests[quests[focus]].mName;
+        mSelected = mQuests[quests[focus]].mKey;
         mList.setFocus(focus);
         drawList(sMargin, top, listW, bottom - top, quests, rows);
         drawDetails(px, top, panelW, bottom - top, mQuests[quests[focus]], groupStarts(rows).size() > 1);
@@ -474,7 +474,7 @@ namespace MWGui
         })->setDepth(1);
 
         // Each page starts at its top. In the details, the page scrolls to keep the highlighted topic in view.
-        std::string page = quest.mName;
+        std::string page = quest.mKey;
         for (const TopicPage& opened : mTopicPages)
             page += "\n" + std::string(opened.mTopic->getName());
         if (page != mEntriesPage)
@@ -716,7 +716,7 @@ namespace MWGui
         const std::vector<int> quests = order();
         if (quests.empty())
             return;
-        mSelected = mQuests[quests[std::clamp(mList.getFocus(), 0, static_cast<int>(quests.size()) - 1)]].mName;
+        mSelected = mQuests[quests[std::clamp(mList.getFocus(), 0, static_cast<int>(quests.size()) - 1)]].mKey;
         redraw();
     }
 
@@ -724,7 +724,7 @@ namespace MWGui
     {
         // The quest stays highlighted, so the list follows it into the Pinned group or back out of it.
         for (QuestLog::Quest& quest : mQuests)
-            if (quest.mName == mSelected)
+            if (quest.mKey == mSelected)
             {
                 QuestLog::setPinned(quest, !quest.mPinned);
                 MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
@@ -737,7 +737,7 @@ namespace MWGui
     {
         QuestMarkers* markers = MWBase::Environment::get().getWindowManager()->getQuestMarkers();
         for (QuestLog::Quest& quest : mQuests)
-            if (quest.mName == mSelected)
+            if (quest.mKey == mSelected)
             {
                 if (!Settings::gui().mQuestMarkers || quest.mFinished || quest.mNote)
                     return;
@@ -752,7 +752,7 @@ namespace MWGui
     {
         // As with pinning, the quest stays highlighted, so the list follows it into the Archived group or back out.
         for (QuestLog::Quest& quest : mQuests)
-            if (quest.mName == mSelected)
+            if (quest.mKey == mSelected)
             {
                 QuestLog::setArchived(quest, !quest.mArchived);
                 MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
@@ -780,7 +780,7 @@ namespace MWGui
             return;
         const auto next = std::upper_bound(starts.begin(), starts.end(), focusIndex(quests));
         const int focus = next != starts.end() ? *next : starts.front();
-        mSelected = mQuests[quests[focus]].mName;
+        mSelected = mQuests[quests[focus]].mKey;
         // The group's header goes to the top of the list, so the whole group shows.
         for (int i = 1; i < static_cast<int>(rows.size()); ++i)
             if (rows[i].mEntry == focus)
