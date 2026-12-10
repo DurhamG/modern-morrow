@@ -53,4 +53,25 @@ namespace
     {
         EXPECT_EQ(shorten("Stronghold", 20, tenEach), "...");
     }
+
+    TEST(MWGuiTextFitTest, aKeptEndShouldStayWholeAndTheStartBeShortened)
+    {
+        EXPECT_EQ(shortenKeepingEnd("Caius says one, Elone", 6, 150, tenEach), "Caius... Elone");
+    }
+
+    TEST(MWGuiTextFitTest, aTextThatFitsShouldBeKeptWithItsEnd)
+    {
+        EXPECT_EQ(shortenKeepingEnd("Caius says one, Elone", 6, 210, tenEach), "Caius says one, Elone");
+    }
+
+    TEST(MWGuiTextFitTest, nothingKeptShouldShortenTheEndAsUsual)
+    {
+        EXPECT_EQ(shortenKeepingEnd("Find Mathis Dalobar", 0, 100, tenEach), "Find Ma...");
+    }
+
+    TEST(MWGuiTextFitTest, aKeptEndTooWideShouldLoseTheStartAndBeShortenedItself)
+    {
+        // "... Master-at-Arms" is 180 wide, so the start goes, and "Master-at-Arms" is shortened.
+        EXPECT_EQ(shortenKeepingEnd("Caius says, Master-at-Arms", 15, 120, tenEach), "Master-at...");
+    }
 }

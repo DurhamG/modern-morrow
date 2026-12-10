@@ -42,4 +42,23 @@ namespace MWGui::TextFit
         }
         return low == 0 ? std::string(ellipsis) : withEllipsis(cuts[low - 1]);
     }
+
+    std::string shortenKeepingEnd(
+        std::string_view text, std::size_t kept, int width, const std::function<int(std::string_view)>& measure)
+    {
+        kept = std::min(kept, text.size());
+        if (kept == 0)
+            return shorten(text, width, measure);
+        const std::string end(text.substr(text.size() - kept));
+        const std::string start
+            = shorten(text.substr(0, text.size() - kept), width, [&](std::string_view candidate) {
+                  return measure(std::string(candidate) + end);
+              });
+        if (measure(start + end) <= width)
+            return start + end;
+        std::string_view endAlone = end;
+        while (!endAlone.empty() && endAlone.front() == ' ')
+            endAlone.remove_prefix(1);
+        return shorten(endAlone, width, measure);
+    }
 }
