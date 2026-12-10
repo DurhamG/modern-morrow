@@ -733,4 +733,11 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   past it either. Two Morag Tong ring notes, two glove notes and three Imperial Cult token notes shared names the same
   way. Each quest now has a key no other shares, its name in lower case or a note's ID, and the journal selects, pins,
   archives and tracks by it. The rule is `QuestLog::focusIndex`, with a Google Test, and the
-  `journal-same-name-notes` scenario checks it with two of Caius's notes. The notes still look alike in the list.
+  `journal-same-name-notes` scenario checks it with two of Caius's notes.
+- Gave those notes names of their own. Notes with no quest name whose names from their text come out the same now
+  keep the words they share at the start, then add their own words from the first one that differs, up to a comma or
+  the end of the sentence, such as "Caius says one of the Blades under his command, Nightblade Gildan". The list
+  shortens the start of such a name rather than its end, so the trainer's name shows on every screen size, as in
+  "Caius says one... Nightblade Gildan" on the Deck. When even that is too wide, the start is left out. The rules are
+  `QuestLog::distinctUntitledNames` and `TextFit::shortenKeepingEnd`, with Google Tests. The
+  `journal-same-name-notes` scenario now has all six Blades notes.
