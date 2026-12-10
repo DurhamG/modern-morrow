@@ -244,6 +244,71 @@ namespace MWGui::QuestLog
         return text;
     }
 
+    std::vector<UntitledName> distinctUntitledNames(const std::vector<std::string>& texts)
+    {
+        // The words of each text's first sentence.
+        std::vector<std::vector<std::string_view>> sentences;
+        for (const std::string& text : texts)
+        {
+            const std::string_view sentence = std::string_view(text).substr(0, text.find_first_of(".!?"));
+            std::vector<std::string_view>& words = sentences.emplace_back();
+            constexpr std::string_view spaces = " \t\r\n";
+            std::size_t start = sentence.find_first_not_of(spaces);
+            while (start != std::string_view::npos)
+            {
+                const std::size_t end = std::min(sentence.find_first_of(spaces, start), sentence.size());
+                words.push_back(sentence.substr(start, end - start));
+                start = sentence.find_first_not_of(spaces, end);
+            }
+        }
+
+        std::vector<UntitledName> names;
+        for (std::size_t i = 0; i < texts.size(); ++i)
+        {
+            const std::vector<std::string_view>& words = sentences[i];
+            // How many words at the start the text shares with the text most like it.
+            std::size_t shared = 0;
+            for (std::size_t j = 0; j < texts.size(); ++j)
+            {
+                if (j == i)
+                    continue;
+                const std::vector<std::string_view>& other = sentences[j];
+                std::size_t same = 0;
+                while (same < words.size() && same < other.size() && words[same] == other[same])
+                    ++same;
+                shared = std::max(shared, same);
+            }
+            if (shared == 0 || shared >= words.size())
+            {
+                names.push_back({ untitledName(texts[i]), 0 });
+                continue;
+            }
+
+            std::string name;
+            for (std::size_t w = 0; w < shared; ++w)
+                name += std::string(w > 0 ? " " : "") + std::string(words[w]);
+            std::string own;
+            for (std::size_t w = shared; w < words.size(); ++w)
+            {
+                std::string_view word = words[w];
+                const bool comma = word.ends_with(',');
+                if (comma)
+                    word.remove_suffix(1);
+                own += std::string(own.empty() ? "" : " ") + std::string(word);
+                if (comma)
+                    break;
+            }
+            if (own.empty())
+            {
+                names.push_back({ untitledName(texts[i]), 0 });
+                continue;
+            }
+            own = " " + untitledName(std::move(own));
+            names.push_back({ name + own, own.size() });
+        }
+        return names;
+    }
+
     void resetContentCache()
     {
         sConversationSources.reset();

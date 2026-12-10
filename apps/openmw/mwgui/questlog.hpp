@@ -118,6 +118,24 @@ namespace MWGui
         /// A name for a quest that has none, from the start of its first entry's text.
         std::string untitledName(std::string text);
 
+        /// A name made up for a quest that has none, and how many bytes at the end of it tell it apart from other
+        /// names. A list that has to shorten the name keeps those bytes and shortens the start instead. It is 0 when
+        /// the name can be shortened from the end as usual.
+        struct UntitledName
+        {
+            std::string mName;
+            std::size_t mKept = 0;
+        };
+
+        /// Names for quests with no name whose untitledName is the same, from their first entries' texts, so that
+        /// each tells its quest apart. A name keeps the words the texts share at the start, then adds the words of
+        /// its own text from the first one that differs, up to a comma or the end of the sentence. For example, notes
+        /// that start "Caius says one of the Blades under his command, Nightblade Gildan, lives in Ald'ruhn" and
+        /// "Caius says one of the Blades under his command, Elone the Scout, can usually be found" are named
+        /// "Caius says one of the Blades under his command, Nightblade Gildan" and "..., Elone the Scout". A text
+        /// whose sentence only repeats the start of another's keeps its untitledName.
+        std::vector<UntitledName> distinctUntitledNames(const std::vector<std::string>& texts);
+
         /// Forgets what was worked out from the game's content. The game's content never changes while it runs, but
         /// each test has content of its own.
         void resetContentCache();

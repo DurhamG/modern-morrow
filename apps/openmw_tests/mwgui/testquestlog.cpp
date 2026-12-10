@@ -78,6 +78,71 @@ namespace MWGui
                 "Caius Cosades gave me a package for the Blades...");
         }
 
+        using Names = std::vector<std::pair<std::string, std::size_t>>;
+
+        Names distinctNames(const std::vector<std::string>& texts)
+        {
+            Names result;
+            for (const QuestLog::UntitledName& name : QuestLog::distinctUntitledNames(texts))
+                result.emplace_back(name.mName, name.mKept);
+            return result;
+        }
+
+        TEST(MWGuiQuestLogTextTest, distinctNamesShouldAddEachTextsOwnWordsUpToAComma)
+        {
+            EXPECT_EQ(distinctNames({
+                          "Caius says one of the Blades under his command, Nightblade Gildan, lives in Ald'ruhn.",
+                          "Caius says one of the Blades under his command, Elone the Scout, is in Seyda Neen.",
+                      }),
+                (Names{
+                    { "Caius says one of the Blades under his command, Nightblade Gildan", 18 },
+                    { "Caius says one of the Blades under his command, Elone the Scout", 16 },
+                }));
+        }
+
+        TEST(MWGuiQuestLogTextTest, distinctNamesShouldStopAtTheEndOfTheSentence)
+        {
+            EXPECT_EQ(distinctNames({
+                          "As a token of appreciation, I have received a Septim Ring. Wear it well.",
+                          "As a token of appreciation, I have received a Maran Amulet. Wear it well.",
+                      }),
+                (Names{
+                    { "As a token of appreciation, I have received a Septim Ring", 12 },
+                    { "As a token of appreciation, I have received a Maran Amulet", 13 },
+                }));
+        }
+
+        TEST(MWGuiQuestLogTextTest, distinctNamesShouldStartFromTheTextMostAlike)
+        {
+            // The first two share "I have returned the Ring of Sanguine", and the third only "I have returned the".
+            EXPECT_EQ(distinctNames({
+                          "I have returned the Ring of Sanguine Transfiguring Wisdom, one of the 27 Threads.",
+                          "I have returned the Ring of Sanguine Transcendent Wisdom, one of the 27 Threads.",
+                          "I have returned the Glove of Sanguine Swiftblade, one of the 27 Threads.",
+                      }),
+                (Names{
+                    { "I have returned the Ring of Sanguine Transfiguring Wisdom", 21 },
+                    { "I have returned the Ring of Sanguine Transcendent Wisdom", 20 },
+                    { "I have returned the Glove of Sanguine Swiftblade", 29 },
+                }));
+        }
+
+        TEST(MWGuiQuestLogTextTest, distinctNamesShouldBreakALongOwnPartAtAWord)
+        {
+            EXPECT_EQ(distinctNames({
+                          "A note about the first of many things that one could write down at great length here.",
+                          "A note about the second thing.",
+                      })[0],
+                (std::pair<std::string, std::size_t>{
+                    "A note about the first of many things that one could write down...", 50 }));
+        }
+
+        TEST(MWGuiQuestLogTextTest, distinctNamesShouldKeepTheUsualNameForARepeatedText)
+        {
+            EXPECT_EQ(distinctNames({ "Rules of the Fighters Guild. Do not steal.", "Rules of the Fighters Guild." }),
+                (Names{ { "Rules of the Fighters Guild", 0 }, { "Rules of the Fighters Guild", 0 } }));
+        }
+
         class MWGuiQuestLogTest : public JournalFixture
         {
         protected:
