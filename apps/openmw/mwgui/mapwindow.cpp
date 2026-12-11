@@ -867,7 +867,7 @@ namespace MWGui
 #ifdef USE_OPENXR
         : WindowPinnableBase("openmw_map_window_vr.layout")
 #else
-        : WindowPinnableBase("openmw_map_window.layout")
+        : WindowPinnableBase("mm_map_window.layout")
 #endif
         , LocalMapBase(customMarkers, localMapRender, true)
         , NoDrop(drag, mMainWidget)

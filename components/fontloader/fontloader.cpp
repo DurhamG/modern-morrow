@@ -320,7 +320,7 @@ namespace Gui
         }
 
         // TODO: it may be worth to take in account resolution change, but it is not safe to replace used assets
-        std::unique_ptr<MyGUI::IDataStream> layersStream(dataManager->getData("openmw_layers.xml"));
+        std::unique_ptr<MyGUI::IDataStream> layersStream(dataManager->getData("mm_layers.xml"));
         MyGUI::IntSize bookSize = getBookSize(layersStream.get());
         float bookScale = MyGUIPlatform::ScalingLayer::getScaleFactor(bookSize);
         const VFS::Path::Normalized oldDataPath(dataManager->getResourcePath());

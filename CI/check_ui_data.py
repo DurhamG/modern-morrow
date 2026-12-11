@@ -5,23 +5,36 @@
   context's en.yaml. A missing key shows on screen as the raw tag.
 - Every tag built from a prefix, such as "#{Interface:InventoryTab" + name + "}", has at least one key with that
   prefix. The rest of such a key can't be found by reading the code.
-- Every MyGUI layer that the code or a layout puts widgets on exists in openmw_layers.xml. A missing layer hides the
+- Every MyGUI layer that the code or a layout puts widgets on exists in mm_layers.xml. A missing layer hides the
   widgets without an error.
 - Every file under files/data is listed in files/data/CMakeLists.txt. An unlisted file is left out of the build's
   resources folder, and so out of every release.
 - Every setting in android/settings.cfg exists in files/settings-default.cfg. The game ignores an unknown setting
   there without saying so.
+- Every MyGUI file that has a name upstream OpenMW uses is the same as upstream's. Mods for OpenMW replace MyGUI files
+  by name, and a mod's copy of one that this fork changed lacks the fork's widgets, which stops the game when a window
+  looks for one. A file the fork changes gets a name of its own, starting with mm_, unless KEEPS_UPSTREAM_NAME lists
+  it. CI/upstream_mygui.txt lists
+  upstream's files and a hash of each. After taking in upstream changes, write it again with
+  python3 CI/check_ui_data.py --record-upstream <upstream commit>.
 
 Run it from anywhere: python3 CI/check_ui_data.py. It prints each problem with its file and line, and exits with 1
 when there is any.
 """
 
+import hashlib
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "files" / "data"
+UPSTREAM_MYGUI = ROOT / "CI" / "upstream_mygui.txt"
+# Changed files that keep upstream's name on purpose, so that mods can still replace them.
+# - The HUD: the fork's HUD looks up no widget that upstream's lacks, so a HUD mod made for upstream still works, in
+#   place of the fork's HUD.
+KEEPS_UPSTREAM_NAME = {"openmw_hud.layout"}
 
 # Tags in comments that only show what a tag looks like.
 IGNORED_TAGS = {("apps/openmw/mwgui/controllerscreen.hpp", "Context:Key")}
@@ -89,18 +102,18 @@ def check_l10n(problems):
 
 def check_layers(problems):
     defined = set()
-    for _, line in lines_of(DATA / "mygui" / "openmw_layers.xml"):
+    for _, line in lines_of(DATA / "mygui" / "mm_layers.xml"):
         defined.update(DEFINED_LAYER.findall(line))
     for path in sorted((ROOT / "apps/openmw/mwgui").glob("*.cpp")):
         for number, line in lines_of(path):
             for layer in PANEL_LAYER.findall(line):
                 if layer not in defined:
-                    problems.append(f"{relative(path)}:{number}: layer {layer} is not in openmw_layers.xml")
+                    problems.append(f"{relative(path)}:{number}: layer {layer} is not in mm_layers.xml")
     for path in sorted((DATA / "mygui").glob("*.layout")):
         for number, line in lines_of(path):
             for layer in LAYOUT_LAYER.findall(line):
                 if layer not in defined:
-                    problems.append(f"{relative(path)}:{number}: layer {layer} is not in openmw_layers.xml")
+                    problems.append(f"{relative(path)}:{number}: layer {layer} is not in mm_layers.xml")
 
 
 def check_data_files_listed(problems):
@@ -138,12 +151,49 @@ def check_android_settings(problems):
             problems.append(f"android/settings.cfg:{number}: [{section}] {key} is not in files/settings-default.cfg")
 
 
+def content_hash(data):
+    # Git may check text files out with Windows line endings.
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
+
+
+def record_upstream(commit):
+    names = subprocess.run(["git", "ls-tree", "--name-only", f"{commit}:files/data/mygui"], cwd=ROOT,
+                           check=True, capture_output=True, text=True).stdout.split()
+    with open(UPSTREAM_MYGUI, "w", encoding="utf-8", newline="\n") as out:
+        out.write(f"# MyGUI files in upstream OpenMW's files/data/mygui at {commit}, with a SHA-256 of each.\n")
+        out.write("# Written by python3 CI/check_ui_data.py --record-upstream. See that script.\n")
+        for name in sorted(names):
+            data = subprocess.run(["git", "show", f"{commit}:files/data/mygui/{name}"], cwd=ROOT, check=True,
+                                  capture_output=True).stdout
+            out.write(f"{content_hash(data)} {name}\n")
+
+
+def check_upstream_mygui(problems):
+    upstream = {}
+    for _, line in lines_of(UPSTREAM_MYGUI):
+        if line.strip() and not line.startswith("#"):
+            digest, name = line.split(maxsplit=1)
+            # The game finds files whatever their case.
+            upstream[name.strip().lower()] = digest
+    for path in sorted((DATA / "mygui").iterdir()):
+        digest = upstream.get(path.name.lower())
+        if path.name.lower() in KEEPS_UPSTREAM_NAME:
+            continue
+        if digest is not None and content_hash(path.read_bytes()) != digest:
+            problems.append(f"{relative(path)}: changed from upstream's file of the same name, which a mod's copy "
+                            "replaces. Give it a name of its own, starting with mm_.")
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--record-upstream":
+        record_upstream(sys.argv[2])
+        return 0
     problems = []
     check_l10n(problems)
     check_layers(problems)
     check_data_files_listed(problems)
     check_android_settings(problems)
+    check_upstream_mygui(problems)
     for problem in problems:
         print(problem)
     if problems:

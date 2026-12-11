@@ -722,7 +722,7 @@ namespace MWGui
     }
 
     SettingsWindow::SettingsWindow(Files::ConfigurationManager& cfgMgr)
-        : WindowBase("openmw_settings_window.layout")
+        : WindowBase("mm_settings_window.layout")
         , mKeyboardMode(true)
         , mCurrentPage(static_cast<size_t>(-1))
         , mCfgMgr(cfgMgr)

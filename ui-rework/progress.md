@@ -741,3 +741,14 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   "Caius says one... Nightblade Gildan" on the Deck. When even that is too wide, the start is left out. The rules are
   `QuestLog::distinctUntitledNames` and `TextFit::shortenKeepingEnd`, with Google Tests. The
   `journal-same-name-notes` scenario now has all six Blades notes.
+- A player's Android game stopped after the intro video with "widget name 'QuestsButton' in layout
+  'openmw_map_window.layout' not found". Mods replace MyGUI files by name, and an older copy of the map window's
+  layout in the player's data, from a UI mod made for upstream OpenMW, lacked the button the fork added. Upstream has
+  the same weakness, but the fork changes layouts that UI mods often replace. The MyGUI files the fork changed now
+  have names of their own: `mm_core.xml`, `mm_layers.xml`, `mm_map_window.layout`, `mm_inventory_tabs.layout` and
+  `mm_settings_window.layout`, so a mod's older copies of upstream's files are ignored. The HUD keeps
+  `openmw_hud.layout` on purpose: the fork's HUD looks up no widget that upstream's lacks, so HUD layout mods still
+  replace it. `CI/check_ui_data.py` now fails when a file in `files/data/mygui` keeps an upstream name but differs
+  from upstream's copy, using the hashes in `CI/upstream_mygui.txt`. In the Fold emulator, with upstream's copies of
+  all six files in `Data Files/mygui`, the build before the change stopped with the player's error. The build after it
+  started, drew the old HUD in the mod's arrangement, and opened the controller map with its hints and tab bar.

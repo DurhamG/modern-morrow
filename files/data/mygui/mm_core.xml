@@ -2,7 +2,7 @@
 <MyGUI>
     <MyGUI type="List">
         <List file="skins.xml" />
-        <List file="openmw_layers.xml" />
+        <List file="mm_layers.xml" />
         <List file="openmw_pointer.xml" />
         <List file="openmw_settings.xml" />
         <List file="openmw_lua.xml" />

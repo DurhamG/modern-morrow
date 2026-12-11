@@ -26,7 +26,7 @@ This opens with the inventory key, or B on a gamepad. Morrowind shows four windo
 - **2c. Magic.** Powers, spells and enchanted items, with the selected one marked, and active effects. Code: `spellwindow`, `spellview`, `spellmodel`. Layout: `openmw_spell_window`.
 - **2d. Map.** The local map and the world map, with door markers and the player's own notes. Code: `mapwindow`. Layouts: `openmw_map_window`, `openmw_edit_note`.
 
-With controller menus on, an overlay also shows the tabs for the four windows (`inventorytabsoverlay`, layout `openmw_inventory_tabs`) and a bar of button hints (`controllerbuttonsoverlay`, layout `openmw_controllerbuttons`).
+With controller menus on, an overlay also shows the tabs for the four windows (`inventorytabsoverlay`, layout `mm_inventory_tabs`) and a bar of button hints (`controllerbuttonsoverlay`, layout `openmw_controllerbuttons`).
 
 ### 3. Dialogue
 
@@ -82,7 +82,7 @@ Paged books, and scrolls as a single page. Both can have a "take" button. They s
 
 - **The menu itself:** new, load, save, options, credits and exit, shown both at startup and when Escape or Start is pressed in game. Code: `mainmenu`. Layout: `openmw_mainmenu`.
 - **Save and load:** the list of characters and saves, with a screenshot and details. Code: `savegamedialog`. Layout: `openmw_savegame_dialog`.
-- **Options:** tabs for preferences, audio, controls (key and gamepad rebinding), video and language. A "Scripts" tab holds settings pages that Lua builds. Code: `settingswindow`. Lua: `files/data/scripts/omw/settings/`. Layout: `openmw_settings_window`.
+- **Options:** tabs for preferences, audio, controls (key and gamepad rebinding), video and language. A "Scripts" tab holds settings pages that Lua builds. Code: `settingswindow`. Lua: `files/data/scripts/omw/settings/`. Layout: `mm_settings_window`.
 - **Confirmation dialogs**, such as "Are you sure you want to quit?". Code: `confirmationdialog`. Layout: `openmw_confirmation_dialog`.
 
 ## Seen once or rarely
