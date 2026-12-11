@@ -191,8 +191,12 @@ set(BUILTIN_DATA_FILES
     shaders/internal_distortion.omwfx
 
     mygui/core.skin
-    mygui/core.xml
     mygui/core_layouteditor.xml
+    mygui/mm_core.xml
+    mygui/mm_inventory_tabs.layout
+    mygui/mm_layers.xml
+    mygui/mm_map_window.layout
+    mygui/mm_settings_window.layout
     mygui/openmw_alchemy_window.layout
     mygui/openmw_book.layout
     mygui/openmw_box.skin.xml
@@ -223,16 +227,13 @@ set(BUILTIN_DATA_FILES
     mygui/openmw_infobox.layout
     mygui/openmw_interactive_messagebox.layout
     mygui/openmw_interactive_messagebox_notransp.layout
-    mygui/openmw_inventory_tabs.layout
     mygui/openmw_inventory_window.layout
     mygui/openmw_journal.layout
     mygui/openmw_journal.skin.xml
-    mygui/openmw_layers.xml
     mygui/openmw_lua.xml
     mygui/openmw_list.skin.xml
     mygui/openmw_mainmenu.layout
     mygui/openmw_mainmenu.skin.xml
-    mygui/openmw_map_window.layout
     mygui/openmw_map_window.skin.xml
     mygui/openmw_messagebox.layout
     mygui/openmw_pointer.xml
@@ -240,7 +241,6 @@ set(BUILTIN_DATA_FILES
     mygui/openmw_resources.xml
     mygui/openmw_scroll.layout
     mygui/openmw_scroll.skin.xml
-    mygui/openmw_settings_window.layout
     mygui/openmw_settings.xml
     mygui/openmw_spell_window.layout
     mygui/openmw_stats_window.layout

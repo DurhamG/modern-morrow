@@ -11,7 +11,7 @@ namespace MWGui
     ///        ResourceImageSetPointer that we need.
     /// \example MyGUI::FactoryManager::getInstance().registerFactory<ResourceImageSetPointerFix>("Resource",
     /// "ResourceImageSetPointer");
-    ///          MyGUI::ResourceManager::getInstance().load("core.xml");
+    ///          MyGUI::ResourceManager::getInstance().load("mm_core.xml");
     class ResourceImageSetPointerFix final : public MyGUI::IPointer
     {
         MYGUI_RTTI_DERIVED(ResourceImageSetPointerFix)

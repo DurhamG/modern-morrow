@@ -25,6 +25,7 @@ This checkout is being used to rework the in-game UI for gamepads, TVs and handh
 - A bug fix starts with a test that fails because of the bug, wherever a test can show it.
 - Shell scripts that players run are tested too, as in `CI/test_auto_update.sh`.
 - Run `python CI/check_ui_data.py` after adding a localisation key, a layer or a data file, and `python ui-rework/tools/prerelease.py` before a release.
+- Don't change a file in `files/data/mygui/` that keeps upstream OpenMW's name. Mods replace those files by name, and a mod's older copy lacks the fork's widgets. Rename the file with an `mm_` prefix in the same commit, as with `mm_map_window.layout`. `CI/check_ui_data.py` fails on a changed file that keeps upstream's name, unless its `KEEPS_UPSTREAM_NAME` lists it, as it does the HUD so that HUD mods still work.
 
 ## Building
 

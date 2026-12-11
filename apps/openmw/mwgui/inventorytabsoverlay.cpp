@@ -23,7 +23,7 @@ namespace MWGui
     }
 
     InventoryTabsOverlay::InventoryTabsOverlay()
-        : WindowBase("openmw_inventory_tabs.layout")
+        : WindowBase("mm_inventory_tabs.layout")
     {
         constexpr std::string_view kTabIds[] = { "TabMap", "TabInventory", "TabSpells", "TabStats", "TabJournal" };
 
