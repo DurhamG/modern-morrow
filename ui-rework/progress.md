@@ -752,3 +752,12 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   from upstream's copy, using the hashes in `CI/upstream_mygui.txt`. In the Fold emulator, with upstream's copies of
   all six files in `Data Files/mygui`, the build before the change stopped with the player's error. The build after it
   started, drew the old HUD in the mod's arrangement, and opened the controller map with its hints and tab bar.
+- Rebased the fork onto upstream's 0.52.0 release (the tag `openmw-0.52.0`, commit `6624b6b935`), on the branch
+  `rebase-0.52`. The old base, `16b14001cf`, was the point where upstream branched 0.52 off, plus its bump to 0.53.0. So
+  the version goes back to 0.52.0, and the fork gains the 34 fixes upstream made to 0.52 before the release. The save
+  format is still 41. Upstream now shows a moon and star logo, with the star turning, while the game's files load.
+  - Two commits conflicted: the README, which keeps the fork's text, and the crash message, which has upstream's new
+    wording with Modern Morrow's name.
+  - Two others merged cleanly but didn't compile, and were fixed in the commits that added the code. The conversation
+    panel passed `onSelectListItem` an index that upstream dropped. The spellmaking and enchanting panel read
+    `mButtonMapping`, which upstream replaced with an effect ID on each button.

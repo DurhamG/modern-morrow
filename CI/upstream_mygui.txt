@@ -1,4 +1,4 @@
-# MyGUI files in upstream OpenMW's files/data/mygui at 16b14001cf, with a SHA-256 of each.
+# MyGUI files in upstream OpenMW's files/data/mygui at openmw-0.52.0, with a SHA-256 of each.
 # Written by python3 CI/check_ui_data.py --record-upstream. See that script.
 6490bf888add03fefa6c507fcf03d5b179b8b61dd67ebc72eafc8caa9eeb36d4 OpenMWResourcePlugin.xml
 14e3b0db994da67ac6531371ed99849e8956c397c93945c4335bf1ddd09f8e6f core.skin

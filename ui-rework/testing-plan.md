@@ -2,7 +2,7 @@
 
 This is a plan for the automated tests that Modern Morrow's own code needs. It is written to be carried out one commit at a time by an agent that has not seen the analysis behind it. Every claim about the code below was checked against the `ui-rework` branch at commit `8ecdb1a9c5`.
 
-The fork split from upstream OpenMW at `16b14001cf`. Its own tests today are three save record tests in `apps/components_tests/esm3/testsaveload.cpp` and four quicksave history tests in `apps/openmw_tests/mwstate/testquicksavemanager.cpp`. The 48 harness scenarios in `ui-rework/scenarios/` check nothing by themselves. They save pictures and UI dumps for a person to look at.
+The fork split from upstream OpenMW at `16b14001cf`, and has sat on the 0.52.0 release since 2026-12-24. Its own tests today are three save record tests in `apps/components_tests/esm3/testsaveload.cpp` and four quicksave history tests in `apps/openmw_tests/mwstate/testquicksavemanager.cpp`. The 48 harness scenarios in `ui-rework/scenarios/` check nothing by themselves. They save pictures and UI dumps for a person to look at.
 
 ## 1. The tiers
 
