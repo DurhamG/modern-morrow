@@ -769,3 +769,7 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
 - GitHub issue #17, magic effects without their strength in the item details, is the same as #12, fixed in v0.1.3. The
   player's picture looks like v0.1.2, which is still marked as the latest release. The `inventory-enchantments` scenario now
   also checks the scroll from the report, in the inventory and the barter panel.
+- Fixed the Android part of GitHub issue #18: the app wrote the whole user `openmw.cfg` again on each start, so lines
+  added for mods were lost. It now writes only its own part, at the top, and keeps the rest. Lines added to the file an
+  older version wrote are kept too. When the player lists `Morrowind.esm` themself, the app leaves the game files out of
+  its part, because the engine stops when a file is listed twice. The rules are in `GameConfig`, with JVM tests.

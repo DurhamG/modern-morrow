@@ -192,6 +192,21 @@ The Android version supports gamepads and touch controls. You need to own Morrow
 
 Uninstalling the app deletes its folder, including your saves and the game data the first two ways put there. The `Morrowind` folder at the top of the storage stays.
 
+### Mods
+
+The app finds Morrowind, Tribunal and Bloodmoon by itself. To add a mod, list it in `Android/data/io.github.durhamg.modernmorrow/files/config/openmw.cfg`, which appears after the game has started once:
+
+1. **Copy the mod to the device**, such as to `Android/data/io.github.durhamg.modernmorrow/files/Mods/Trees`.
+2. **Close Modern Morrow**, and open `openmw.cfg` in a text editor. Android hides the `Android/data` folder from most file managers on the device, so it is easiest over USB.
+3. **Add the mod's lines at the end.** Use a `data=` line for its folder, a `content=` line for each `.esp`, `.esm` or `.omwaddon` file, and a `fallback-archive=` line for each `.bsa` file:
+
+   ```
+   data="/sdcard/Android/data/io.github.durhamg.modernmorrow/files/Mods/Trees"
+   content=Trees.esp
+   ```
+
+The app writes the top part of the file again on each start, and keeps your lines below it. Your files load after the game's own, in the order you list them. To set the whole load order yourself, list `content=Morrowind.esm` and the other game files among your lines too, and the app leaves the order to you. Mods in a folder elsewhere on the device need "All files access", which you can give the app in Android's settings.
+
 ### Touch controls
 
 - **Left thumb:** walk and strafe.

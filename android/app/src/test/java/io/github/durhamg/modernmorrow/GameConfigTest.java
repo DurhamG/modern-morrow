@@ -1,6 +1,7 @@
 package io.github.durhamg.modernmorrow;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
@@ -41,10 +42,33 @@ public class GameConfigTest {
         return dir;
     }
 
-    /** The user openmw.cfg's lines after the comment and the data folder. */
+    /** The user openmw.cfg's lines, without comments. */
+    private static List<String> settings(File configDir) throws IOException {
+        List<String> lines = new ArrayList<>();
+        for (String line : Files.readAllLines(new File(configDir, "openmw.cfg").toPath()))
+            if (!line.isEmpty() && !line.startsWith("#"))
+                lines.add(line);
+        return lines;
+    }
+
+    /** The user openmw.cfg's lines after the data folder, without comments. */
     private static List<String> gameFiles(File configDir) throws IOException {
-        List<String> lines = new ArrayList<>(Files.readAllLines(new File(configDir, "openmw.cfg").toPath()));
-        return lines.subList(2, lines.size());
+        List<String> lines = settings(configDir);
+        return lines.subList(1, lines.size());
+    }
+
+    private static void append(File file, String text) throws IOException {
+        write(file, read(file) + text);
+    }
+
+    private static String dataLine(File data) {
+        return "data=\"" + data.getAbsolutePath() + "\"";
+    }
+
+    /** The openmw.cfg that versions up to 0.1.4 wrote on each start. */
+    private static String oldConfig(File data) {
+        return "# Written by the app on each start. Changes here are lost.\n" + dataLine(data) + "\n"
+            + "content=Morrowind.esm\nfallback-archive=Morrowind.bsa\n";
     }
 
     @Test
@@ -77,15 +101,109 @@ public class GameConfigTest {
     }
 
     @Test
-    public void userConfigShouldBeWrittenAgainOverAnOldOne() throws IOException {
+    public void userConfigShouldKeepThePlayersLinesBelowItsOwn() throws IOException {
         File config = mTemp.newFolder("config");
-        write(new File(config, "openmw.cfg"), "data=\"/somewhere/else\"\ncontent=Old.esm\ncontent=Older.esm\n"
-            + "content=Oldest.esm\ncontent=More.esm\ncontent=Still more.esm\ncontent=Last.esm\n");
+        File cfg = new File(config, "openmw.cfg");
+        File data = dataFiles("Morrowind.esm", "Morrowind.bsa");
+        GameConfig.writeUserConfig(config, data);
+        append(cfg, "# My mods\ndata=\"/sdcard/Mods/Trees\"\ncontent=Trees.esp\n");
+        GameConfig.writeUserConfig(config, data);
+        assertEquals(Arrays.asList(dataLine(data), "content=Morrowind.esm", "fallback-archive=Morrowind.bsa",
+                         "data=\"/sdcard/Mods/Trees\"", "content=Trees.esp"),
+            settings(config));
+        assertTrue(read(cfg).contains("# My mods\n"));
+    }
+
+    @Test
+    public void userConfigShouldStayTheSameWhenNothingChanged() throws IOException {
+        File config = mTemp.newFolder("config");
+        File cfg = new File(config, "openmw.cfg");
         File data = dataFiles("Morrowind.esm");
         GameConfig.writeUserConfig(config, data);
-        String text = read(new File(config, "openmw.cfg"));
-        assertTrue(text, text.contains("data=\"" + data.getAbsolutePath() + "\""));
-        assertEquals(Arrays.asList("content=Morrowind.esm"), gameFiles(config));
+        append(cfg, "\ncontent=Trees.esp\n\n# The end");
+        GameConfig.writeUserConfig(config, data);
+        String first = read(cfg);
+        GameConfig.writeUserConfig(config, data);
+        assertEquals(first, read(cfg));
+    }
+
+    @Test
+    public void userConfigShouldFollowTheDataFolderWhenItMoves() throws IOException {
+        File config = mTemp.newFolder("config");
+        GameConfig.writeUserConfig(config, dataFiles("Morrowind.esm", "Tribunal.esm"));
+        append(new File(config, "openmw.cfg"), "content=Trees.esp\n");
+        File moved = new File(mTemp.newFolder("SD card"), "Data Files");
+        write(new File(moved, "Morrowind.esm"), "");
+        GameConfig.writeUserConfig(config, moved);
+        assertEquals(Arrays.asList(dataLine(moved), "content=Morrowind.esm", "content=Trees.esp"), settings(config));
+    }
+
+    @Test
+    public void userConfigShouldReplaceTheOneOldVersionsWrote() throws IOException {
+        File config = mTemp.newFolder("config");
+        File cfg = new File(config, "openmw.cfg");
+        write(cfg, oldConfig(new File("/somewhere/else")));
+        File data = dataFiles("Morrowind.esm");
+        GameConfig.writeUserConfig(config, data);
+        assertEquals(Arrays.asList(dataLine(data), "content=Morrowind.esm"), settings(config));
+        assertFalse(read(cfg).contains("Changes here are lost"));
+    }
+
+    @Test
+    public void userConfigShouldKeepLinesAddedToTheOneOldVersionsWrote() throws IOException {
+        File config = mTemp.newFolder("config");
+        File data = dataFiles("Morrowind.esm");
+        write(new File(config, "openmw.cfg"),
+            oldConfig(data).replace("content=Morrowind.esm\n", "content=Morrowind.esm\ncontent=Trees.esp\n")
+                + "data=\"/sdcard/Mods\"\n");
+        GameConfig.writeUserConfig(config, data);
+        assertEquals(
+            Arrays.asList(dataLine(data), "content=Morrowind.esm", "content=Trees.esp", "data=\"/sdcard/Mods\""),
+            settings(config));
+    }
+
+    @Test
+    public void userConfigShouldKeepLinesAddedAmongItsOwn() throws IOException {
+        File config = mTemp.newFolder("config");
+        File cfg = new File(config, "openmw.cfg");
+        File data = dataFiles("Morrowind.esm");
+        GameConfig.writeUserConfig(config, data);
+        // Above the app's own data folder, and after the game's files.
+        write(cfg, read(cfg)
+                       .replace(dataLine(data), "data=\"/sdcard/Mods\"\n" + dataLine(data))
+                       .replace("content=Morrowind.esm\n", "content=Morrowind.esm\ncontent=Trees.esp\n"));
+        GameConfig.writeUserConfig(config, data);
+        assertEquals(
+            Arrays.asList(dataLine(data), "content=Morrowind.esm", "data=\"/sdcard/Mods\"", "content=Trees.esp"),
+            settings(config));
+    }
+
+    @Test
+    public void userConfigShouldUseThePlayersOwnLoadOrder() throws IOException {
+        // The engine stops when a game file is listed twice, such as when a player copies their computer's openmw.cfg.
+        File config = mTemp.newFolder("config");
+        String own = "fallback-archive=Morrowind.bsa\ncontent=morrowind.esm\ncontent=Trees.esm\ncontent=Tribunal.esm\n";
+        write(new File(config, "openmw.cfg"), own);
+        File data = dataFiles("Morrowind.esm", "Morrowind.bsa", "Tribunal.esm", "Tribunal.bsa");
+        for (int start = 0; start < 2; ++start) {
+            GameConfig.writeUserConfig(config, data);
+            assertEquals(Arrays.asList(dataLine(data), "fallback-archive=Morrowind.bsa", "content=morrowind.esm",
+                             "content=Trees.esm", "content=Tribunal.esm"),
+                settings(config));
+        }
+    }
+
+    @Test
+    public void userConfigShouldReadFilesSavedOnWindows() throws IOException {
+        File config = mTemp.newFolder("config");
+        File cfg = new File(config, "openmw.cfg");
+        File data = dataFiles("Morrowind.esm");
+        GameConfig.writeUserConfig(config, data);
+        // Notepad can start the file with a byte order mark, and ends lines with a carriage return too.
+        write(cfg, "\uFEFF" + (read(cfg) + "content=Trees.esp\n").replace("\n", "\r\n"));
+        GameConfig.writeUserConfig(config, data);
+        assertEquals(Arrays.asList(dataLine(data), "content=Morrowind.esm", "content=Trees.esp"), settings(config));
+        assertTrue(read(cfg).startsWith("#"));
     }
 
     @Test
