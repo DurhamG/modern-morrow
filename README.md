@@ -143,6 +143,7 @@ Optional improvements
 These options change the gameplay, so they're off by default. Turn them on in the Prefs tab of the options.
 
 - **Run Fatigue.** Walking is annoying with a controller, so this option lets you reduce run fatigue to 50%, 25%, or 0%. It defaults to the vanilla 100%.
+- **Magicka Regeneration.** Your magicka comes back as you play. You choose how long it takes to fill from empty, from 30 seconds to 5 minutes. The Atronach birthsign still stops it.
 
 Trying it
 ---------

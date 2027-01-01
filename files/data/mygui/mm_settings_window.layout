@@ -235,6 +235,13 @@
                     </Widget>
                 </Widget>
                 <Widget type="HBox" position="4 640 340 28">
+                    <Widget type="AutoSizedTextBox" skin="SandText" position="0 4 89 16" align="Left Top">
+                        <Property key="Caption" value="#{OMWEngine:MagickaRegeneration}"/>
+                    </Widget>
+                    <Widget type="ComboBox" skin="MW_ComboBox" position="0 0 120 24" align="Left Top" name="MagickaRegeneration">
+                    </Widget>
+                </Widget>
+                <Widget type="HBox" position="4 670 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="Game"/>
                         <UserString key="SettingName" value="warn before exclusive choices"/>
@@ -244,7 +251,7 @@
                         <Property key="Caption" value="#{OMWEngine:WarnBeforeExclusiveChoices}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 670 340 28">
+                <Widget type="HBox" position="4 700 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="Game"/>
                         <UserString key="SettingName" value="NPCs make way for player"/>
@@ -254,7 +261,7 @@
                         <Property key="Caption" value="#{OMWEngine:NPCsMakeWay}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 700 340 28">
+                <Widget type="HBox" position="4 730 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="GUI"/>
                         <UserString key="SettingName" value="quest markers"/>
@@ -264,7 +271,7 @@
                         <Property key="Caption" value="#{OMWEngine:QuestMarkers}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 730 340 28">
+                <Widget type="HBox" position="4 760 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="GUI"/>
                         <UserString key="SettingName" value="quest compass"/>
@@ -274,7 +281,7 @@
                         <Property key="Caption" value="#{OMWEngine:QuestCompass}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 760 340 28">
+                <Widget type="HBox" position="4 790 340 28">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="GUI"/>
                         <UserString key="SettingName" value="new quest markers"/>
@@ -284,7 +291,7 @@
                         <Property key="Caption" value="#{OMWEngine:NewQuestMarkers}"/>
                     </Widget>
                 </Widget>
-                <Widget type="HBox" position="4 790 340 28" name="ShowTouchesRow">
+                <Widget type="HBox" position="4 820 340 28" name="ShowTouchesRow">
                     <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top">
                         <UserString key="SettingCategory" value="Input"/>
                         <UserString key="SettingName" value="show touches"/>

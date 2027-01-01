@@ -57,6 +57,7 @@
 #include "combat.hpp"
 #include "creaturestats.hpp"
 #include "greetingstate.hpp"
+#include "magickaregeneration.hpp"
 #include "makeway.hpp"
 #include "movement.hpp"
 #include "npcstats.hpp"
@@ -423,7 +424,7 @@ namespace MWMechanics
         // magic effects
         adjustMagicEffects(ptr, duration);
 
-        // fatigue restoration
+        // fatigue restoration, and the player's magicka regeneration
         calculateRestoration(ptr, duration);
     }
 
@@ -947,6 +948,21 @@ namespace MWMechanics
             return;
 
         MWMechanics::CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
+
+        const int magickaRegenerationTime = Settings::game().mMagickaRegenerationTime;
+        if (magickaRegenerationTime > 0 && ptr == getPlayer())
+        {
+            const bool stunted
+                = stats.getMagicEffects().getOrDefault(ESM::MagicEffect::StuntedMagicka).getMagnitude() > 0;
+            DynamicStat<float> magicka = stats.getMagicka();
+            const float regenerated = regenerateMagicka(
+                magicka.getCurrent(), magicka.getModified(), duration, magickaRegenerationTime, stunted);
+            if (regenerated != magicka.getCurrent())
+            {
+                magicka.setCurrent(regenerated);
+                stats.setMagicka(magicka);
+            }
+        }
 
         // Current fatigue can be above base value due to a fortify effect.
         // In that case stop here and don't try to restore.

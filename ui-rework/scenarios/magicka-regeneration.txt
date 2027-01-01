@@ -1,0 +1,78 @@
+# With "magicka regeneration time" at 60, the player's magicka takes 60 seconds to come back from empty to full. The
+# player uses all of it up, then stands still for five seconds. The game's own clock measures the time, so a slow machine
+# gives the same result.
+launch --start "Seyda Neen" --set "Game.magicka regeneration time=60"
+console "command=player->modcurrentmagicka -1000"
+lua "code=local m = require('openmw.types').Actor.stats.dynamic.magicka(require('openmw.self')); _G.start = { time = require('openmw.core').getSimulationTime(), magicka = m.current }" context=player
+wait seconds=5
+expect-lua "local m = require('openmw.types').Actor.stats.dynamic.magicka(require('openmw.self')); local gain = (require('openmw.core').getSimulationTime() - _G.start.time) * m.base / 60; print(gain > 1 and math.abs(m.current - _G.start.magicka - gain) < 0.3)" true context=player
+# It stops at the maximum.
+console "command=player->modcurrentmagicka 1000"
+wait seconds=1
+expect-lua "local m = require('openmw.types').Actor.stats.dynamic.magicka(require('openmw.self')); print(m.current == m.base + m.modifier)" true context=player
+# The Atronach's Stunted Magicka stops it.
+console "command=player->addspell wombburn"
+wait seconds=1
+console "command=player->modcurrentmagicka -1000"
+wait seconds=3
+expect-lua "print(require('openmw.types').Actor.stats.dynamic.magicka(require('openmw.self')).current)" 0 context=player
+# At 0, none comes back.
+launch --start "Seyda Neen" --set "Game.magicka regeneration time=0"
+console "command=player->modcurrentmagicka -1000"
+wait seconds=3
+expect-lua "print(require('openmw.types').Actor.stats.dynamic.magicka(require('openmw.self')).current)" 0 context=player
+# The Options' Prefs tab has a row for it, below Increase Minimum Run Speed. Right steps along the times.
+launch --start "Seyda Neen" --set "GUI.controller menus=true" --set "Game.magicka regeneration time=240"
+key key=Escape
+wait frames=10
+click-text Options
+wait-text "Load Newest Save at Start"
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+pad button=dpdown
+wait frames=3
+expect-order "Increase Minimum Run Speed" "Magicka Regeneration" "240 seconds"
+pad button=dpright
+wait frames=5
+expect-order "Magicka Regeneration" "270 seconds"
+# After the longest time, they go round to off again.
+pad button=dpright
+wait frames=5
+shot prefs
+expect-order "Magicka Regeneration" "300 seconds"
+pad button=dpright
+wait frames=5
+expect-no-text "300 seconds"
+pad button=dpleft
+wait frames=5
+expect-order "Magicka Regeneration" "300 seconds"

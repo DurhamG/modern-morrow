@@ -43,6 +43,7 @@ file(GLOB UNITTEST_SRC_FILES
     mwgui/testquestreview.cpp
     mwgui/testquesttargets.cpp
     mwgui/testtextfit.cpp
+    mwgui/testmagickaregenerationchoices.cpp
     mwgui/testquesttracking.cpp
     mwgui/testquestmarkerlabels.cpp
     mwgui/testqueststarts.cpp
@@ -60,6 +61,7 @@ file(GLOB UNITTEST_SRC_FILES
 
     mwmechanics/testglancingblows.cpp
     mwmechanics/testlevelling.cpp
+    mwmechanics/testmagickaregeneration.cpp
     mwmechanics/testmakeway.cpp
     mwmechanics/testrunfatigue.cpp
     mwmechanics/testrunspeed.cpp

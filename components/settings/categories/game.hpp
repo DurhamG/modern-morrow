@@ -58,6 +58,8 @@ namespace Settings
         SettingValue<bool> mKeepLevelUpProgress{ mIndex, "Game", "keep level up progress" };
         SettingValue<bool> mGlancingBlows{ mIndex, "Game", "glancing blows" };
         SettingValue<bool> mMinimumRunSpeed{ mIndex, "Game", "minimum run speed" };
+        SettingValue<int> mMagickaRegenerationTime{ mIndex, "Game", "magicka regeneration time",
+            makeMaxSanitizerInt(0) };
         SettingValue<bool> mWarnBeforeExclusiveChoices{ mIndex, "Game", "warn before exclusive choices" };
         SettingValue<bool> mTurnToMovementDirection{ mIndex, "Game", "turn to movement direction" };
         SettingValue<bool> mSmoothMovement{ mIndex, "Game", "smooth movement" };

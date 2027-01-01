@@ -28,9 +28,9 @@ namespace MWGui
 
     private:
         void draw();
-        /// Changes the focused option. With wrap, as A does, it turns an option on or off, or steps Run Fatigue along
-        /// its choices and round from the last to the first. Without wrap, as the d-pad does, a positive delta turns
-        /// an option on and a negative one turns it off, and Run Fatigue stops at either end of its choices.
+        /// Changes the focused option. With wrap, as A does, it turns an option on or off, or steps one with more
+        /// choices, such as Run Fatigue, along them and round from the last to the first. Without wrap, as the d-pad
+        /// does, a positive delta turns an option on and a negative one turns it off, and the steps stop at either end.
         void change(int delta, bool wrap);
 
         MyGUI::Widget* mPanel = nullptr;

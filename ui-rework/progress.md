@@ -773,3 +773,8 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   added for mods were lost. It now writes only its own part, at the top, and keeps the rest. Lines added to the file an
   older version wrote are kept too. When the player lists `Morrowind.esm` themself, the app leaves the game files out of
   its part, because the engine stops when a file is listed twice. The rules are in `GameConfig`, with JVM tests.
+- A `Game.magicka regeneration time` setting, from issue #18, with a row on the Options' Prefs tab and the new game's
+  Gameplay Options. It is how many seconds of play the player's magicka takes to fill from empty. The menus offer Off,
+  the default, and 30 to 300 seconds in steps of 30. Stunted Magicka stops it, and waiting adds none. The rules are
+  `MWMechanics::regenerateMagicka` and `magickaregenerationchoices.hpp`, with Google Tests, and the
+  `magicka-regeneration` scenario checks it in the game.

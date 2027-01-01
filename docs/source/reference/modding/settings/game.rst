@@ -411,6 +411,22 @@ Game Settings
    Sneaking, walking and actors other than the player are unchanged.
 
 .. omw-setting::
+   :title: magicka regeneration time
+   :type: int
+   :range: ≥ 0
+   :default: 0
+   :location: :bdg-info:`In Game > Options > Prefs`
+
+   How many seconds of play the player's magicka takes to come back from empty to full. 0 means none comes back.
+   In Morrowind, magicka only comes back from sleep, potions and a few magic effects.
+
+   The options offer 30 to 300 seconds, in steps of 30. At 60, a sixtieth of the player's maximum magicka comes back
+   each second, in and out of combat. It comes back only while the game runs, not while a menu pauses it, and waiting or
+   travelling adds none. Sleeping restores magicka as in Morrowind.
+   Stunted Magicka stops it, so a player born under the Atronach still gets none.
+   Only the player is affected.
+
+.. omw-setting::
    :title: warn before exclusive choices
    :type: boolean
    :range: true, false

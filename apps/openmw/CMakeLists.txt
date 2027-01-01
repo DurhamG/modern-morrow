@@ -48,6 +48,7 @@ add_openmw_dir (mwgui
     magicscreen statsscreen dialoguepanel pausemenu itemdetails lootpanel barterpanel barterquantity placingrules placemode questlog questcompletion journallayout textfit questtargets queststarts questcorrections questmarkers questmarkerlabels questcompass breathmeter questreview topiclearning
     journalscreen journallinks servicepanel controllerdialog readingpanel companionpanel choicescreen quickkeyslots
     quickkeyassigner alchemypanel effectcraftpanel toolpanel createclasspanel touchoverlay touchtrace listscroll replyfit
+    magickaregenerationchoices
     textpacking mainmenubuttons
     )
 
@@ -108,7 +109,7 @@ add_openmw_dir (mwmechanics
     aicast aiescort aiface aiactivate aicombat recharge repair enchanting pathfinding pathgrid security spellcasting spellresistance
     disease pickpocket levelledlist combat steering obstacle autocalcspell difficultyscaling aicombataction summoning
     character actors objects aistate weaponpriority spellpriority weapontype spellutil
-    spelleffects runfatigue levelling glancingblows runspeed makeway
+    spelleffects runfatigue levelling glancingblows runspeed makeway magickaregeneration
     )
 
 add_openmw_dir (mwstate

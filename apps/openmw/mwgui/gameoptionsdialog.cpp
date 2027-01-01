@@ -16,6 +16,7 @@
 #include "../mwbase/windowmanager.hpp"
 #include "../mwbase/world.hpp"
 
+#include "magickaregenerationchoices.hpp"
 #include "runfatiguechoices.hpp"
 
 namespace MWGui
@@ -29,6 +30,7 @@ namespace MWGui
             GlancingBlows,
             MinimumRunSpeed,
             RunFatigue,
+            MagickaRegeneration,
             NPCsMakeWay,
             ExclusiveChoices,
             QuestMarkers,
@@ -43,7 +45,7 @@ namespace MWGui
             const char* mDescription;
         };
 
-        constexpr std::array<OptionText, 10> sOptions = { {
+        constexpr std::array<OptionText, 11> sOptions = { {
             { Option::RetroactiveHealth, "#{OMWEngine:RetroactiveHealth}",
                 "#{Interface:GameOptionsRetroactiveHealthText}" },
             { Option::KeepLevelUpProgress, "#{OMWEngine:KeepLevelUpProgress}",
@@ -51,6 +53,8 @@ namespace MWGui
             { Option::GlancingBlows, "#{OMWEngine:GlancingBlows}", "#{Interface:GameOptionsGlancingBlowsText}" },
             { Option::MinimumRunSpeed, "#{OMWEngine:MinimumRunSpeed}", "#{Interface:GameOptionsMinimumRunSpeedText}" },
             { Option::RunFatigue, "#{OMWEngine:RunFatigue}", "#{Interface:GameOptionsRunFatigueText}" },
+            { Option::MagickaRegeneration, "#{OMWEngine:MagickaRegeneration}",
+                "#{Interface:GameOptionsMagickaRegenerationText}" },
             { Option::NPCsMakeWay, "#{OMWEngine:NPCsMakeWay}", "#{Interface:GameOptionsNPCsMakeWayText}" },
             { Option::ExclusiveChoices, "#{OMWEngine:WarnBeforeExclusiveChoices}",
                 "#{Interface:GameOptionsExclusiveChoicesText}" },
@@ -83,6 +87,7 @@ namespace MWGui
                 case Option::NewQuestMarkers:
                     return &Settings::gui().mNewQuestMarkers;
                 case Option::RunFatigue:
+                case Option::MagickaRegeneration:
                     break;
             }
             return nullptr;
@@ -92,6 +97,9 @@ namespace MWGui
         {
             if (const Settings::SettingValue<bool>* setting = boolSetting(option))
                 return setting->get() ? "#{Interface:On}" : "#{Interface:Off}";
+            if (option == Option::MagickaRegeneration)
+                return magickaRegenerationText(sMagickaRegenerationChoices[nearestMagickaRegenerationChoice(
+                    Settings::game().mMagickaRegenerationTime)]);
             const float fatigue = sRunFatigueChoices[nearestRunFatigueChoice(Settings::game().mRunFatigue)];
             return std::to_string(static_cast<int>(fatigue * 100.f + 0.5f)) + "%";
         }
@@ -166,6 +174,13 @@ namespace MWGui
                 return;
             setting->set(value);
         }
+        else if (option == Option::MagickaRegeneration)
+        {
+            const int value = stepMagickaRegenerationChoice(Settings::game().mMagickaRegenerationTime, delta, wrap);
+            if (value == Settings::game().mMagickaRegenerationTime)
+                return;
+            Settings::game().mMagickaRegenerationTime.set(value);
+        }
         else
         {
             const float value = stepRunFatigueChoice(Settings::game().mRunFatigue, delta, wrap);
@@ -214,7 +229,7 @@ namespace MWGui
             }
             const MyGUI::Colour colour = focused ? sActiveColour : sBrightColour;
             addText(mPanel, sMargin + 18, ry, listW - 130, entryH - 4, sOptions[i].mName, sFontNormal, colour);
-            addText(mPanel, sMargin + listW - 110, ry, 92, entryH - 4, valueText(sOptions[i].mOption), sFontNormal,
+            addText(mPanel, sMargin + listW - 168, ry, 150, entryH - 4, valueText(sOptions[i].mOption), sFontNormal,
                 colour, MyGUI::Align::Right | MyGUI::Align::VCenter);
         };
         // Pointing at an option shows its description, and clicking it changes it, as A does.

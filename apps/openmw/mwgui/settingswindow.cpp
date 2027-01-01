@@ -46,6 +46,7 @@
 #include "../mwlua/luamanagerimp.hpp"
 
 #include "confirmationdialog.hpp"
+#include "magickaregenerationchoices.hpp"
 #include "runfatiguechoices.hpp"
 #include "weightedsearch.hpp"
 
@@ -134,6 +135,12 @@ namespace
     {
         // A value set by hand in settings.cfg shows as the nearest choice.
         box->setIndexSelected(MWGui::nearestRunFatigueChoice(Settings::game().mRunFatigue));
+    }
+
+    void updateMagickaRegenerationComboBox(MyGUI::ComboBox* box)
+    {
+        // A value set by hand in settings.cfg shows as the nearest choice.
+        box->setIndexSelected(MWGui::nearestMagickaRegenerationChoice(Settings::game().mMagickaRegenerationTime));
     }
 
     void updateAnisotropyComboBox(MyGUI::ComboBox* box)
@@ -761,6 +768,7 @@ namespace MWGui
         getWidget(mLightsResetButton, "LightsResetButton");
         getWidget(mMaxLights, "MaxLights");
         getWidget(mRunFatigue, "RunFatigue");
+        getWidget(mMagickaRegeneration, "MagickaRegeneration");
         getWidget(mScriptFilter, "ScriptFilter");
         getWidget(mScriptList, "ScriptList");
         getWidget(mScriptBox, "ScriptBox");
@@ -812,6 +820,10 @@ namespace MWGui
             += MyGUI::newDelegate(this, &SettingsWindow::onLightsResetButtonClicked);
         mMaxLights->eventComboChangePosition += MyGUI::newDelegate(this, &SettingsWindow::onMaxLightsChanged);
         mRunFatigue->eventComboChangePosition += MyGUI::newDelegate(this, &SettingsWindow::onRunFatigueChanged);
+        for (const int seconds : sMagickaRegenerationChoices)
+            mMagickaRegeneration->addItem(magickaRegenerationText(seconds));
+        mMagickaRegeneration->eventComboChangePosition
+            += MyGUI::newDelegate(this, &SettingsWindow::onMagickaRegenerationChanged);
 
         // Showing touches is only for touch controls.
         MyGUI::Widget* showTouchesRow = nullptr;
@@ -891,6 +903,7 @@ namespace MWGui
 
         updateMaxLightsComboBox(mMaxLights);
         updateRunFatigueComboBox(mRunFatigue);
+        updateMagickaRegenerationComboBox(mMagickaRegeneration);
 
         const std::string& shadowMethod = Settings::shadows().mComputeSceneBounds;
         if (shadowMethod == "bounds")
@@ -1130,6 +1143,12 @@ namespace MWGui
     {
         if (pos < sRunFatigueChoices.size())
             Settings::game().mRunFatigue.set(sRunFatigueChoices[pos]);
+    }
+
+    void SettingsWindow::onMagickaRegenerationChanged(MyGUI::ComboBox* /*sender*/, size_t pos)
+    {
+        if (pos < sMagickaRegenerationChoices.size())
+            Settings::game().mMagickaRegenerationTime.set(sMagickaRegenerationChoices[pos]);
     }
 
     void SettingsWindow::onLightsResetButtonClicked(MyGUI::Widget* /*sender*/)
