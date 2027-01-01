@@ -1,11 +1,12 @@
 # The inventory's details panel writes an enchantment's effects out in full, as the Magic screen does, and says when it
 # casts. Items that are used or strike show their charge. The amulet casts when used, the robe is a constant effect,
-# and the sword casts when it strikes. A potion's effects are written out in full too.
+# and the sword casts when it strikes. A potion's and a scroll's effects are written out in full too.
 launch --start "Balmora, Caius Cosades' House" --set "GUI.controller menus=true"
 console "command=player->additem \"amulet of mighty blows\" 1"
 console "command=player->additem extravagant_robe_01_red 1"
 console "command=player->additem fireblade 1"
 console "command=player->additem p_restore_health_s 1"
+console "command=player->additem sc_ekashslocksplitter 1"
 pad button=b
 wait-mode Interface
 # The Amulet area, in the right column.
@@ -45,10 +46,33 @@ shot sword
 expect-text "Enchantment: Cast When Strikes"
 expect-text "Fire Damage"
 expect-text Charge
-# The potion, the only item in the Consumables tab.
+# The scroll and the potion, the only items in the Consumables tab, with the more valuable scroll first. An Open effect's
+# strength says what locks it opens.
 pad button=b
 pad button=rightshoulder
+wait frames=5
+shot scroll
+expect-text "Enchantment: Cast Once"
+expect-text "Open 100 pts"
+pad button=dpdown
 wait frames=5
 shot potion
 expect-text "Magic Effects"
 expect-text "Restore Health 10 pts for 5 secs"
+# The barter panel shows the same details, on its Sell tab.
+launch --start "Seyda Neen, Arrille's Tradehouse" --set "GUI.controller menus=true"
+console "command=player->additem sc_ekashslocksplitter 1"
+console "command=\"arrille\"->forcegreeting"
+wait frames=20
+pad button=rightshoulder
+pad button=dpdown
+pad button=a
+wait frames=20
+wait-mode Barter
+pad button=rightshoulder
+wait frames=5
+pad button=dpdown hold=60
+wait frames=5
+shot barter-scroll
+expect-text "Enchantment: Cast Once"
+expect-text "Open 100 pts"

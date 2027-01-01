@@ -766,3 +766,6 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   the replies are drawn smaller. One that still doesn't fit, as a mod can have, is split into pages, and Down reads on
   through them, so every reply can be read whole. The rules are in `MWGui::ReplyFit`, with Google Tests. The
   `controller-dialogue-choice` scenario shows a long reply, and reads one with two pages.
+- GitHub issue #17, magic effects without their strength in the item details, is the same as #12, fixed in v0.1.3. The
+  player's picture looks like v0.1.2, which is still marked as the latest release. The `inventory-enchantments` scenario now
+  also checks the scroll from the report, in the inventory and the barter panel.
