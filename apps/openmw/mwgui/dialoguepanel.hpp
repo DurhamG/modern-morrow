@@ -8,6 +8,7 @@
 #include <SDL_events.h>
 
 #include "controllerscreen.hpp"
+#include "replyfit.hpp"
 
 namespace Gui
 {
@@ -61,6 +62,10 @@ namespace MWGui
             bool mAsked = false;
             // The choice's ID, for choices
             int mChoice = -1;
+            // The lines a choice's reply wraps onto. A reply too long for the list is split into several rows, each
+            // with the same label and choice, and all but the last of them continue on the next.
+            std::vector<std::string> mLines;
+            bool mContinues = false;
         };
 
         // A topic's blue text in an answer, counted in the characters the answer shows, without its colour tags.
@@ -96,7 +101,15 @@ namespace MWGui
         int mShownDisposition = -1;
         std::vector<AnswerLink> mLinks;
 
+        // The options list's rows as last drawn.
+        std::vector<Row> mRows;
+
         std::vector<Row> buildRows() const;
+        // Wraps the replies in mRows to a width, splits those taller than the list into pages, and returns the size
+        // to draw them at.
+        ReplyFit::TextSize wrapReplies(int width, int listHeight);
+        // The row of an option, counting options only, or null when there is no such option.
+        const Row* optionRow(int option) const;
         std::vector<std::string> mentionedTopics() const;
         bool inChoice() const;
 

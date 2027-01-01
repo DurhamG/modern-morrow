@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <array>
+#include <limits>
+#include <utility>
 
 #include <MyGUI_Gui.h>
 #include <MyGUI_ILayer.h>
@@ -42,6 +44,9 @@ namespace MWGui
         constexpr int sServiceRowHeight = 52;
         constexpr int sHistoryTop = sPanelTop + 56;
         constexpr int sHintsHeight = 44;
+
+        // The sizes the replies to choose from can be drawn at.
+        constexpr std::array<ReplyFit::TextSize, 2> sReplySizes = { { { sFontNormal, 24 }, { sFontSmall, 20 } } };
 
         // How far the conversation scrolls per second with the right stick pushed all the way, in canvas units.
         constexpr float sHistoryScrollSpeed = 600.f;
@@ -465,6 +470,52 @@ namespace MWGui
         return rows;
     }
 
+    ReplyFit::TextSize DialoguePanel::wrapReplies(int width, int listHeight)
+    {
+        const auto wrap = [&](const Row& row, const ReplyFit::TextSize& size) {
+            return wrapText(mOptions, row.mLabel, width, size.mFontHeight, std::numeric_limits<std::size_t>::max());
+        };
+        const ReplyFit::TextSize size
+            = ReplyFit::chooseSize(sReplySizes, listHeight, [&](const ReplyFit::TextSize& candidate) {
+                  std::size_t longest = 0;
+                  for (const Row& row : mRows)
+                      if (row.mChoice >= 0)
+                          longest = std::max(longest, wrap(row, candidate).size());
+                  return static_cast<int>(longest);
+              });
+
+        std::vector<Row> rows;
+        for (const Row& row : mRows)
+        {
+            if (row.mChoice < 0)
+            {
+                rows.push_back(row);
+                continue;
+            }
+            const std::vector<std::string> lines = wrap(row, size);
+            auto line = lines.begin();
+            for (const int count :
+                ReplyFit::pages(static_cast<int>(lines.size()), ReplyFit::maxLines(listHeight, size)))
+            {
+                Row& page = rows.emplace_back(row);
+                page.mLines.assign(line, line + count);
+                line += count;
+                page.mContinues = line != lines.end();
+            }
+        }
+        mRows = std::move(rows);
+        return size;
+    }
+
+    const DialoguePanel::Row* DialoguePanel::optionRow(int option) const
+    {
+        int index = 0;
+        for (const Row& row : mRows)
+            if (row.mHeader.empty() && index++ == option)
+                return &row;
+        return nullptr;
+    }
+
     void DialoguePanel::drawOptions()
     {
         clearChildren(mOptions);
@@ -473,29 +524,6 @@ namespace MWGui
         const int x = cols.mOptionsX;
         const int w = cols.mOptionsW;
         int y = sPanelTop + 12;
-
-        const std::vector<Row> rows = buildRows();
-        mOptionCount = 0;
-        for (const Row& row : rows)
-            mOptionCount += row.mHeader.empty() ? 1 : 0;
-
-        // Keep the focus on the same option when the list changes around it.
-        if (mFocusOnTop)
-        {
-            mList.setFocus(0);
-            mFocusedLabel.clear();
-        }
-        else if (!mFocusedLabel.empty())
-        {
-            for (int i = 0, index = 0; i < static_cast<int>(rows.size()); ++i)
-            {
-                if (!rows[i].mHeader.empty())
-                    continue;
-                if (rows[i].mLabel == mFocusedLabel)
-                    mList.setFocus(index);
-                ++index;
-            }
-        }
 
         if (inChoice())
         {
@@ -533,17 +561,47 @@ namespace MWGui
             y += 44;
         }
 
+        const int listBottom = sPanelBottom - 8;
+        const int listHeight = listBottom - y;
+        mRows = buildRows();
+        const ReplyFit::TextSize replySize = wrapReplies(w - 16, listHeight);
+        const std::vector<Row>& rows = mRows;
+
+        mOptionCount = 0;
+        for (const Row& row : rows)
+            mOptionCount += row.mHeader.empty() ? 1 : 0;
+
+        // Keep the focus on the same option when the list changes around it.
+        const Row* focusedRow = optionRow(mList.getFocus());
+        if (mFocusOnTop)
+        {
+            mList.setFocus(0);
+            mFocusedLabel.clear();
+        }
+        else if (!mFocusedLabel.empty() && (focusedRow == nullptr || focusedRow->mLabel != mFocusedLabel))
+        {
+            for (int i = 0, index = 0; i < static_cast<int>(rows.size()); ++i)
+            {
+                if (!rows[i].mHeader.empty())
+                    continue;
+                if (rows[i].mLabel == mFocusedLabel)
+                    mList.setFocus(index);
+                ++index;
+            }
+        }
+
         // The rows, scrolled so the focused one is in view.
-        const auto rowHeight = [&](const Row& row) {
+        const auto rowHeight = [&](std::size_t i) {
+            const Row& row = rows[i];
             if (!row.mHeader.empty())
                 return sRowHeight;
             if (row.mChoice >= 0)
-                return static_cast<int>(wrapText(mOptions, row.mLabel, w - 16, sFontNormal, 4).size()) * 24 + 10;
+                return ReplyFit::rowHeight(static_cast<int>(rows[i].mLines.size()), replySize);
             return row.mDetail.empty() ? sRowHeight : sServiceRowHeight;
         };
         std::vector<ControllerList::Row> listRows;
-        for (const Row& row : rows)
-            listRows.push_back({ rowHeight(row), row.mHeader.empty() });
+        for (std::size_t i = 0; i < rows.size(); ++i)
+            listRows.push_back({ rowHeight(i), rows[i].mHeader.empty() });
         const auto drawRow = [&](std::size_t i, int rowY, bool focused) {
             const Row& row = rows[i];
             const int h = listRows[i].mHeight;
@@ -565,10 +623,13 @@ namespace MWGui
                 colour = sActiveColour;
             if (row.mChoice >= 0)
             {
-                const std::vector<std::string> lines = wrapText(mOptions, row.mLabel, w - 16, sFontNormal, 4);
-                for (std::size_t line = 0; line < lines.size(); ++line)
-                    addText(mOptions, x + 4, rowY + 5 + static_cast<int>(line) * 24, w - 8, 24, escaped(lines[line]),
-                        sFontNormal, colour);
+                int lineY = rowY + ReplyFit::sRowPadding / 2;
+                for (const std::string& line : row.mLines)
+                {
+                    addFittedText(
+                        mOptions, x + 4, lineY, w - 8, replySize.mLineHeight, line, replySize.mFontHeight, colour);
+                    lineY += replySize.mLineHeight;
+                }
             }
             else if (!row.mDetail.empty())
             {
@@ -580,15 +641,18 @@ namespace MWGui
         };
         // Pointing at an option focuses it, and clicking it chooses it, as A does. The list's area starts left of the
         // options, where the focus highlight does.
-        const int listBottom = sPanelBottom - 8;
         mList.draw(
-            mOptions, x - 8, y, w + 8, listBottom - y, listRows, drawRow, [this] { focusMoved(); },
+            mOptions, x - 8, y, w + 8, listHeight, listRows, drawRow, [this] { focusMoved(); },
             [] { pressButton(SDL_CONTROLLER_BUTTON_A); });
 
         // What the buttons do now.
         std::vector<std::pair<SDL_GameControllerButton, std::string>> hints;
         if (inChoice())
+        {
             hints.emplace_back(SDL_CONTROLLER_BUTTON_A, "#{Interface:DialogueReply}");
+            if (const Row* row = optionRow(mList.getFocus()); row != nullptr && row->mContinues)
+                hints.emplace_back(SDL_CONTROLLER_BUTTON_DPAD_DOWN, "#{Interface:DialogueReadOn}");
+        }
         else if (!mWindow.mGoodbye)
         {
             if (mOptionCount > 0)
@@ -613,8 +677,16 @@ namespace MWGui
             MyGUI::TextBox* text = addText(mHints, x + 32, y - 3, 220, 30, label, sFontNormal, sBrightColour);
             // Clicking a hint presses its button.
             const SDL_GameControllerButton pressed = button;
-            addPointerTarget(
-                mHints, x, y - 3, 32 + text->getTextSize().width, 30, nullptr, [pressed] { pressButton(pressed); });
+            addPointerTarget(mHints, x, y - 3, 32 + text->getTextSize().width, 30, nullptr, [this, pressed] {
+                // The d-pad is read in onFrame rather than as presses, so its hint moves the focus itself.
+                if (pressed == SDL_CONTROLLER_BUTTON_DPAD_DOWN)
+                {
+                    mList.setFocus(mList.getFocus() + 1);
+                    focusMoved();
+                }
+                else
+                    pressButton(pressed);
+            });
             x += 32 + text->getTextSize().width + 26;
         }
     }
@@ -727,22 +799,17 @@ namespace MWGui
 
     void DialoguePanel::activate()
     {
-        const std::vector<Row> rows = buildRows();
-        int index = 0;
-        for (const Row& row : rows)
-        {
-            if (!row.mHeader.empty())
-                continue;
-            if (index++ != mList.getFocus())
-                continue;
-            MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
-            if (row.mChoice >= 0)
-                mWindow.onChoiceActivated(row.mChoice);
-            else if (mWindow.mGoodbye)
-                mWindow.onGoodbyeActivated();
-            else
-                mWindow.onSelectListItem(row.mLabel);
+        const Row* row = optionRow(mList.getFocus());
+        if (row == nullptr)
             return;
-        }
+        // The window redraws the panel, which replaces the rows.
+        const Row chosen = *row;
+        MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
+        if (chosen.mChoice >= 0)
+            mWindow.onChoiceActivated(chosen.mChoice);
+        else if (mWindow.mGoodbye)
+            mWindow.onGoodbyeActivated();
+        else
+            mWindow.onSelectListItem(chosen.mLabel);
     }
 }

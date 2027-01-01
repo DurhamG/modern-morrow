@@ -47,6 +47,7 @@ file(GLOB UNITTEST_SRC_FILES
     mwgui/testquestmarkerlabels.cpp
     mwgui/testqueststarts.cpp
     mwgui/testquickkeyslots.cpp
+    mwgui/testreplyfit.cpp
     mwgui/testrunfatiguechoices.cpp
     mwgui/testtextpacking.cpp
     mwgui/testtopiclearning.cpp

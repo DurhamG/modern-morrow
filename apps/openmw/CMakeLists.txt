@@ -47,7 +47,7 @@ add_openmw_dir (mwgui
     postprocessorhud settings worlditemmodel itemtransfer inventorytabsoverlay controllerscreen inventoryscreen
     magicscreen statsscreen dialoguepanel pausemenu itemdetails lootpanel barterpanel barterquantity placingrules placemode questlog questcompletion journallayout textfit questtargets queststarts questcorrections questmarkers questmarkerlabels questcompass breathmeter questreview topiclearning
     journalscreen journallinks servicepanel controllerdialog readingpanel companionpanel choicescreen quickkeyslots
-    quickkeyassigner alchemypanel effectcraftpanel toolpanel createclasspanel touchoverlay touchtrace listscroll
+    quickkeyassigner alchemypanel effectcraftpanel toolpanel createclasspanel touchoverlay touchtrace listscroll replyfit
     textpacking mainmenubuttons
     )
 

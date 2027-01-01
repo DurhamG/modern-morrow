@@ -20,3 +20,37 @@ wait frames=10
 wait-mode Dialogue
 shot answered
 expect-mode Dialogue
+# A long reply wraps onto as many lines as it needs. It is longer than any in the game. No line holds all of its end,
+# as the fourth line once did with everything that was left, which ran off the panel.
+console "command=choice \"Yes. I went to the tomb as you asked, and I found the amulet on a table beside the altar. There was a book there too, about the family who built the place, and I think you should read it. The last page says who broke the seal, and why they did it, and where they went after that night.\" 1 \"No.\" 2"
+wait frames=10
+shot long-reply
+expect-order "Choose a reply" "Yes. I went" "night."
+expect-no-text "who broke the seal, and why they did it, and where they went after that night"
+# A reply too long for the panel, as a mod can have, is drawn smaller and split into pages. Down reads on to its end,
+# and then moves to the next reply. Up goes back to its start.
+console "command=choice \"This first reply goes on and on, far past anything in the game, so that it can't fit in the panel at either of the sizes. It says the same thing again and again, as people with a lot to say sometimes do. It says the same thing again and again, as people with a lot to say sometimes do. It says the same thing again and again, as people with a lot to say sometimes do. It says the same thing again and again, as people with a lot to say sometimes do. It says the same thing again and again, as people with a lot to say sometimes do. It says the same thing again and again, as people with a lot to say sometimes do. And this is the end of it.\" 3 \"Stop there.\" 4"
+wait frames=10
+pad button=dpdown
+pad button=dpdown
+wait frames=5
+shot too-long-reply
+expect-text "This first reply"
+expect-text "Read on"
+expect-no-text "the end of it"
+expect-no-text "..."
+pad button=dpdown
+wait frames=5
+shot too-long-reply-end
+expect-text "the end of it"
+expect-text "Stop there."
+expect-no-text "This first reply"
+expect-no-text "Read on"
+pad button=dpup
+wait frames=5
+expect-text "This first reply"
+# Choosing any of its pages gives that reply. The choices then go away.
+pad button=dpdown
+pad button=a
+wait frames=10
+expect-no-text "the end of it"

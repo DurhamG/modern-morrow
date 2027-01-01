@@ -761,3 +761,8 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   - Two others merged cleanly but didn't compile, and were fixed in the commits that added the code. The conversation
     panel passed `onSelectListItem` an index that upstream dropped. The spellmaking and enchanting panel read
     `mButtonMapping`, which upstream replaced with an effect ID on each button.
+- Fixed GitHub issue #16: a reply to choose in a conversation was cut off after four lines, because the fourth line held
+  everything that was left. A reply now wraps onto as many lines as it needs. When the longest doesn't fit in the panel,
+  the replies are drawn smaller. One that still doesn't fit, as a mod can have, is split into pages, and Down reads on
+  through them, so every reply can be read whole. The rules are in `MWGui::ReplyFit`, with Google Tests. The
+  `controller-dialogue-choice` scenario shows a long reply, and reads one with two pages.
