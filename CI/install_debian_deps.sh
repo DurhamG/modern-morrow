@@ -139,16 +139,10 @@ done
 
 apt-get -qq -o dir::cache::archives="$APT_CACHE_DIR" install -y --no-install-recommends software-properties-common gnupg >/dev/null
 
+# Only the archive for OpenMW's releases, as this fork is based on one. Upstream also adds openmw-daily and staging,
+# whose libraries are for its development version. Their MyGUI 3.5 doesn't build with the release's code.
 while true; do
   add-apt-repository -y ppa:openmw/openmw && break
-done
-
-while true; do
-  add-apt-repository -y ppa:openmw/openmw-daily && break
-done
-
-while true; do
-  add-apt-repository -y ppa:openmw/staging && break
 done
 
 if [[ "${ENABLE_DEBUG_ARCHIVES:-}" ]]; then
@@ -161,12 +155,8 @@ deb http://ddebs.ubuntu.com ${codename} main universe
 deb http://ddebs.ubuntu.com ${codename}-updates main universe
 EOF
 
-  for file in \
-      "/etc/apt/sources.list.d/openmw-ubuntu-openmw-${codename}.sources" \
-      "/etc/apt/sources.list.d/openmw-ubuntu-openmw-daily-${codename}.sources" \
-      "/etc/apt/sources.list.d/openmw-ubuntu-staging-${codename}.sources"; do
-    sed -i 's,^Components: main$,Components: main main/debug,' "${file}"
-  done
+  sed -i 's,^Components: main$,Components: main main/debug,' \
+    "/etc/apt/sources.list.d/openmw-ubuntu-openmw-${codename}.sources"
 
   while true; do
     apt-get update -yqq && break

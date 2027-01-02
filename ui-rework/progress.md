@@ -778,3 +778,7 @@ Next: the user tries the quick keys. Still left: crafting, and creating a custom
   the default, and 30 to 300 seconds in steps of 30. Stunted Magicka stops it, and waiting adds none. The rules are
   `MWMechanics::regenerateMagicka` and `magickaregenerationchoices.hpp`, with Google Tests, and the
   `magicka-regeneration` scenario checks it in the game.
+- Fixed the Ubuntu build on GitHub, which stopped compiling at the start of January 2027. `CI/install_debian_deps.sh`
+  added OpenMW's `openmw-daily` and `staging` archives, which moved to MyGUI 3.5.5 for OpenMW's development version. The
+  script now uses only the release archive, whose MyGUI 3.4.3 is the version the Windows and Android builds use. Moving
+  to MyGUI 3.5 takes more than a rebuild, as upstream changed its rendering code for it too.
